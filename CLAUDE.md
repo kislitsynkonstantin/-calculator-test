@@ -75,7 +75,7 @@
 | `kislitsynkonstantin/calculator` | `index.html` | боевая сборка `v2.3.7`, 2,50 МБ, логин включён, версия без скобок |
 | `kislitsynkonstantin/calculator` | `karkас_spec_calculator_v2.2.3 (24)_2026-04-18.html` | архив релиза |
 | `kislitsynkonstantin/calculator` | `karkас_spec_calculator_v2.2.5_2026-04-21.html` | архив релиза |
-| `kislitsynkonstantin/claude-workspace` | `docs/` | рабочая схема и план безопасности |
+| `kislitsynkonstantin/ai-workspace` | `docs/` | рабочая схема и план безопасности; до 18.12.2026 назывался `claude-workspace` |
 
 Домены: `test.calculator.baniamsk.ru` (тест) и `calculator.baniamsk.ru` (бой),
 оба GitHub Pages, домены прописаны в `CNAME`. Файл в корне **обязан** называться
@@ -375,7 +375,7 @@ v2.4.1 с телефона:
 
 ### Ветки
 
-Вся работа в `main`. Других веток не заводить: `bin/autosync.sh` в `claude-workspace`
+Вся работа в `main`. Других веток не заводить: `bin/autosync.sh` в `ai-workspace`
 захардкожен на `main`, и на любой другой ветке синхронизация молча ломается.
 
 ### Откаты
@@ -605,7 +605,7 @@ Storage: `preset-photos`, `avatars`.
 Ключ в коде — публичный `anon`, так и должно быть. Служебного `service_role` в файле
 нет и быть не должно.
 
-**План защиты данных:** `kislitsynkonstantin/claude-workspace`, файл
+**План защиты данных:** `kislitsynkonstantin/ai-workspace`, файл
 `docs/calculator-security-plan.md`. Там же статусы шагов — это источник правды,
 а не переписка. Шаг 2 (четыре функции `SECURITY DEFINER`, вызываемые анонимами)
 помечен как срочный.
