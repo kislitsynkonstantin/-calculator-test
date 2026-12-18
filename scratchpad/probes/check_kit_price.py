@@ -24,6 +24,9 @@ from playwright.sync_api import sync_playwright
 КОРЕНЬ = pathlib.Path(os.environ.get("BM_ROOT") or "/home/user/-calculator-test")
 ЗДЕСЬ = pathlib.Path(__file__).parent
 ДАННЫЕ = json.loads((ЗДЕСЬ / "kit_fixture.json").read_text(encoding="utf-8"))
+# Надбавка парной сверх прайса, как в базе с 18.12.2026: карточка обязана её
+# учитывать так же, как итог, иначе расходится ровно на 120 000.
+ДАННЫЕ["pricing_sections"].append({"product": "frame", "section_key": "steam_over", "pct": 0, "fixed": 120000})
 ЗАГЛУШКА = (ЗДЕСЬ / "stub_sb.js").read_text(encoding="utf-8")
 НАХОДКИ = []
 ПРОТИВОРЕЧИЯ = []
