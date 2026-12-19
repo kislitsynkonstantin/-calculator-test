@@ -18,6 +18,7 @@ try:
             t.screenshot(path=f'/tmp/icon-{w}.png')
             assert t.evaluate("""async () => {
               const link = document.querySelector('link[rel=apple-touch-icon]');
+              if(link.getAttribute('href')!=='bmsk-touch-v2.png' || document.querySelector('link[rel=icon]').href!==link.href) return false;
               if(!link.href.startsWith(location.origin+'/') || link.sizes.value!=='180x180') return false;
               for(const l of document.querySelectorAll('link[rel=icon],link[rel=apple-touch-icon]')){
                 const img=new Image();img.src=l.href;await img.decode();
