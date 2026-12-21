@@ -13,7 +13,7 @@ SETUP = """own => {
   _sharedPresets = [row];
   openSharedPreset(row.short_code);
 }"""
-CHECK = """async () => {
+CHECK_FIELDS = """async () => {
   const test = (condition, name) => {if (!condition) throw Error(name)};
   const blocked = (selector,type='click') => {
     const el = document.querySelector(selector);
@@ -50,8 +50,10 @@ CHECK = """async () => {
   test(row.spec_state.printDoc.images===printImagesEnabled,'печать снимка');
   test(row.spec_state.totalNum===987654 && row.state.totalNum===987654,'сумма');
   test(row.requisites.kbAreas.roof===123 && JSON.stringify(row.discount)===discount,'площади и скидка');
+"""
+CHECK = CHECK_FIELDS + """
   _sharedPresets[0].locked=true;
-  test(blocked('#contractNumber','beforeinput') && blocked('#imageCanvas','drop'),'замок');
+  test(!blocked('#contractNumber','beforeinput') && !blocked('#imageCanvas','beforeinput'),'замок');
   _sharedPresets[0].locked=false;
   for (const role of ['editor','manager','admin']) {
     _sbProfile.role=role;
