@@ -48,6 +48,37 @@ def check(browser, port):
             throw Error('Повторное открытие изменило проект');
         }
       }
+
+      const catalog = PROJECTS[0];
+      const duplicate = [...chosen];
+      duplicate[0] = catalog[0];
+      duplicate._cloudId = 'other';
+      customProjects.length = 0;
+      customProjects.push(duplicate);
+      matrixOverrides.set(duplicate,{w8:111});
+      const base = {...state, project:{name:catalog[0],isCustom:false,data:[...catalog]},
+                    customProjects:[{data:[...duplicate],matrixOv:{w8:777}}],matrixOverrides:{}};
+      restoreState(base);
+      if (selectedProject !== catalog) throw Error('Проект каталога подменён ручным');
+
+      const manual = {...base, project:{name:catalog[0],isCustom:true,data:[...duplicate],cloudId:'original'}};
+      restoreState(manual);
+      if (selectedProject === catalog || selectedProject === duplicate || selectedProject._cloudId ||
+          collectState().project.cloudId !== 'original' || matrixOverrides.has(selectedProject))
+        throw Error('Взяты чужие цены или потеряна ссылка на исходный проект');
+      restoreState({...manual,matrixOverrides:{w8:456}});
+      if (matrixOverrides.get(selectedProject).w8 !== 456) throw Error('Цена не восстановилась');
+      restoreState(manual);
+      if (matrixOverrides.has(selectedProject) || matrixOverrides.get(duplicate).w8 !== 111)
+        throw Error('Цена осталась от другого пресета');
+
+      const legacy = {...state, project:{name:chosen[0],data:chosen},
+        customProjects:[first,second,{data:duplicate,matrixOv:{w8:777}}]};
+      restoreState(legacy);
+      if (selectedProject[9] !== 88) throw Error('Старый пресет без isCustom');
+      const protectedRow = selectedProject;
+      restoreState({...base,customProjects:[first, {...second,matrixOv:{w8:999}}]});
+      if (matrixOverrides.get(protectedRow).w8 !== 456) throw Error('Изменён соседний проект');
     }""")
 
 
