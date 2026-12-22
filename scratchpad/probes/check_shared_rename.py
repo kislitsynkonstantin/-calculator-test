@@ -17,6 +17,12 @@ def run(browser, url, width):
       const row=window.__ТАБЛИЦЫ.preset_links[0];
       row.locked=_sharedPresets[0].locked=true;
       window.calls=[];
+      window.__RPC.preset_board=()=>[
+        {code:row.short_code,preset_name:'До правки',state:'approved',approved_total:3200000,
+         approved_at:new Date().toISOString(),author_name:'Анна Лесная',tech:'frame',thickness:'150 мм',project_name:'Сосна'},
+        {code:'847263',preset_name:'Вторая карточка',state:'pending',sent_total:4200000}
+      ];
+      window.__RPC.preset_board_clients=()=>[{code:row.short_code,client_short:'Иванов А.'}];
       window.__RPC.rename_shared_preset=arg=>{
         calls.push(arg.p_title);
         if(arg.p_previous!==row.name || arg.p_code!==row.short_code) throw Error('stale');
@@ -25,6 +31,7 @@ def run(browser, url, width):
       переключитьКарточкуЗначка();
     }""")
     p.wait_for_timeout(350)
+    p.evaluate("()=>загрузитьДоску(true)")
     def edit():
         if width<700:
             p.tap('.rename-title')
@@ -38,6 +45,7 @@ def run(browser, url, width):
     p.wait_for_timeout(350)
     assert p.evaluate('calls')==['Новый проект'], 'Имя потеряно при касании вне поля'
     assert p.inner_text('.rename-title')=='#60218495 Новый проект'
+    assert p.evaluate("строкаДоски('314159').preset_name")=='#60218495 Новый проект'
     edit()
     p.fill(field,'Отмена')
     p.press(field,'Escape')
@@ -69,6 +77,19 @@ def run(browser, url, width):
     assert p.input_value(field)=='Не записано'
     p.press(field,'Escape')
     assert 'Проект 4' in p.inner_text('#sharedPresetList .shared-pcard-name')
+    assert p.evaluate("строкаДоски('314159').preset_name")=='#60218495 Проект 4'
+    p.evaluate('''()=>{closePresetPanel();_доска.строки=[]; _sharedPresets=[];
+      document.body.classList.add('dark','ui-blank');document.documentElement.dataset.tone='bmsk';
+      appSettings.boardWho='all';_доска.вид='agreed';открытьДоску()}''')
+    p.wait_for_function('!_доска.грузится')
+    card=p.locator('[data-dsk-col="agreed"] [data-dsk-code="314159"]')
+    assert card.locator('.dsk-nm2').inner_text()=='#60218495 Проект 4'
+    assert card.locator('.dsk-cl').inner_text()=='Иванов А.'
+    assert p.evaluate('''()=>{const row=строкаДоски('314159');return доскаВидна(row,'проект 4')
+      && доскаВидна(row,'60218495') && !доскаВидна(row,'до правки')
+      && строкаДоски('847263').preset_name==='Вторая карточка'
+      && доскаСумма(row)===3200000 && __RPC.preset_board()[0].preset_name==='До правки'}''')
+    p.wait_for_timeout(400)
     p.close()
     print(width,'OK',flush=True)
 
