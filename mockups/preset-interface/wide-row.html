@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пресеты · Нижняя строка на широком экране</title>
+<style>
+@font-face{font-family:Geologica;src:url(../../docs/bmsk/images/geologica-0.woff2);font-weight:300 700;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Geologica;src:url(../../docs/bmsk/images/geologica-1.woff2);font-weight:300 700}
+*{box-sizing:border-box}
+body{--paper:#fff;--ink:#1b231c;--sub:#586455;--green:#466a2d;--edge:#dce2d8;--active:#edf4e7;--bg:#f3f5f1;margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.4 Geologica,sans-serif}
+body.dark{--paper:#1c201c;--ink:#eef1ec;--sub:#afb7aa;--green:#b1d590;--edge:#424c3f;--active:#2b3925;--bg:#101410;color-scheme:dark}
+main{max-width:1080px;margin:24px auto;padding:22px 32px 28px;background:var(--paper);border-radius:18px}
+header,nav,h2,button{display:flex;align-items:center}
+header{justify-content:space-between;gap:12px;border-bottom:2px solid var(--green);padding-bottom:14px}
+h1{font-size:22px;margin:0;line-height:1.2;letter-spacing:-.03em}
+small{color:var(--sub);font-size:12px}
+button{cursor:pointer;font:inherit;font-weight:500;background:none;color:var(--sub);justify-content:center;gap:7px;min-height:44px;border:0;padding:0 14px;border-radius:9px}
+#theme{border:1px solid var(--edge);color:var(--green)}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav{gap:6px;margin:15px 0 0}
+button[aria-pressed=true],button:hover{background:var(--active);color:var(--green)}
+button:focus-visible{outline:2px solid var(--green)}
+h2{gap:8px;margin:19px 0 9px;font-size:15px;font-weight:550}
+h2 span{color:var(--green);font-variant-numeric:tabular-nums}
+img{display:block;width:100%;height:auto}
+img+img{margin-top:9px}
+.zoom{display:none}
+[hidden]{display:none}
+@media(max-width:760px){
+ main{padding:16px 12px 22px;margin:0;border-radius:0;min-height:100svh}
+ h1{font-size:18px}
+ #theme{padding:0;width:44px;flex:none}
+ #theme span{display:none}
+ nav{justify-content:space-between;gap:2px}
+ nav button{padding:0 6px;font-size:clamp(11px,3.3vw,14px)}
+ h2{font-size:14px}
+ .zoom{display:block;margin-top:7px;overflow:hidden;position:relative;aspect-ratio:5.6;border:1px solid var(--edge);border-radius:9px}
+ .zoom img{position:absolute;max-width:none;width:242%;left:-94%;bottom:-3%}
+}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>Действия с пресетом</h1><small>Мои · Широкий экран</small></div>
+<button id="theme" aria-label="Переключить тему"></button></header>
+<nav aria-label="Вариант оформления">
+<button data-key="all" aria-pressed="true">Сравнить</button>
+<button data-key="now">Сейчас</button>
+<button data-key="clean">01 · Без фона</button>
+<button data-key="tint">02 · С фоном</button>
+</nav>
+<div id="samples"></div>
+</main>
+<script>
+const labels={now:'Сейчас',clean:'Без подложки',tint:'Единая подложка'}
+const theme=document.getElementById('theme')
+let key='all'
+function draw(){
+ const night=document.body.classList.contains('dark')
+ const path=night?'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5 M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0':'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z'
+ theme.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg><span>'+(night?'День':'Ночь')+'</span>'
+ document.querySelectorAll('[data-key]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.key===key))
+ document.getElementById('samples').innerHTML=Object.keys(labels).map((k,i)=>{
+  if(key!=='all'&&key!==k)return ''
+  const src='wide/'+(night?'night':'day')+'-'+k+'-'
+  const card=n=>'<img src="'+src+n+'.png" width="2032" height="264" alt="'+(n?'Магдебург':'Виго')+' · '+labels[k]+'">'
+  return '<section><h2>'+(i?'<span>0'+i+'</span>':'')+labels[k]+'</h2>'+card(0)+(key==='all'?'':card(1))+'<div class="zoom" aria-hidden="true">'+card(0)+'</div></section>'
+ }).join('')
+}
+theme.onclick=()=>{document.body.classList.toggle('dark');draw()}
+document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{key=b.dataset.key;draw()})
+draw()
+</script>
+</body></html>
