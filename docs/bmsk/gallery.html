@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>БМСК · Библиотека решений</title>
+<style>
+@font-face{font-family:Geologica;src:url(images/geologica-0.woff2);font-weight:300 700;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Geologica;src:url(images/geologica-1.woff2);font-weight:300 700}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--green:#b4d995;--ink:#f1f5ee;--line:#374235;--muted:#b9c2b6;--bg:#101410}
+body{margin:0;font:400 15px/1.52 Geologica,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header,nav,main,footer{width:min(1190px,93%);margin:auto}
+header{padding:30px 0 23px}
+.brand{display:flex;align-items:center;gap:11px;color:var(--green);font-weight:600;letter-spacing:.09em;text-transform:uppercase;font-size:12px}
+.brand img{width:32px;height:32px}
+h1,h2,p{margin:0}h1{margin-top:13px;font-size:clamp(25px,4vw,44px);line-height:1.12;letter-spacing:-.035em}
+h2{display:flex;gap:10px;align-items:baseline;font-size:21px;line-height:1.22;letter-spacing:-.025em}
+h2 span{color:var(--green);font-size:14px;font-variant-numeric:tabular-nums}
+nav{display:flex;flex-wrap:wrap;gap:0 24px;border-block:1px solid var(--line)}
+a{color:var(--muted);text-decoration:none}
+a:hover,a:focus-visible,summary:hover{color:var(--green)}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+nav a,footer a{display:flex;align-items:center;min-height:44px;font-size:14px}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 20px;padding-block:26px;align-items:start}
+section{scroll-margin-top:1em;min-width:0}
+section:target h2{color:var(--green)}
+p{color:var(--muted);margin:9px 0 16px;font-size:14px}
+figure{margin:0}
+figure a{display:block;border-radius:13px;overflow:hidden;border:1px solid var(--line);background:#1b201c}
+figure img{width:100%;height:auto;display:block}
+figure+figure{margin-top:12px}
+figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+.stack{display:grid;gap:26px}
+#events{grid-column:1/-1;border-top:1px solid var(--line);padding-top:24px}
+.pair{display:grid;grid-template-columns:1fr 2fr;gap:20px;align-items:start}
+.pair figure{margin:0}
+summary{cursor:pointer;color:var(--green);font-size:14px;min-height:44px;line-height:44px}
+footer{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-block:12px 24px;gap:15px;color:var(--muted);font-size:13px}
+footer a{color:var(--green);white-space:nowrap}
+@media(max-width:990px){main{grid-template-columns:repeat(2,minmax(0,1fr))}.stack:last-of-type{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){
+header,nav,main,footer{width:min(430px,calc(100% - 32px))}
+header{padding:20px 0 16px}
+main,.pair,.stack:last-of-type{grid-template-columns:1fr}
+nav{gap:0 16px}nav a{font-size:13px}
+h2{font-size:19px}main{padding-block:20px}
+}
+</style>
+</head>
+<body id="top">
+<header>
+<div class="brand"><img src="images/bmsk-calc-v1.svg" alt="">Калькулятор БМСК</div>
+<h1>Библиотека решений</h1>
+</header>
+<nav aria-label="Разделы">
+<a href="#actions">Кнопки</a><a href="#rename">Название</a><a href="#approval">Согласование</a><a href="#code">По коду</a><a href="#chat">Вложения</a><a href="#events">Журнал</a>
+</nav>
+<main>
+<section id="actions">
+<h2><span>01</span>Действия с пресетом</h2>
+<p>Вариант 2. Заливка выделяет «Загрузить» и «Открыть». У соседних значков нет рамок. Зона нажатия каждого — 44 × 44 пикселя.</p>
+<figure><a href="images/presets-buttons-20.png"><img src="images/presets-buttons-20.png" alt="Личный пресет с кнопкой «Загрузить» и общий с кнопкой «Открыть»"></a>
+<figcaption>«Мои» и «Общие»</figcaption></figure>
+</section>
+<div class="stack">
+<section id="rename">
+<h2><span>02</span>Название в строке</h2>
+<p>В мини-окне дважды коснись названия. В списке нажми карандаш. Поле появляется на месте названия.</p>
+<figure><a href="images/rename-hint.png"><img src="images/rename-hint.png" alt="Подсказка под названием. Перед ним номер клиента, под ним отдельный код пресета"></a></figure>
+<figure><a href="images/rename-field.png"><img src="images/rename-field.png" alt="Поле названия в мини-окне с кнопкой в виде стрелки Enter"></a>
+<figcaption>Стрелка или Enter сохраняет, Escape отменяет.</figcaption></figure>
+<p>Номер клиента amoCRM стоит перед названием. У одного клиента может быть несколько пресетов. Каждый сохраняет свой шестизначный код и ссылку.</p>
+</section>
+<section id="approval">
+<h2><span>03</span>Отметка «Согласовано»</h2>
+<p>Вариант 1. Галочка и подпись — справа в строке кода общего пресета. Отметка появляется после согласования.</p>
+<figure><a href="images/approved.png"><img src="images/approved.png" alt="Строка кода. Справа зелёная галочка с подписью «Согласовано»"></a></figure>
+</section>
+</div>
+<div class="stack">
+<section id="code">
+<h2><span>04</span>Вкладка «По коду»</h2>
+<p>«Открыть» занимает свободную ширину. Крестик в углу убирает карточку из списка. Пресет можно найти повторно.</p>
+<figure><a href="images/presets-code-21.png"><img src="images/presets-code-21.png" alt="Карточки двух найденных пресетов, с замком и без него"></a></figure>
+</section>
+<section id="chat">
+<h2><span>05</span>Вложения в чате</h2>
+<p>Ориентир для размера и выравнивания — «Поделиться». У всех трёх SVG холст 26 × 26, у круглых кнопок диаметр 44 пикселя.</p>
+<figure><a href="images/chat-icons-23.png"><img src="images/chat-icons-23.png" alt="Панель просмотра с кнопками «Поделиться», «Скачать» и «Закрыть»"></a>
+<figcaption>«Скачать» и «Закрыть» после локальной правки</figcaption></figure>
+</section>
+</div>
+<section id="events">
+<h2><span>06</span>Типы событий в журнале</h2>
+<p>Список устроен как фильтр сотрудников. Галочка меняет выбор всей группы, стрелка раскрывает отдельные события. «Снять все» оставляет пустой список. «Выбрать все» возвращает полный набор. В калькуляторе выбор хранится в личном профиле.</p>
+<div class="pair">
+<figure><a href="images/event-types-mobile.png"><img src="images/event-types-mobile.png" alt="Фильтр на телефоне с раскрытой группой «Пресеты и публикация»"></a><figcaption>Телефон · 390 пикселей</figcaption></figure>
+<figure><a href="images/event-types-desktop.png"><img src="images/event-types-desktop.png" alt="Открытый список типов событий на компьютере"></a><figcaption>Компьютер · 1440 пикселей</figcaption></figure>
+</div>
+</section>
+</main>
+<footer><span>Примеры на вымышленных данных. Нажми на снимок, чтобы открыть его целиком.</span><a href="#top">К началу</a></footer>
+</body>
+</html>
