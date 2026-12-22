@@ -18,7 +18,7 @@ PARTS = {
             ('\n    <div class="pcard-actions" onclick=', '${shortCode ?'),
             ('\n    <div class="shared-pcard-actions">', '${sp.short_code ?'),
         ],
-        MOCK + 'actions-v1.html': [('\n.two .bar{', '.three .bar')],
+        MOCK + 'open-outline.html': [('\n.bar{padding:9px', 'footer{min-height')],
     },
     "rename": {
         APP: [
