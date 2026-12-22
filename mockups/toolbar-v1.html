@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Панель · БМСК</title>
+<style>
+@font-face{font-family:Geologica;src:url(../assets/fonts/geologica.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Unbounded;src:url(../assets/fonts/unbounded.woff2) format('woff2');font-weight:300 900;font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#101410;--sheet:#1b201c;--ink:#edf1eb;--muted:#b1b9b0;--acc:#b0d58e;--line:#3c4637;--soft:#263320;--green:#9fc675}
+:root.light{color-scheme:light;--bg:#edf1ea;--sheet:#fff;--ink:#21271f;--muted:#5e685b;--acc:#50732f;--line:#d4ddcd;--soft:#eef5e7;--green:#567540}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.5 Geologica,Arial,sans-serif}
+button,a{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+button{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0;background:none;border:0;border-radius:8px;gap:9px;color:var(--muted)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+button[aria-expanded=true],button:active{background:var(--soft);color:var(--acc)}
+@media(hover:hover){button:hover{background:var(--soft);color:var(--acc)}nav a:hover{color:var(--acc)}}
+svg{display:block;flex:none;width:18px;height:18px;pointer-events:none}
+nav{display:flex;align-items:center;gap:22px;max-width:1000px;margin:auto;height:48px;padding:0 16px;font-size:13px;font-weight:500;color:var(--muted)}
+nav a{display:grid;place-items:center;text-decoration:none;height:100%;border-bottom:2px solid transparent}
+nav a[aria-current]{border-color:var(--acc);color:var(--ink)}
+nav span{margin-left:auto;font-size:11px}
+main{max-width:1000px;min-height:calc(100vh - 48px);background:var(--sheet);padding:24px clamp(16px,4vw,42px) 40px;margin:auto}
+.brand{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11px}
+.brand img{width:100px;height:auto}
+.kicker{font-size:10.5px;color:var(--green);letter-spacing:.17em;font-weight:500;text-transform:uppercase;margin:22px 0 8px}
+h1,h2,strong{font-family:Unbounded,Geologica,sans-serif;font-weight:600;letter-spacing:-.025em;line-height:1.22}
+h1{margin:0 0 15px;font-size:clamp(20px,5.5vw,29px)}
+h1 span,strong{color:var(--acc)}
+h2{font-size:15px;border-bottom:2px solid var(--acc);padding-bottom:10px;margin:24px 0 0}
+.tools{position:relative;border-block:1px solid var(--line);padding:6px 0}
+#headerBtns{display:flex;justify-content:space-between;align-items:center}
+#headerBtns button{position:relative;font-size:13px;flex:1}
+.sign{position:relative;display:block}
+.sign i{position:absolute;top:-3px;right:-4px;border:1px solid var(--sheet);border-radius:100%;background:#4cc467;width:8px;height:8px}
+.sign b{position:absolute;top:-7px;right:-9px;width:15px;height:15px;border-radius:50%;color:var(--sheet);background:var(--acc);font-size:10px;font-weight:600;line-height:15px}
+.pop{position:absolute;z-index:2;top:calc(100% + 5px);right:0;width:min(290px,100%);background:var(--sheet);border:1px solid var(--line);box-shadow:0 14px 40px #0004;border-radius:14px;padding:7px;max-height:calc(100dvh - 100px);overflow:auto}
+.pop button{justify-content:start;width:100%;padding:0 11px;gap:13px;text-align:left;font-size:14px;color:var(--ink)}
+.pop svg{color:var(--muted);width:17px;height:17px}
+.pop .chev{margin-left:auto;width:15px}
+hr{border:0;border-top:1px solid var(--line);margin:5px 9px}
+#info{margin:8px 11px;color:var(--muted);font-size:13px}
+.pop .caption{font-weight:600;color:var(--ink);margin:8px 11px}
+.pop button[aria-expanded=true] .chev{transform:rotate(90deg)}
+#helpList{padding-left:15px}
+#helpList button{color:var(--acc)}
+#helpList i{background:#eab746;width:6px;height:6px;border-radius:50%}
+dl{margin:0}
+dl div{display:flex;align-items:baseline;gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}
+dt{color:var(--muted)}
+dd{margin-left:auto;text-align:right;max-width:60%;font-weight:500}
+.total{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;padding:15px 0}
+strong{font-size:clamp(18px,4vw,24px)}
+@media(max-width:859px){
+ #headerBtns button span+span{display:none}
+ #headerBtns button{flex:0 0 44px}
+ .tools{margin-inline:-10px}
+ .pop{right:8px;width:min(290px,calc(100% - 16px))}
+}
+@media(max-width:365px){body{font-size:13px}.kicker{font-size:9px}h1{font-size:18px}}
+</style>
+</head>
+<body>
+<nav aria-label="Макеты"><a href="options-v1.html">Опции</a><a href="toolbar-v1.html" aria-current="page">Панель</a><span>Макет 02</span></nav>
+<main>
+<header>
+<div class="brand"><img src="../assets/logo-bmsk-light-bmsk.png" alt="Баня МСК"><span>v2.5.22 (9)</span></div>
+<p class="kicker">Расчёт стоимости комплектации</p>
+<h1>Спецификация<br><span>Каркасный дом / Баня</span></h1>
+</header>
+<div class="tools">
+<div id="headerBtns" role="group" aria-label="Действия с расчётом">
+<button data-key="print" title="Печать" aria-label="Печать" aria-controls="popup" aria-expanded="false"><span class="sign"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span><span>Печать</span></button>
+<button data-key="search" title="Поиск по опциям" aria-label="Поиск по опциям" aria-controls="popup" aria-expanded="false"><span class="sign"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span><span>Поиск</span></button>
+<button data-key="presets" title="Пресеты" aria-label="Пресеты" aria-controls="popup" aria-expanded="false"><span class="sign"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M22 17.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></span><span>Пресеты</span></button>
+<button data-key="board" title="Доска пресетов, 2 требуют внимания" aria-label="Доска пресетов, 2 требуют внимания" aria-controls="popup" aria-expanded="false"><span class="sign"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M8 7.5v7"/><path d="M12 7.5v4"/><path d="M16 7.5v9"/></svg><b>2</b></span><span>Доска</span></button>
+<button data-key="bell" title="Уведомления, есть новые" aria-label="Уведомления, есть новые" aria-controls="popup" aria-expanded="false"><span class="sign"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><i></i></span><span>Уведомления</span></button>
+<button data-key="settings" title="Настройки" aria-label="Настройки" aria-controls="popup" aria-expanded="false"><span class="sign"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><i></i></span><span>Настройки</span></button>
+<button data-key="more" title="Ещё" aria-label="Ещё" aria-controls="popup" aria-expanded="false"><span class="sign"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/></svg></span><span>Ещё</span></button>
+</div>
+<div class="pop" id="popup" hidden>
+<div id="more" hidden>
+<button data-key="payments"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="Geologica,Arial,sans-serif" font-size="13" font-weight="700" fill="currentColor">₽</text>
+    </svg><span>Платёжный план</span></button>
+<button data-key="kits"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17 14h.01M14 17h.01M17 20h.01M20 17h.01"/></svg><span>Комплектации</span></button>
+<hr>
+<button data-key="log"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/><polyline points="12 8 12 12 15 14"/></svg><span>Журнал действий</span></button>
+<button data-key="stats"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Статистика</span></button>
+<hr>
+<button data-key="hide"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg><span>Скрыть опции</span></button>
+<button data-key="reset"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.95"/></svg><span>Сбросить</span></button>
+
+<hr>
+<button id="help" aria-controls="helpList" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.5 9.5a3 3 0 0 1 5.5 1c0 1.5-1.5 2.2-2.5 3v.5"/><circle cx="12" cy="17.5" r=".5" fill="currentColor"/></svg>Помощь<svg class="chev" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+<div id="helpList" hidden>
+<button data-key="manual"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.5 9.5a3 3 0 0 1 5.5 1c0 1.5-1.5 2.2-2.5 3v.5"/><circle cx="12" cy="17.5" r=".5" fill="currentColor"/></svg>Справка<i aria-label="Новые обновления"></i></button>
+<button data-key="guide"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>База знаний</button>
+</div>
+</div>
+<div id="settings" hidden>
+<div class="caption">Настройки</div>
+<button id="theme"><span id="sun"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg></span><span id="moon" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span><span id="mode">Включить светлую тему</span></button>
+</div>
+<div id="preview" hidden><div class="caption" id="name"></div><p id="info" role="status"></p></div>
+</div>
+</div>
+<section>
+<h2>Выбор проекта</h2>
+<dl>
+<div><dt>Расчёт</dt><dd>Каркас</dd></div>
+<div><dt>Проект</dt><dd>Баня «Сосна» 6 × 8 м</dd></div>
+<div><dt>Толщина утепления</dt><dd>150 мм</dd></div>
+<div><dt>Тёплый контур</dt><dd>36 м²</dd></div>
+<div><dt>Крытая терраса</dt><dd>12 м²</dd></div>
+<div><dt>Этажей</dt><dd>1</dd></div>
+<div><dt>Кровля</dt><dd>74 м²</dd></div>
+</dl>
+<div class="total"><span>Стоимость проекта</span><strong>3 480 000 ₽</strong></div>
+</section>
+<section id="options">
+<h2>Опции</h2>
+<dl><div><dt>Покраска террасной доски</dt><dd>38 400 ₽</dd></div><div><dt>Ступени на крыльцо</dt><dd>24 000 ₽</dd></div></dl>
+</section>
+<div class="total"><span>Итого</span><strong id="total">3 542 400 ₽</strong></div>
+</main>
+
+<script>
+const byId=id=>document.getElementById(id);
+const popup=byId('popup');
+const tools=document.querySelector('.tools');
+const bar=byId('headerBtns');
+const descriptions={
+ print:'Версия спецификации для печати.',search:'Поиск по названиям опций в расчёте.',
+ presets:'Личные и общие пресеты, открытие по коду.',board:'Два пресета ждут согласования.',
+ bell:'Новый комментарий к расчёту «Сосна».',payments:'График платежей по текущему расчёту.',
+ kits:'Выбор комплектации проекта «Сосна».',log:'История действий сотрудников с расчётами.',
+ stats:'Сводка по расчётам и сотрудникам.',manual:'Руководство по калькулятору и журнал обновлений.',
+ guide:'Материалы для сотрудников.',reset:'Выборочные сбросы и полный сброс расчёта. Данные примера сохранены.'
+};
+let active;
+function close(focus=false){
+ popup.hidden=true;
+ if(active){active.setAttribute('aria-expanded','false');if(focus)active.focus({preventScroll:true})}
+ active=null;
+}
+function show(id){
+ for(const block of popup.children)block.hidden=block.id!==id;
+ popup.hidden=false;
+ popup.scrollTop=0;
+}
+function reveal(){
+ const h=popup.getBoundingClientRect();
+ if(h.bottom>innerHeight-12)window.scrollBy(0,h.bottom-innerHeight+12);
+}
+tools.addEventListener('click',e=>{
+ const btn=e.target.closest('button');
+ if(!btn)return;
+ if(btn===byId('help')){
+   const list=byId('helpList');
+   list.hidden=!list.hidden;
+   btn.setAttribute('aria-expanded',String(!list.hidden));
+   if(!list.hidden){reveal();popup.scrollTop=popup.scrollHeight}
+   return;
+ }
+ if(btn===byId('theme')){
+   const light=document.documentElement.classList.toggle('light');
+   document.querySelector('.brand img').src='../assets/logo-bmsk-'+(light?'dark':'light')+'-bmsk.png';
+   byId('sun').hidden=light;byId('moon').hidden=!light;
+   byId('mode').textContent=light?'Включить тёмную тему':'Включить светлую тему';
+   return;
+ }
+ const key=btn.dataset.key;
+ if(bar.contains(btn)){
+   if(active===btn){close(true);return}
+   close();
+   active=btn;active.setAttribute('aria-expanded','true');
+ }
+ if(key==='hide'){
+   const section=byId('options');
+   section.hidden=!section.hidden;
+   btn.querySelector('span').textContent=section.hidden?'Показать опции':'Скрыть опции';
+   close(true);return;
+ }
+ if(key==='more'||key==='settings'){
+   byId('helpList').hidden=true;byId('help').setAttribute('aria-expanded','false');show(key);
+   if(!e.detail)byId(key).querySelector('button').focus();
+ }else{
+   byId('name').textContent=btn.querySelector('span:last-child')?.textContent || btn.textContent.trim();
+   byId('info').textContent=descriptions[key]+' В макете показана только панель.';
+   show('preview');
+   if(!e.detail)active.focus();
+ }
+ reveal();
+});
+document.addEventListener('click',e=>{if(!tools.contains(e.target))close()});
+document.addEventListener('focusin',e=>{if(!tools.contains(e.target))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close(true)});
+</script>
+</body></html>
