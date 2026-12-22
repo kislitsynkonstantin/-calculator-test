@@ -111,6 +111,26 @@ body.ui-blank .al-orow.on .al-opt{color:var(--bl-ink);font-weight:600;}
 
 .al-pfield{display:grid;gap:14px}.al-sel-menu{box-shadow:0 12px 30px #0003}.al-chip{border-radius:8px;padding:8px 10px;border-color:var(--bl-rule2)}.al-counts b,.price{color:var(--bl-acc)}.al-orow{display:flex}.al-pin{width:40px}.al-pin.on{color:var(--bl-acc)}.al-range{padding:8px}.al-range-row{display:flex;gap:4px}.al-range input{min-width:0;width:46%}.al-range-go{padding:8px}
 #alFeed,aside{padding:0 14px}aside{font-size:12px;color:var(--bl-ink3);line-height:1.6;margin:14px 0}article{border-bottom:1px solid var(--bl-rule);padding:15px 0;font-size:13px;line-height:1.6;color:var(--gray)}article b{color:var(--black)}small{display:flex;align-items:center;gap:10px;margin-bottom:7px;font-size:12px}.price{margin-left:auto;font-weight:600}i{display:grid;place-items:center;background:var(--bl-tint);color:var(--bl-acc);width:23px;height:23px;border-radius:8px;font:600 10px Geologica}
+
+/* Журнал действий. Закреплённые периоды над общим рядом фильтров. */
+@media (min-width:641px) {
+  .al-filters {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:7px 14px;
+    padding-block:18px;
+  }
+  .al-filters:has(#alStaffRow[hidden]) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .al-filters .al-frow:not([hidden]), .al-filters .al-pfield { display:contents; }
+  .al-filters .al-flab { grid-row:2;width:auto;padding:0; }
+  .al-filters .al-chips { grid-row:1;grid-column:1/-1;margin-bottom:9px; }
+  .al-filters .al-chips:empty { display:none; }
+  .al-filters .al-sel-wrap { grid-row:3;min-width:0; }
+  .al-filters .al-sel, .al-filters #alTypesBtn { width:100%;max-width:none;min-width:0; }
+  .al-filters #alTypesMenu { left:auto;right:0;width:max(100%,350px); }
+  .al-filters #alSelMenu { left:50%;transform:translateX(-50%);min-width:max(100%,270px); }
+  .al-filters #alPerMenu { min-width:max(100%,300px); }
+}
 </style><body class="ui-blank dark"><main id="actionLogOverlay"><header><strong>Журнал действий</strong><button id="alLvlBtn" onclick="alПодробно(!_alПодробно)" aria-label="Подробность"><span id="alLvlIcon"></span></button><button aria-label="Сменить тему" onclick="document.body.classList.toggle('dark')"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" fill="none" stroke-width="1.7"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg></button></header><div class="al-top-block">
       <div class="al-sub" id="alSub">&nbsp;</div>
       <div class="al-counts" id="alCounts"></div>
@@ -506,7 +526,8 @@ function alРисовать() {
 
 
   const рядЛюдей = document.getElementById('alStaffRow');
-  if (alStaff()) { рядЛюдей.style.display = ''; alSelРисовать(); }
+  рядЛюдей.hidden = !alStaff();
+  if (!рядЛюдей.hidden) { рядЛюдей.style.display = ''; alSelРисовать(); }
   else { рядЛюдей.style.display = 'none'; alSelЗакрыть(); }
 
 
