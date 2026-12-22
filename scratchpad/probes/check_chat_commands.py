@@ -18,14 +18,17 @@ with sync_playwright() as pw:
   m.ч.открыть(p);m.ч.вкладка(p,'m');p.wait_for_timeout(550)
   field=p.locator('#pcChatText')
   slash=p.locator('[data-act="ch-commands"]')
+  assert slash.count()==0
+  assert field.get_attribute('placeholder')=='Сообщение или /'
+  p.locator('.pc-chin').screenshot(path=f'{m.СНИМКИ}/chat-input-{w}.png')
   click=lambda l:l.tap() if w<800 else l.click()
-  click(slash)
+  field.press('/')
   assert p.locator('#pcCommands [data-cmd]').count()==21
   assert p.locator('.cmd-group').count()==4
   click(p.locator('[data-cmd-close]'))
   assert field.input_value()==''
   field.fill('Черновик')
-  assert not slash.is_visible()
+  assert not p.locator('#pcCommands').is_visible()
   field.fill('/')
   field.press('ArrowDown')
   field.press('Enter')
@@ -34,7 +37,7 @@ with sync_playwright() as pw:
   field.press('Escape')
   assert not p.locator('#pcCommands').is_visible()
   field.fill('')
-  click(slash)
+  field.press('/')
   assert p.evaluate("document.getElementById('pcCommands').scrollWidth<=document.getElementById('pcCommands').clientWidth")
   p.wait_for_timeout(180)
   p.locator('#presetChipCard').screenshot(path=str(m.СНИМКИ)+'/chat-command-'+str(w)+'.png')
