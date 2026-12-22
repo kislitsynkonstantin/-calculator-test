@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>Команды чата · Макет БМСК</title>
+<style>
+@font-face{font-family:Geologica;src:url(../../docs/bmsk/images/geologica-0.woff2);font-weight:300 700;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Geologica;src:url(../../docs/bmsk/images/geologica-1.woff2);font-weight:300 700}
+*{box-sizing:border-box}
+body{--bg:#f2f5ef;--paper:#fff;--ink:#1c241d;--sub:#586455;--accent:#426924;--line:#d7ded2;--soft:#edf4e6;--bubble:#f4f6f3;--key:#a5d579;--edge:#9caf90;margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.45 Geologica,Arial,sans-serif}
+body.dark{color-scheme:dark;--bg:#101411;--paper:#1b201c;--ink:#f1f4ee;--sub:#abb4aa;--accent:#b1d790;--line:#394337;--soft:#283522;--bubble:#242b25;--edge:#56694e}
+main{max-width:1040px;padding:24px;margin:auto}button,input{font:inherit;color:inherit;background:none;border:0;padding:0}button{cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+header,.row,form,nav,.file,.bar{display:flex;align-items:center;gap:10px}header{border-bottom:2px solid var(--accent);padding-bottom:13px;margin-bottom:22px}
+h1,h2,p{margin:0}h1{font-size:25px;letter-spacing:-.7px}h2{font-size:18px;letter-spacing:-.3px}small,.muted,time{color:var(--sub);font-size:12px}
+.eyebrow,.section{letter-spacing:1.6px;text-transform:uppercase;font-size:11px;color:var(--sub);font-weight:600}
+.icon{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:11px;color:var(--sub)}header .icon{border:1px solid var(--edge)}
+.push{margin-left:auto}.layout{display:grid;grid-template-columns:1fr 1.1fr;gap:26px}
+.card,aside{min-width:0;height:clamp(600px,calc(100dvh - 160px),780px);display:flex;flex-direction:column}
+.card{background:var(--paper);border:1px solid var(--edge);border-radius:18px;overflow:hidden;box-shadow:0 12px 38px #0000000c}
+.top{padding:19px 18px 0}.top h2{margin-top:4px}mark{color:var(--ink);background:none;font-size:12px;border:1px solid var(--sub);padding:1px 5px;border-radius:5px;white-space:nowrap;vertical-align:2px;font-weight:500}
+nav{justify-content:space-between;color:var(--sub);border-bottom:1px solid var(--line);margin-top:10px;font-size:14px}nav span{padding:11px 0}nav b{border-bottom:2px solid var(--accent);color:var(--ink);padding:11px 0 9px}
+.feed,.scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.feed{flex:1;padding:13px 16px 6px;min-height:0}.date{text-align:center;font-size:11px;color:var(--sub);margin-bottom:12px}
+article{background:var(--bubble);border-radius:4px 14px 14px 14px;max-width:90%;width:fit-content;padding:10px 13px;margin-bottom:12px;white-space:pre-line;overflow-wrap:anywhere}
+article.mine{margin-left:auto;border-radius:14px 4px 14px 14px;background:var(--soft)}
+article .row{justify-content:space-between;color:var(--accent);font-size:12px;margin-bottom:4px;gap:26px}
+article strong{display:block;margin-bottom:4px}
+.file{margin-top:7px;padding:9px;border-radius:8px;background:var(--paper);font-size:13px}.file svg{color:var(--accent)}
+.chart{width:100%;height:auto;color:var(--accent);margin:10px 0 0}
+.bottom{position:relative;padding:6px 12px 12px}
+form{padding:3px;border:1px solid var(--edge);border-radius:28px;gap:1px}form:focus-within{border-color:var(--accent)}
+input{min-width:0;flex:1;height:44px;font-size:16px;padding:0 5px}input:focus-visible{outline:none}
+#send{background:var(--key);color:#17230f;border-radius:50%}#send:disabled{opacity:.45;cursor:default}
+#menu{position:absolute;bottom:100%;left:12px;right:12px;background:var(--paper);border:1px solid var(--edge);border-radius:14px;box-shadow:0 -6px 24px #0001;overflow:hidden}
+.bar{border-bottom:1px solid var(--line);padding-left:13px;font-size:12px;color:var(--sub);gap:5px}
+#choices{max-height:min(35dvh,275px);padding:4px}
+.cmd{width:100%;display:flex;align-items:center;gap:3px 10px;text-align:left;min-height:47px;border-radius:8px;padding:7px 10px;flex-wrap:wrap}
+.cmd b{font-weight:600;color:var(--accent)}.cmd span{font-size:12px;color:var(--sub)}.cmd svg{margin-left:auto;width:15px;color:var(--sub)}
+.section{padding:13px 10px 5px}.section:first-child{padding-top:7px}
+#choices .cmd:first-of-type{background:var(--soft)}
+#catalog .cmd{border-bottom:1px solid var(--line);border-radius:0}
+#catalog .cmd span{margin-left:auto}
+@media(hover:hover){.cmd:hover,.icon:hover,.tab:hover{background:var(--soft)}}
+aside{padding:6px 0}aside p{color:var(--sub);margin:8px 0 14px;max-width:410px}
+.tabs{display:flex;border-bottom:1px solid var(--edge);gap:20px;margin-bottom:8px}
+.tab{min-height:44px;border-bottom:2px solid transparent;color:var(--sub)}.tab.on{border-color:var(--accent);color:var(--ink);font-weight:600}
+.tab i{font-style:normal;color:var(--accent);font-size:12px}
+#catalog{padding-right:8px}.note{margin:14px 0 0;color:var(--sub);font-size:12px;text-align:center}
+#hint{color:var(--accent);padding:4px 8px 8px;font-size:12px}#hint:empty{display:none}
+[hidden]{display:none!important}
+@media(max-width:800px){main{max-width:520px;padding:12px}.layout{display:flex;flex-direction:column;gap:20px}header{margin-bottom:12px;padding-bottom:9px;gap:6px}h1{font-size:19px}.eyebrow{font-size:10px}.top{padding:14px 13px 0}.top h2{font-size:16px}nav{font-size:13px}aside{height:auto}#catalog{overflow:visible;padding:0}.card{height:clamp(430px,calc(100dvh - 110px),735px)}.cmd{font-size:13px}.cmd span{font-size:12px}#choices{max-height:min(35dvh,270px)}.bar{font-size:11px}.feed{font-size:13px}.tabs{gap:13px}aside p{font-size:13px}}
+@media(max-width:360px){main{padding:7px}h1{font-size:17px}nav{font-size:12px}.tabs{font-size:13px}.cmd{gap:3px 7px}.top h2{font-size:15px}}
+@media(max-height:530px){.card{height:90dvh;min-height:290px}.top nav,.top .eyebrow{display:none}#choices{max-height:35dvh}}
+</style>
+<main>
+<header><div><div class="eyebrow">Баня МСК · Макет</div><h1>Команды чата</h1></div><button class="icon push" id="reset" aria-label="Начать заново" title="Начать заново"></button><button class="icon" id="theme"></button></header>
+<div class="layout">
+<section class="card" id="card">
+<div class="top"><div class="eyebrow">Общий пресет</div><h2>#60218495 Сосна-3 · 22.12.26 <mark>847 263</mark></h2>
+<nav><span>Пресет</span><span>Журнал</span><span>Проверка</span><b>Чат</b></nav></div>
+<div class="feed" id="feed" role="log"></div>
+<div class="bottom">
+<div id="menu"><div class="bar">Результат увидят все участники чата<button class="icon push" id="hide" aria-label="Закрыть команды"></button></div><div class="scroll" id="choices"></div></div>
+<div id="hint" role="status"></div>
+<form><button type="button" id="slash" class="icon" aria-label="Все команды"></button><input aria-label="Сообщение или команда" id="msg" placeholder="Сообщение или /" autocomplete="off" maxlength="500"><button class="icon" id="send" aria-label="Отправить в демочат"></button></form>
+</div></section>
+<aside><h2>Все команды</h2><p>Выберите команду здесь или введите / в чате. Параметры можно выбрать из списка. Нажмите стрелку, чтобы увидеть результат.</p>
+<div class="tabs"><button class="tab on">Основные <i>21</i></button><button class="tab">С параметрами <i>8</i></button></div>
+<div id="catalog" class="scroll"></div>
+</aside></div>
+<p class="note">Демонстрационные данные. Сообщения и файлы остаются в этом окне.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id), msg=$('msg'), feed=$('feed'), menu=$('menu'), choices=$('choices');
+const icon=(path)=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
+const keys={moon:'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z',sun:'M16 12a4 4 0 1 0-8 0 4 4 0 1 0 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',reset:'M3 11a9 9 0 1 1 2 7M3 4v7h7',hide:'M6 6l12 12M6 18 18 6',slash:'M15 6 9 18M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0Z',send:'M12 20V4m-7 7 7-7 7 7',file:'M6 2h8l5 5v15H5V2h1m8 0v6h5M9 13h6m-6 4h4'};
+for(const k of ['reset','hide','slash','send']) $(k).innerHTML=icon(keys[k]);
+function theme(dark){document.body.classList.toggle('dark',dark);$('theme').innerHTML=icon(dark?keys.sun:keys.moon);$('theme').ariaLabel=dark?'День':'Ночь'}
+theme(matchMedia('(prefers-color-scheme:dark)').matches);
+$('theme').onclick=()=>theme(!document.body.classList.contains('dark'));
+const docs=['Спецификация · Каркас','Спецификация · Отделка','Вид и план','Договор · Каркас','Договор · Отделка','Правила эксплуатации','Согласие на обработку данных','Приходный ордер','Заключение о согласовании','ТЗ на строительство'];
+const groups=[
+['Документы',[
+['комплект','Все документы и ТЗ',[0,1,2,3,4,5,6,7,9,10]],
+['тз','Техзадание · PDF и Word',[9,10]],['документы','Список документов',docs.join('\n')],
+['спецификация','По договорам',[0,1]],['договор','Основной и отделка',[3,4]],['план','Вид и план',[2]],['правила','Правила эксплуатации',[5]],['согласие','Обработка данных',[6]],['ордер','Приходный ордер',[7]],['заключение','О согласовании',[8]]]],
+['Расчёт',[
+['стоимость','Итог со скидкой','До скидки · 9 000 000 ₽\nСкидка 4% · 360 000 ₽\nК оплате · 8 640 000 ₽'],
+['скидка','Размер и сумма','4% · 360 000 ₽\nК оплате · 8 640 000 ₽'],['платежи','Платёжный план','При подписании · 2 592 000 ₽\nНачало работ · 3 456 000 ₽\nОтделка · 2 542 000 ₽\nСдача · 50 000 ₽'],
+['состав','Выбранные позиции','Каркас 150 мм · 5 400 000 ₽\nКровля · 1 440 000 ₽\nОстекление · 960 000 ₽\nОтделка · 1 200 000 ₽'],['подарки','Позиции в подарок','Водосточная система · 1 комплект']]],
+['Аналитика',[
+['сводка','Главное о пресете','Сосна-3 · Каркас 150 мм\nК оплате · 8 640 000 ₽\nДоговор подписан'],['статистика','События и сотрудники','38 событий · 3 сотрудника\nПечать · 5 раз\nИзменения цены · 4'],
+['изменения','История правок',''],['сравнить','Другой пресет по коду','']]],
+['Контроль',[['проверка','Замечания и вопросы','Замечаний нет · 1 вопрос\nУточнить цвет водосточной системы.'],['статус','Согласование и подписание','Согласовано 21 декабря в 16:18\nПодписано 22 декабря в 10:42']]]];
+const historyRows=['22 дек., 11:25 · Добавлена планировка','22 дек., 10:42 · Договор подписан','21 дек., 16:18 · Расчёт согласован','20 дек., 14:30 · Скидка 4%','14 дек., 12:10 · Добавлена отделка'];
+const extra=[['изменения сегодня','С начала дня',historyRows.slice(0,2).join('\n')],['изменения 7 дней','За неделю',historyRows.slice(0,4).join('\n')],['изменения после согласования','С 21 декабря, 16:18',historyRows.slice(0,2).join('\n')],['стоимость график','Динамика суммы','8 100 000 ₽ → 8 640 000 ₽\n+540 000 ₽ · +6,7%'],['комплект без тз','Только документы',[0,1,2,3,4,5,6,7]],['тз word','Только Word',[10]],['тз pdf','Только PDF',[9]],['сравнить 901974','Пример сравнения','']];
+const base=groups.flatMap(g=>g[1]),all=[...base,...extra];
+function choose(k){
+ msg.value='/'+k+(k==='сравнить'?' ':'');
+ $('hint').textContent=''; render();
+ if(k==='сравнить') $('hint').textContent='Для примера выберите код 901974';
+ else if(!extra.some(([n])=>n.startsWith(k+' '))) menu.hidden=true;
+ if(innerWidth<=800)$('card').scrollIntoView({block:'nearest'});
+}
+function rows(el,list){
+ for(const [k,label] of list){
+ const b=document.createElement('button');b.className='cmd';b.type='button';b.dataset.cmd=k;
+ b.innerHTML='<b>/'+k+'</b><span>'+label+'</span>'+(el===choices&&extra.some(([n])=>n.startsWith(k+' '))?icon('M9 6l6 6-6 6'):'');
+ b.onclick=()=>choose(k);el.append(b);
+ }}
+function section(el,label){const d=document.createElement('div');d.className='section';d.textContent=label;el.append(d)}
+function catalog(i){
+ const el=$('catalog');el.replaceChildren();
+ document.querySelectorAll('.tab').forEach((b,j)=>{b.classList.toggle('on',j===i);b.ariaPressed=String(i===j);b.onclick=()=>catalog(j)});
+ if(i) rows(el,extra);else for(const [name,list] of groups){section(el,name);rows(el,list)}
+ el.scrollTop=0;
+}
+catalog(0);
+function render(){
+ $('hint').textContent='';const v=msg.value.toLowerCase().replace(/\s+/g,' '),q=v.slice(1);
+ $('send').disabled=!v.trim()||v.trim()==='/';
+ choices.replaceChildren();
+ if(v.startsWith('/')&&!q){for(const [name,list] of groups){section(choices,name);rows(choices,list)}}
+ else if(v.startsWith('/')) rows(choices,all.filter(([k,label])=>k.startsWith(q)||label.toLowerCase().includes(q)));
+ menu.hidden=!choices.children.length;choices.scrollTop=0;
+}
+msg.oninput=render;msg.onclick=render;
+$('slash').onclick=()=>{msg.value='/';render()};
+$('hide').onclick=()=>{menu.hidden=true;if(msg.value==='/'){msg.value='';render()}};
+msg.onkeydown=e=>{
+ if(e.key==='Escape'){menu.hidden=true;return}
+ if(!menu.hidden&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();choices.querySelector(e.key==='ArrowDown'?'button':'button:last-of-type')?.focus()}
+};
+choices.onkeydown=e=>{let arr=[...choices.querySelectorAll('button')],i=arr.indexOf(e.target);if(e.key==='Escape'){menu.hidden=true;msg.focus()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();arr[(i+(e.key==='ArrowDown'?1:-1)+arr.length)%arr.length].focus()}};
+function bubble(name,time,title,body,files=[],graph=false){
+ const a=document.createElement('article');if(name==='Вы')a.className='mine';
+ a.innerHTML='<div class="row"><b>'+name+'</b><time>'+time+'</time></div>';
+ if(title){const strong=document.createElement('strong');strong.textContent=title;a.append(strong)}
+ a.append(document.createTextNode(body));
+ if(graph)a.insertAdjacentHTML('beforeend','<svg class="chart" viewBox="0 0 270 99" role="img" aria-label="Сумма выросла с 8,1 до 9 миллионов и снизилась до 8,64 миллиона рублей"><path d="M5 69H78V47H142V10H209V29H265V75H5Z" fill="currentColor" opacity=".1" stroke="none"/><path d="M5 69H78V47H142V10H209V29H265"/><circle cx="265" cy="29" r="3" fill="currentColor"/><g font-size="10" stroke="none" fill="currentColor"><text x="4" y="94">12 дек.</text><text x="129" y="94">17 дек.</text><text x="231" y="94">22 дек.</text></g></svg>');
+ for(const f of files){const d=document.createElement('div');d.className='file';d.innerHTML=icon(keys.file)+(docs[f===10?9:f])+' · '+(f===10?'DOCX':'PDF');a.append(d)}
+ feed.append(a);feed.scrollTop=feed.scrollHeight;
+}
+function reset(){feed.innerHTML='<div class="date">Сегодня, 22 декабря</div>';bubble('Анна Лесная','11:25','','Добавила планировку. Пришли, пожалуйста, актуальный комплект.');bubble('Вы','11:26','','Да, сейчас соберу.');$('slash').click()}
+$('reset').onclick=reset;reset();
+document.querySelector('form').onsubmit=e=>{
+ e.preventDefault();const raw=msg.value.trim();if(!raw||raw==='/')return;
+ const k=raw.slice(1).toLowerCase().replace(/\s+/g,' ').replace(/^сравнить (\d{3}) (\d{3})$/,'сравнить $1$2');
+ const item=all.find(x=>x[0]===k);
+ const time='11:'+String(Math.min(59,25+feed.querySelectorAll('article').length));
+ if(!raw.startsWith('/')||raw.startsWith('//'))bubble('Вы',time,'',raw.startsWith('//')?raw.slice(1):raw);
+ else if(!item||k==='сравнить'){ $('hint').textContent=k.startsWith('сравнить')?'В макете доступен код 901974':'Выберите команду из списка /';return }
+ else{
+ let body=item[2],title=item[1],files=[];
+ if(Array.isArray(body)){files=body;body='Код 847 263 · '+files.length+' '+(files.length===1?'файл':files.length<5?'файла':'файлов');title=k.startsWith('комплект')?(k==='комплект'?'Комплект с ТЗ':'Комплект без ТЗ'):k.startsWith('тз')?'Техническое задание':item[1]}
+ if(k.startsWith('изменения')){title='Изменения'+k.slice(9);if(!body)body=historyRows.join('\n')}
+ if(k.startsWith('сравнить')){title='901 974 → 847 263';body='8 100 000 ₽ → 8 640 000 ₽\nРазница · +540 000 ₽\n\nДобавлено · Тёплый пол\nУбрано · Навес\nИзменено · Остекление террасы'}
+ bubble('Вы',time,title,body,files,k==='стоимость график');
+ }
+ msg.value='';render();msg.blur();
+};
+</script>
+</html>
