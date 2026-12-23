@@ -115,7 +115,9 @@ def check(page, width, dark):
     expect(picker).to_have_count(0)
     activate(chips)
     expect(mine).to_have_count(1)
-    expect(mine).to_contain_text("2")
+    expect(mine.locator(".pc-react-face")).to_have_count(2)
+    assert mine.get_attribute("aria-label").startswith("Поддерживаю, 2,")
+    assert mine.evaluate("el=>getComputedStyle(el).boxShadow==='none' && getComputedStyle(el).borderTopWidth==='0px'")
     open_picker()
     if (width, dark) in [(390, True), (1440, False)]:
         page.mouse.move(0, 0)
@@ -129,6 +131,9 @@ def check(page, width, dark):
     chat.вкладка(page, "c")
     chat.вкладка(page, "m")
     expect(mine).to_have_count(3)
+    if width in (390,320):
+        assert chips.evaluate_all("bs=>new Set(bs.map(b=>b.offsetTop)).size===1"), "перенос реакций"
+        page.screenshot(path=SHOTS / f"chips-{width}-{int(dark)}.png", animations="disabled")
     if width==390 and dark:
         page.screenshot(path=SHOTS / "three-reactions.png",animations="disabled")
     open_picker()
@@ -136,7 +141,7 @@ def check(page, width, dark):
     activate(picker.nth(3))
     expect(mine).to_have_count(3)
     expect(chips).to_have_count(4)
-    expect(message.locator('.pc-react-chip[data-reaction="like"]')).to_have_text("1")
+    expect(message.locator('.pc-react-chip[data-reaction="like"] .pc-react-face')).to_have_count(1)
     for item in ("check","ok","right"):
         activate(message.locator(f'.pc-react-chip[data-reaction="{item}"]'))
     expect(mine).to_have_count(0)
@@ -176,6 +181,20 @@ def check(page, width, dark):
     assert len(set(seen))==30 and seen[:6]==["ok","like","check","right","❓","⚠️"]
     assert not set(seen).intersection({"smile","laugh","❤️","🎉","😘","💋"})
     assert grid.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    brand = page.locator('.pc-react-tabs [data-reaction="bmsk"]')
+    expect(brand).to_have_accessible_name("Баня МСК")
+    activate(brand)
+    expect(mine).to_have_attribute("data-reaction","bmsk")
+    open_picker()
+    activate(page.locator('[aria-label="Все реакции"]'))
+    expect(brand).to_have_attribute("aria-pressed","true")
+    expect(grid.locator("button")).to_have_count(30)
+    if (width,dark) in [(390,True),(320,False),(1440,False)]:
+        page.screenshot(path=SHOTS / f"brand-{width}.png", animations="disabled")
+    activate(brand)
+    expect(mine).to_have_count(0)
+    open_picker()
+    activate(page.locator('[aria-label="Все реакции"]'))
     activate(grid.locator('[data-reaction="📷"]'))
     expect(mine).to_have_attribute("data-reaction","📷")
     page.wait_for_function("reactionFixture.writes.at(-1)==='📷'")

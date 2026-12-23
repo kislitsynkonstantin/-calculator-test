@@ -76,15 +76,21 @@ async function main() {
     await db.exec('reset role')
     await db.exec(readFileSync(resolve(__dirname,
       '../../supabase/migrations/20261223223000_test_work_reactions.sql'), 'utf8'))
+    await db.exec(readFileSync(resolve(__dirname,
+      '../../supabase/migrations/20261224003500_test_bmsk_reaction.sql'), 'utf8'))
     const allowed = (await db.query('select public.test_work_reactions() as ids')).rows[0].ids
     const source = readFileSync(resolve(__dirname,'../../index.html'),'utf8')
     const client = JSON.parse(source.split('const ЧАТ_РЕАКЦИИ = ')[1].split(';')[0])
-    assert.equal(new Set(allowed).size,30)
+    assert.equal(new Set(allowed).size,31)
     assert.deepEqual(allowed,client.map(r=>r[0]))
     await login(alice)
     for(const id of ids.filter(id=>!allowed.includes(id)))
       await assert.rejects(choose(id),{code:'23514'})
     assert.deepEqual(await choose('ok'), ['like','ok'])
+    assert.deepEqual(await choose('bmsk'), ['like','ok','bmsk'])
+    assert.deepEqual(await choose('ok',false), ['like','bmsk'])
+    assert.deepEqual(await choose('ok'), ['like','bmsk','ok'])
+    assert.deepEqual(await choose('bmsk',false), ['like','ok'])
     assert.deepEqual(await choose('📷'), ['like','ok','📷'])
     assert.deepEqual(await choose('ok'), ['like','ok','📷'])
     assert.deepEqual(await choose('right'), ['ok','📷','right'])
