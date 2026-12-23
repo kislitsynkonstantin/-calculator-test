@@ -52,8 +52,13 @@ def плохо(т):
   window.__RPC.preset_chat_delete = (а) => {
     window.__УДАЛЕНИЯ.push(а.p_id);
     const с = т.preset_messages.find(х => х.id === а.p_id);
-    Object.assign(с, { body: '', attachments: [], review_state: null, deleted_at: new Date().toISOString() });
+    Object.assign(с, { body: '', attachments: [], review_state: null, deleted_by: 'u-проба', deleted_at: new Date().toISOString() });
     return Object.assign({}, с);
+  };
+  window.__RPC.preset_chat_hide_deleted = a => {
+    const row = т.preset_messages.find(x=>x.id===a.p_id);
+    if (!row?.deleted_at || row.placeholder_hidden_at) throw Error('invalid');
+    return row.placeholder_hidden_at = new Date().toISOString();
   };
   const из = _sb.storage.from.bind(_sb.storage);
   _sb.storage.from = к => { const о = из(к); о.remove = (пути) => { window.__СТЁРТО.push(...пути); return Promise.resolve({ data: [], error: null }); }; return о; };
@@ -182,6 +187,23 @@ def прогон(бр, порт, ш, в, полный):
         плохо(f"{н} журнал действий: {с['журнал']}")
     стр.screenshot(path=str(СНИМКИ / f"chat-del-done-{ш}.png"))
 
+    строка = стр.locator(f"#presetChipCard .pc-chm[data-mid='{СВЕЖЕЕ}'] .pc-chdel-b")
+    строка.click()
+    assert стр.evaluate(МЕНЮ, СВЕЖЕЕ) is None
+    if полный:
+        cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 1})
+        rect = строка.bounding_box()
+        point = {"x": rect["x"]+20, "y":rect["y"]+rect["height"]/2}
+        cdp.send("Input.dispatchTouchEvent", {"type":"touchStart","touchPoints":[point]})
+        стр.wait_for_timeout(800)
+        cdp.send("Input.dispatchTouchEvent", {"type":"touchEnd","touchPoints":[]})
+        стр.wait_for_timeout(200)
+        assert стр.evaluate(МЕНЮ, СВЕЖЕЕ) == ["Удалить из чата"]
+        стр.keyboard.press("Escape")
+        cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
+    стр.evaluate("(id)=>{сообщениеЧата(id).created_at=new Date(Date.now()-600000).toISOString()}", СВЕЖЕЕ)
+    строка.click(button="right")
+    assert стр.evaluate(МЕНЮ, СВЕЖЕЕ) is None
     # ── администратор ──
     стр.evaluate("() => { window._sbProfile = Object.assign({}, window._sbProfile, { role: 'admin' }); }")
     правая(стр, ЧУЖОЕ)
@@ -189,8 +211,14 @@ def прогон(бр, порт, ш, в, полный):
         плохо(f"{н} администратор: у чужого старого полоска {стр.evaluate(МЕНЮ, ЧУЖОЕ)}")
     стр.keyboard.press("Escape"); стр.wait_for_timeout(150)
     стр.locator(f"#presetChipCard .pc-chm[data-mid='{СВЕЖЕЕ}'] .pc-chdel-b").click(button="right"); стр.wait_for_timeout(250)
-    if стр.evaluate(МЕНЮ, СВЕЖЕЕ) is not None:
-        плохо(f"{н} у удалённого открылась полоска")
+    assert стр.evaluate(МЕНЮ, СВЕЖЕЕ) == ["Удалить из чата"]
+    стр.screenshot(path=str(СНИМКИ / f"chat-hide-{ш}.png"))
+    стр.locator('[data-act="ch-hide-deleted"]').click()
+    строка.wait_for(state="detached", timeout=3000)
+    стр.evaluate("() => загрузитьЧат(true,true)")
+    assert not строка.count()
+    после = стр.evaluate(СОСТ, СВЕЖЕЕ)
+    assert после["журнал"] == с["журнал"] and после["стёрто"] == [ПУТЬ]
     for о in ошибки[:3]:
         плохо(f"{н} ошибка страницы: {о[:160]}")
     стр.close()
@@ -201,6 +229,7 @@ def главная():
     try:
         with sync_playwright() as п:
             бр = п.chromium.launch(executable_path=м.хром())
+            бр.on("context", lambda ctx: ctx.route("**/*",lambda r: r.continue_() if r.request.url.startswith(f"http://127.0.0.1:{порт}/") else r.abort()))
             try:
                 прогон(бр, порт, 390, 844, True)
                 прогон(бр, порт, 1440, 900, False)

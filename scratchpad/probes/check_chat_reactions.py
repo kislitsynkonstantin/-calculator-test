@@ -12,8 +12,9 @@ import check_preset_chat as chat
 
 SHOTS = Path(os.getenv("BM_SHOTS", "/tmp"))
 MID = "33333333-3333-4333-8333-333333333333"
-PICKER = ".pc-react-picker button:visible"
+PICKER = ".pc-react-picker .pc-react-option:visible"
 MOCK = """({code, mid}) => {
+  localStorage.setItem('bmsk.reactions.'+_sbUser.id,JSON.stringify(['smile','laugh','❤️']));
   const t = window.__ТАБЛИЦЫ;
   t.preset_messages = t.preset_messages.slice(0,3);
   t.preset_messages[0].body = 'Добавим водосток со стороны террасы?';
@@ -21,14 +22,14 @@ MOCK = """({code, mid}) => {
   t.preset_messages[2].body = 'Спасибо! Согласую с заказчиком.';
   t.preset_messages.forEach((m,i) => m.created_at = new Date(Date.now()-(4-i)*60000).toISOString());
   const state = window.reactionFixture = {
-    rows: [{message_id:mid, user_id:'u-коллега', reaction:'like'}],
+    rows: [{message_id:mid, user_id:'u-коллега', earlier:['smile','❤️'], reaction:'like'}],
     reads:0, writes:[], errors:[], reject:false
   };
   const original = _sb.from.bind(_sb);
   _sb.from = name => name !== 'test_chat_reactions' ? original(name) : {
     select(cols) {
       return {eq(field,value) {
-        if (field !== 'code' || value !== code || cols.replaceAll(' ','') !== 'message_id,user_id,reaction')
+        if (field !== 'code' || value !== code || cols.replaceAll(' ','') !== 'message_id,user_id,reaction,earlier')
           state.errors.push('wrong query');
         state.reads++;
         const order = [];
@@ -42,18 +43,23 @@ MOCK = """({code, mid}) => {
         };
       }};
     },
-    upsert(row, options) {
-      return {select(cols) { return {async single() {
-        if (cols !== 'reaction' || options?.onConflict !== 'message_id,user_id' ||
-            row.code !== code || row.message_id !== mid || row.user_id !== _sbUser.id)
-          state.errors.push('wrong write');
-        state.writes.push(row.reaction);
-        if (state.reject) return {data:null,error:{message:'Проба отказа'}};
-        state.rows = state.rows.filter(r=>r.user_id!==row.user_id || r.message_id!==row.message_id);
-        state.rows.push({message_id:mid,user_id:row.user_id,reaction:row.reaction});
-        return {data:{reaction:row.reaction},error:null};
-      }}}};
-    }
+  };
+  const rpc = _sb.rpc?.bind(_sb);
+  _sb.rpc = async (name,args)=>{
+    if(name!=='test_set_chat_reaction') return rpc(name,args);
+    const {p_code,p_message,p_reaction,p_add}=args;
+    if(p_code!==code || p_message!==mid) state.errors.push('wrong write');
+    state.writes.push(p_add?p_reaction:null);
+    if(state.delay) await new Promise(resolve=>setTimeout(resolve,state.delay));
+    if(state.reject) return {data:null,error:{message:'Проба отказа'}};
+    const user_id=_sbUser.id;
+    const prev=state.rows.find(r=>r.user_id===user_id && r.message_id===mid);
+    let ids=prev?.reaction?[...prev.earlier,prev.reaction]:[];
+    if(p_add && !ids.includes(p_reaction)) ids=[...ids,p_reaction].slice(-3);
+    if(!p_add) ids=ids.filter(x=>x!==p_reaction);
+    state.rows=state.rows.filter(r=>r!==prev);
+    state.rows.push({message_id:mid,user_id,reaction:ids.at(-1)||null,earlier:ids.slice(0,-1)});
+    return {data:ids,error:null};
   };
 }"""
 
@@ -93,7 +99,7 @@ def check(page, width, dark):
         element.tap() if width < 500 else element.click()
 
     def open_picker():
-        activate(bubble)
+        activate(bubble.locator(".pc-chx"))
         expect(picker).to_have_count(6)
         assert picker.evaluate_all("""buttons => buttons.every(b=>{
           const r=b.getBoundingClientRect();
@@ -116,21 +122,33 @@ def check(page, width, dark):
         page.screenshot(path=SHOTS / f"chat-reactions-{width}.png", animations="disabled")
     activate(picker.first)
     expect(chips).to_have_count(2)
-    expect(mine).to_have_count(1)
+    expect(mine).to_have_count(2)
+    open_picker()
+    activate(picker.nth(2))
+    expect(mine).to_have_count(3)
     chat.вкладка(page, "c")
     chat.вкладка(page, "m")
-    expect(mine).to_have_count(1)
-    activate(mine)
+    expect(mine).to_have_count(3)
+    if width==390 and dark:
+        page.screenshot(path=SHOTS / "three-reactions.png",animations="disabled")
+    open_picker()
+    expect(page.locator(".pc-react-picker [aria-pressed=true]")).to_have_count(3)
+    activate(picker.nth(3))
+    expect(mine).to_have_count(3)
+    expect(chips).to_have_count(4)
+    expect(message.locator('.pc-react-chip[data-reaction="like"]')).to_have_text("1")
+    for item in ("check","ok","right"):
+        activate(message.locator(f'.pc-react-chip[data-reaction="{item}"]'))
     expect(mine).to_have_count(0)
     expect(chips).to_have_count(1)
     state = page.evaluate("reactionFixture")
     assert not state["errors"] and state["reads"] > 0, state
     assert state["writes"][0] == "like" and state["writes"][1] == "ok", state
-    assert state["writes"][2:] == [None], state
+    assert state["writes"][2:] == ["check","right",None,None,None], state
     assert state["rows"][0]["user_id"] == "u-коллега" and state["rows"][0]["reaction"] == "like"
     page.evaluate("reactionFixture.reject=true")
     activate(chips)
-    page.wait_for_function("reactionFixture.writes.length === 4")
+    page.wait_for_function("reactionFixture.writes.length === 8")
     expect(mine).to_have_count(0)
     expect(chips).to_have_count(1)
     for key in ["reply", "flag", "done"]:
@@ -141,11 +159,50 @@ def check(page, width, dark):
     for key in ["flag", "done"]:
         message.locator(f'[data-act="ch-{key}"]').press("Enter")
         message.locator('[data-act="ch-flag-undo"]').press("Enter")
-    assert page.evaluate("reactionFixture.writes.length") == 4
+    assert page.evaluate("reactionFixture.writes.length") == 8
     assert page.evaluate("""() => {
       const list=document.querySelector('#pcChatList');
       return list.scrollWidth<=list.clientWidth+1 && document.documentElement.scrollWidth<=innerWidth+1;
     }""")
+    page.evaluate("reactionFixture.reject=false")
+    page.wait_for_selector("#toastMsg.show",state="hidden",timeout=9000)
+    open_picker()
+    activate(page.locator('[aria-label="Все реакции"]'))
+    grid = page.locator('.pc-react-grid')
+    expect(grid.locator('button')).to_have_count(30)
+    if (width,dark) in [(390,True),(320,False),(1440,False)]:
+        page.screenshot(path=SHOTS / f"work30-{width}.png", animations="disabled")
+    seen = grid.locator("button").evaluate_all("bs=>bs.map(b=>b.dataset.reaction)")
+    assert len(set(seen))==30 and seen[:6]==["ok","like","check","right","❓","⚠️"]
+    assert not set(seen).intersection({"smile","laugh","❤️","🎉","😘","💋"})
+    assert grid.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    activate(grid.locator('[data-reaction="📷"]'))
+    expect(mine).to_have_attribute("data-reaction","📷")
+    page.wait_for_function("reactionFixture.writes.at(-1)==='📷'")
+    open_picker()
+    activate(page.locator('[aria-label="Все реакции"]'))
+    activate(page.locator('.pc-react-tabs [data-tab="1"]'))
+    expect(grid.locator("button").first).to_have_attribute("data-reaction","📷")
+    expect(grid.locator('[data-reaction="smile"],[data-reaction="laugh"],[data-reaction="❤️"]')).to_have_count(0)
+    activate(grid.locator("button").first)
+    expect(mine).to_have_count(0)
+    bubble.dispatch_event("pointerdown", {"pointerType":"touch", "clientX":150, "clientY":450})
+    expect(grid).to_be_visible()
+    bubble.dispatch_event("pointerup", {"pointerType":"touch"})
+    assert message.evaluate("""m=>{
+      const list=m.closest('#pcChatList').getBoundingClientRect();
+      return m.querySelector('.pc-react-full').getBoundingClientRect().top>=list.top-1 &&
+        m.querySelector('.pc-chmenu').getBoundingClientRect().bottom<=list.bottom+1;
+    }"""), "действия при удержании оказались за краем чата"
+    page.keyboard.press("Escape")
+    page.evaluate("""id=>{
+      reactionFixture.delay=40;
+      for(const key of ['ok','like','right','check','right']) изменитьРеакцию(id,key);
+    }""", MID)
+    page.wait_for_function("id=>!_реакции.пишем.has(id)",arg=MID)
+    expect(mine).to_have_count(2)
+    assert page.evaluate("reactionFixture.rows.at(-1).earlier")==["like"]
+    assert page.evaluate("reactionFixture.rows.at(-1).reaction")=="check"
     print(width, "dark" if dark else "light", "OK")
 
 
