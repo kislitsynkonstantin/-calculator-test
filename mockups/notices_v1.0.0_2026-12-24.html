@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru" data-mode="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Баня МСК · Уведомления</title>
+<style>
+@font-face{font-family:G;src:url(../assets/fonts/geologica.woff2)}
+@font-face{font-family:U;src:url(../assets/fonts/unbounded.woff2)}
+*{box-sizing:border-box}
+:root{--paper:#1c211e;--ink:#f2f4ec;--muted:#afb7ae;--accent:#b5da8b;--line:#373f36;--soft:#2a3728;--card:#343d34;--warm:#ffbe80;--outer:#101411;--edge:#495447;color-scheme:dark}
+[data-mode=light]{--paper:white;--ink:#242a21;--muted:#60695d;--accent:#48692d;--line:#dfe5db;--soft:#edf4e6;--card:white;--warm:#a54414;--outer:#edf0e9;--edge:#c2cbbd;color-scheme:light}
+body{margin:0 auto;padding:clamp(12px,3vw,38px);max-width:1320px;background:var(--outer);color:var(--ink);font:400 15px/1.38 G,sans-serif}
+button{min-height:44px;background:none;color:inherit;border:0;cursor:pointer;font:inherit;padding:0 10px;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+svg{width:20px;height:20px;flex:none;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+header,nav,.tools,.row,.bar,.sum,.head,.notice,.meta,footer{display:flex;align-items:center}
+header,.bar,.sum,.head,footer{justify-content:space-between}
+header{margin-bottom:16px;gap:12px}
+h1,h2,h3,p{margin:0}
+h1{font:600 clamp(18px,3vw,29px)/1.3 U;letter-spacing:-.04em}
+.tools{gap:4px}
+.tools button{width:44px;padding:0;color:var(--muted)}
+nav{gap:5px;background:var(--paper);padding:3px;border-radius:13px;font-size:14px}
+nav button{flex:1;color:var(--muted);border-radius:10px}
+nav [aria-pressed=true]{color:var(--ink);background:var(--soft);box-shadow:inset 0 0 0 1px var(--edge)}
+main{display:grid;gap:22px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.head{margin:10px 0 15px;font:500 15px U;letter-spacing:-.4px;justify-content:flex-start;gap:10px}
+.head span,.num{color:var(--accent)}
+.screen{border:1px solid var(--line);border-radius:20px;background:var(--paper);position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;min-height:558px;font-size:14px}
+.pad{padding:18px 17px 0;flex:1}
+.bar{font-size:12px;color:var(--muted)}
+.bar img{width:84px;height:auto}
+.project{margin:24px 0 22px}
+small{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:500}
+h2{font:600 20px/1.35 U;letter-spacing:-.7px;margin-top:5px}
+h3{font:600 15px U;display:flex;align-items:center;gap:9px;padding-bottom:8px;border-bottom:2px solid var(--accent)}
+.num{font-size:23px;letter-spacing:-1px}
+.row{gap:10px;border-bottom:1px solid var(--line);padding:12px 0;align-items:flex-start;line-height:1.4;min-height:65px}
+.row>svg:first-child{width:17px;height:17px;padding:2px;border-radius:4px;background:#8bbd55;color:white;margin-top:2px;stroke-width:3}
+.row>svg:last-child{margin-left:auto;width:16px;color:var(--muted)}
+.meta{font-size:12px;gap:12px;color:var(--accent);margin-top:4px}
+.meta svg{width:14px;height:14px;color:var(--muted)}
+.add{padding:9px;text-align:center;border:1px dashed var(--edge);border-radius:8px;color:var(--muted);margin:15px 0 22px;font-size:13px}
+.add svg{width:15px;margin-right:6px}
+.total{background:#111611;color:#f5f7f1}
+.sum{min-height:65px;padding:13px 17px;gap:4px}
+.sum span{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#c1cbbd}
+.sum b{font:600 19px U;letter-spacing:-.6px}
+.notice{font-size:13px;gap:9px;color:var(--ink);line-height:1.4;overflow-wrap:anywhere}
+.notice strong{font-weight:600;font-size:14px}
+.notice p{font-size:12px;color:var(--muted);margin-top:2px}
+.notice button{color:var(--accent);font-weight:550;margin-left:auto;flex:none}
+.notice>svg{color:var(--accent)}
+.top{position:absolute;z-index:2;left:10px;right:10px;top:7px;padding:9px 4px 9px 13px;border-radius:15px;background:var(--card);box-shadow:0 8px 24px #0003,0 1px 3px #0002}
+.top>svg{width:32px;height:32px;background:var(--soft);padding:7px;border-radius:50%}
+.inside{border-left:3px solid var(--accent);background:var(--soft);padding:10px 3px 10px 12px}
+.inside button{text-decoration:underline;text-underline-offset:4px}
+.bottom{--ink:#1c2e15;--muted:#394f2f;--accent:#20351a;justify-content:flex-start;background:#c2e49f;padding:11px 14px}
+.bottom button{border:1px solid #40593885;border-radius:9px;min-height:42px}
+.error{--accent:var(--warm)}
+.bottom.error{background:#ffcfaa;--accent:#56280c}
+.caption{margin:15px 2px;color:var(--muted);font-size:14px}
+footer{font-size:11px;color:var(--muted);gap:8px;margin:10px 0 0}
+footer button{font-size:13px;color:var(--accent);padding:0}
+footer svg{width:16px;margin-right:6px}
+@media(min-width:1001px){nav{width:330px;margin-left:auto}article.active .head{color:var(--accent)}header{margin-bottom:22px}.tools{order:3}}
+@media(max-width:1000px){body{max-width:480px;padding:12px}header{flex-wrap:wrap;gap:8px;margin-bottom:13px}nav{width:100%;order:3}main{display:block}article:not(.active),.head{display:none}.screen{min-height:clamp(470px,66svh,610px)}.caption{margin:13px 4px 2px}.project{margin:18px 0 16px}.pad{padding:16px 14px 0}.row{padding:10px 0;min-height:60px}.add{margin:12px 0 15px}footer{margin:3px 4px}}
+@media(max-width:360px){.notice{gap:6px}.notice strong{font-size:13px}.notice p{font-size:11px}.notice button{font-size:12px;padding:0 7px}.top>svg{width:23px;height:23px;padding:3px}.sum b{font-size:16px}.tools{gap:0}h2{font-size:18px}.pad{padding-inline:12px}.bottom{padding-inline:9px}nav button{padding:0 4px}}
+</style>
+<header><h1>Уведомления</h1><div class="tools"><button id="theme" aria-label="Сменить тему"></button></div>
+<nav aria-label="Расположение"><button>1 · Сверху</button><button>2 · В строке</button><button>3 · У итога</button></nav></header>
+<main></main>
+<footer><button id="reset">Показать снова</button><span>Макет · v1.0.0 (1)</span></footer>
+<script>
+const paths={
+ sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
+ moon:'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z',
+ check:'M4 12l5 5L20 6',plus:'M12 4v16M4 12h16',
+ trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+ star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
+ gift:'M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C2 8 6-3 12 8c6-11 10 0 0 0',
+ edit:'M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4',
+ reset:'M3 4v6h6M3 10a9 9 0 1 1 2 8',warn:'M12 8v5m0 3v.2M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0'
+}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
+const $=s=>document.querySelector(s), tabs=[...document.querySelectorAll('nav button')]
+let dismissed=false,mode='dark',active=0,eventType=0
+const events=[['Водосток удалён','Из расчёта вычтено 65 000 ₽','Отменить','trash'],['Водосток возвращён','Сумма восстановлена','','check'],['Нет соединения','Не удалось сохранить расчёт','Повторить','warn'],['Расчёт сохранён','Все изменения записаны','','check']]
+const titles=['Всплывающая карточка','На месте опции','Над общей стоимостью']
+const captions=['Поверх шапки. Уведомление не сдвигает список и не закрывает цены.','Занимает место удалённой опции. Сразу видно, какую строку можно вернуть.','Уведомление и новая сумма рядом. До кнопки «Отменить» легко дотянуться большим пальцем.']
+function row(name,price){return '<div class="row">'+icon('check')+'<div>'+name+'<div class="meta">'+price+icon('edit')+icon('gift')+'</div></div>'+icon('star')+'</div>'}
+function render(){
+ document.documentElement.dataset.mode=mode
+ $('#theme').innerHTML=icon(mode==='dark'?'sun':'moon')
+ tabs.forEach((t,i)=>t.setAttribute('aria-pressed',i===active))
+ const [title,detail,cta,ic]=events[eventType]||[]
+ $('main').innerHTML=titles.map((t,i)=>{
+ const notice=title&&!dismissed?'<div role="status" class="notice '+['top','inside','bottom'][i]+(eventType===2?' error':'')+'">'+(i===1?'':icon(ic))+'<div><strong>'+title+'</strong><p>'+detail+'</p></div>'+(cta?'<button data-act>'+cta+'</button>':'')+'</div>':''
+ return '<article class="'+(i===active?'active':'')+'"><div class="head"><span>0'+(i+1)+'</span>'+t+'</div><div class="screen"><div class="pad"><div class="bar"><img alt="Баня МСК" src="'+(mode==='dark'?'../assets/logo-bmsk-light.png':'../assets/logo-bmsk-dark.png')+'">Пресет · 824 316</div><div class="project"><small>Спецификация</small><h2>Сосны · 8 × 9 м</h2></div><h3><span class="num">04</span>Кровля</h3>'+
+ row('Металлочерепица','Входит в базу')+(eventType!==0?row('Водосточная система','65 000 ₽'):'')+(i===1?notice:'')+row('Снегозадержатели','24 800 ₽')+row('Подшивка свесов кровли','48 500 ₽')+'<div class="add">'+icon('plus')+'Добавить опцию</div></div>'+(i===0?notice:'')+'<div class="total">'+(i===2?notice:'')+'<div class="sum"><span>Итого за наличные</span><b>'+(eventType===0?'4 285 000':'4 350 000')+' ₽</b></div></div></div><p class="caption">'+captions[i]+'</p></article>'
+ }).join('')
+}
+tabs.forEach((b,i)=>b.onclick=()=>{active=i;eventType=0;dismissed=false;render()})
+$('#theme').onclick=()=>{mode=mode==='dark'?'light':'dark';render()}
+$('main').onclick=e=>{if(e.target.closest('[data-act]')){eventType++;render()}}
+$('#reset').innerHTML=icon('reset')+'Показать снова'
+$('#reset').onclick=()=>{eventType=0;dismissed=false;render()}
+const extra=document.createElement('button')
+extra.textContent='Ошибка связи';extra.onclick=()=>{eventType=2;dismissed=false;render()}
+$('footer').insertBefore(extra,$('footer span'))
+document.onkeydown=e=>{if(e.key==='Escape'){dismissed=true;render()}}
+render()
+</script>
+</html>
