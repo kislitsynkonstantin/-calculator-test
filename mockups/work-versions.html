@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Моя работа · История версий · Баня МСК</title>
+<style>
+@font-face{font-family:Geologica;src:url(../assets/fonts/geologica.woff2)}@font-face{font-family:Unbounded;src:url(../assets/fonts/unbounded.woff2)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.45 Geologica,sans-serif;--bg:#111512;--paper:#1b201c;--ink:#f1f4ef;--muted:#abb3aa;--line:#384137;--soft:#252f22;--a:#afd88a;--warm:#efb670;--red:#fb9f89;color-scheme:dark}
+body.day{--bg:#f4f6f2;--paper:#fff;--ink:#1b2019;--muted:#626b5e;--line:#dce2d7;--soft:#eef5e8;--a:#517826;--warm:#946111;--red:#aa402c;color-scheme:light}
+main{max-width:1240px;margin:auto;padding:22px 34px 48px}header,.flex,button,.meta,.tabs,.row{display:flex;align-items:center;gap:9px}.apart,header,.row{justify-content:space-between}button,select{font:inherit;color:inherit;background:none;border:0;min-height:44px;cursor:pointer;padding:0 11px;border-radius:8px;font-size:13px}button{justify-content:center;font-weight:500}button:hover,button[aria-pressed=true]{background:var(--soft);color:var(--a)}button:focus-visible,select:focus-visible{outline:2px solid var(--a);outline-offset:1px}button svg{width:18px;height:18px;flex:none}.icon{width:44px;padding:0;color:var(--muted);border:1px solid var(--line)}h1,h2,h3,p{margin:0}h1,h2,.price{font:600 28px/1.3 Unbounded,sans-serif;letter-spacing:-.04em}h2{font-size:20px}h3{font-size:16px;font-weight:550}.brand{font:600 15px Unbounded;letter-spacing:-.05em}.brand svg{display:block;width:58px;margin-bottom:2px}.meta,small{font-size:12px;color:var(--muted)}.micro{font-size:11px;font-weight:600;letter-spacing:.105em;text-transform:uppercase;color:var(--muted)}.accent{color:var(--a)}.warm{color:var(--warm)}.late{color:var(--red)}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}.heading{margin:26px 0 22px}.heading .meta{margin-top:6px}.wrap{display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);gap:20px;align-items:start}.panel{background:var(--paper);border:1px solid var(--line);border-radius:17px;min-width:0;overflow:hidden}.filters{display:flex;padding:12px 14px;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line)}.filters button{padding:0 7px;color:var(--muted)}.filters button[aria-pressed=true]{color:var(--a)}.group{padding:17px 20px 6px}.task{width:100%;border-radius:0;text-align:left;justify-content:space-between;padding:17px 20px;gap:12px;border-bottom:1px solid var(--line);font-size:15px}.task:last-child{border:none}.task>span{flex:1;min-width:0;overflow-wrap:anywhere}.task[aria-current=true]{background:var(--soft);box-shadow:inset 3px 0 var(--a)}.task .meta{font-weight:400;margin-top:6px}.task .row{margin-bottom:6px;font-size:12px;font-weight:450}.task>svg{color:var(--muted)}.task .flex{gap:6px}.task .flex svg{width:16px;height:16px}.task b{font-weight:550}.detail{padding:23px 25px}.back{display:none}.tabs{border-bottom:1px solid var(--line);gap:24px;margin-top:12px}.tabs button{padding:0;color:var(--muted);border-radius:0;font-size:14px;border-bottom:2px solid transparent;min-height:48px}.tabs button[aria-pressed=true]{background:transparent;color:var(--ink);border-color:var(--a)}.code{border:1px solid var(--muted);padding:1px 6px;border-radius:5px;letter-spacing:.06em;font-weight:550}.versions{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin:20px 0}.versions svg{width:18px;color:var(--muted)}select{width:100%;min-width:0;border:1px solid var(--line);padding:0 8px;background:var(--paper);font-size:14px;font-weight:500}label{display:block;min-width:0}label small{display:block;margin:6px 0 0 2px}
+.total{background:var(--soft);border-radius:11px;padding:17px 18px}.price{font-size:23px;margin:4px 0}.total b{font-size:16px;font-weight:550}.change{padding:14px 0;border-bottom:1px solid var(--line)}.change:last-child{border:0}.change .row{flex-wrap:wrap;gap:3px}.amount{white-space:nowrap}.number{font-variant-numeric:tabular-nums}.cta{border:1px solid var(--a);color:var(--a);font-weight:600;border-radius:9px;width:100%}.cta:hover{background:var(--a);color:var(--bg)}.history{margin:22px 0 8px}.history .row{font-size:13px}.history .flex{align-items:flex-start;padding:10px 0;position:relative;gap:12px}.pin{width:10px;height:10px;flex:none;border-radius:50%;border:2px solid var(--muted);margin:5px 0 0 2px}.history .flex:first-of-type .pin{border-color:var(--a);background:var(--a)}.history .flex:not(:last-child):after{content:'';position:absolute;left:6px;top:28px;bottom:-12px;border-left:1px solid var(--line)}.history .flex>div{flex:1}.history p{color:var(--muted);font-size:12px;margin-top:4px}.doc{display:flex;align-items:center;gap:5px;color:var(--a);font-size:12px;margin-top:6px}.doc svg{width:16px;height:16px}.message{padding:18px;background:var(--soft);border-radius:12px;margin:20px 0}.message p{margin-top:8px}.message small{display:block;margin-top:12px}.empty{padding:36px 20px;text-align:center}.confirm{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:10px}.confirm p{margin:7px 0 12px}.detail .meta{flex-wrap:wrap}.detail h2{margin-top:10px;overflow-wrap:anywhere}.actions{margin-top:20px}.actions .cta{flex:1}.notice{margin-top:15px;font-size:13px;color:var(--a)}
+@media(max-width:950px){main{padding:16px}.wrap{gap:12px}.detail{padding:18px}.task{padding:14px}.versions{gap:6px}label small{font-size:11px}}
+@media(max-width:760px){.wrap{display:block}.back{display:flex;padding:0;margin-bottom:10px;color:var(--a)}body.open #list,body.open .heading,body:not(.open) #detail{display:none}body.open .wrap{margin-top:16px}.detail{padding:16px}main{padding:12px 12px 28px}.heading{margin:21px 3px 17px}h1{font-size:23px}h2{font-size:17px}.price{font-size:19px}.total{padding:14px}.total .row{flex-wrap:wrap;gap:4px}.total b{font-size:14px}.tabs{gap:16px}.tabs button{font-size:13px}.filters{padding:9px}.group{padding-left:14px}.versions{grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr)}.versions select{font-size:13px}.actions{flex-wrap:wrap}.actions .cta{flex-basis:100%}.change{font-size:13px}.history .row{flex-wrap:wrap}.heading .row{align-items:start}.heading .meta{font-size:11px}.filters button{padding:0 8px}.brand{font-size:13px}}
+</style></head>
+<body><main>
+<header><div class="brand"><svg viewBox="0 0 64 9"><path d="M0 7 19 2 64 7" fill="none" stroke="var(--a)" stroke-width="2.3"/><path d="M0 7 19 2M6 5V1" stroke="currentColor" stroke-width="2.3"/></svg>БАНЯ МСК</div><div class="flex"><span class="micro">Макет · 29 / 26</span><button class="icon" id="theme" aria-label="Сменить тему"></button></div></header>
+<div class="heading"><h1>Моя работа</h1><p class="meta" id="summary"></p></div>
+<div class="wrap"><section class="panel" id="list" aria-label="Мои задачи"></section><section class="panel detail" id="detail" aria-label="Пресет"></section></div>
+</main>
+<script>
+const icons={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>',moon:'<path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z"/>',right:'<path d="m9 5 7 7-7 7"/>',back:'<path d="m14 5-7 7 7 7"/>',arrow:'<path d="M3 12h18m-6-6 6 6-6 6"/>',ok:'<path d="M8 4H4v17h16V4h-4M8 3h8v4H8zM8 14l3 3 5-6"/>',chat:'<path d="M4 4h16v12H9l-5 4zM8 8h8M8 12h5"/>',task:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7 12 3 3 7-7"/>',note:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4v-.5"/>',doc:'<path d="M5 2h9l5 5v15H5zM14 2v6h5m-11 6 3 3 5-5"/>'};
+const svg=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>';
+const theme=document.querySelector('#theme');theme.innerHTML=svg('sun');theme.onclick=()=>theme.innerHTML=svg(document.body.classList.toggle('day')?'moon':'sun');
+const cases=[
+['Согласование','Проверить новую смету','Сосна-3 · 9 × 12','845 217','До 11:00','Сегодня','После подписания добавили остекление террасы и заменили кровлю. Проверьте разницу с предыдущей сметой.','ok','Проверка'],
+['Замечание','Уточнить толщину утепления','Ладога · 8 × 10','260 752','До 14:30','Сегодня','В спецификации указано 150 мм, а заказчик просил 200 мм. Проверьте раздел «Утепление».','note','Проверка'],
+['Упоминание','Ответить по остеклению','Берег · 6 × 8','461 053','До 17:00','Сегодня','Подскажите, пожалуйста, в стоимость остекления включены раздвижные двери?','chat','Чат'],
+['Задача','Подготовить смету на отделку','Лесная гавань · 10 × 12','314 806','До 10:00','Завтра','Подготовьте для заказчика два варианта внутренней отделки с разными породами древесины.','task','Задача'],
+['Согласование','Сверить цену комплектации','Онега · 7 × 9','657 132','До 15:30','Завтра','Проверьте итоговую стоимость комплектации после изменения кровельного покрытия.','ok','Проверка']
+].map(([type,label,name,code,time,day,text,icon,tab],i)=>({type,label,name,code,time,day,text,icon,tab,from:1,to:2,vs:[
+{date:'18 дек., 09:30',by:'Олег Миронов',items:[6400000+i*385000,320000,0,0],why:'Создан расчёт'},
+{date:'20 дек., 16:10',by:'Анна Лесова',items:[6400000+i*385000,320000,0,125000],why:'Добавлена терраса',signed:true},
+{date:'21 дек., 10:15',by:'Олег Миронов',items:[6400000+i*385000,380000,182000,125000],why:'Кровля и остекление террасы'}
+]}));
+const list=document.querySelector('#list'),detail=document.querySelector('#detail'),summary=document.querySelector('#summary'),names=['Комплектация','Кровельное покрытие','Остекление террасы','Терраса'],filters=['Все','Задачи','Согласования','Замечания','Упоминания','Готово'];
+let current=0,filter=0,historyOn=true,confirming=false,notice='';
+const price=n=>n.toLocaleString('ru-RU')+' ₽',sum=v=>v.items.reduce((x,y)=>x+y,0),diff=n=>(n>0?'+':n<0?'−':'')+price(Math.abs(n)),when=v=>v.date+' · '+v.by;
+function drawList(){
+ const shown=cases.filter(c=>filter===5?c.done:!c.done&&(!filter||c.type===['','Задача','Согласование','Замечание','Упоминание'][filter]));
+ summary.textContent=['Сегодня','Завтра','Готово'].map((d,i)=>d+' · '+cases.filter(c=>i===2?c.done:!c.done&&c.day===d).length).join('     /     ');
+ list.innerHTML='<div class="filters">'+filters.map((f,i)=>'<button data-filter="'+i+'" aria-pressed="'+(i===filter)+'">'+f+'</button>').join('')+'</div>'+(!shown.length?'<div class="empty">Здесь пока нет задач</div>':['Сегодня','Завтра'].map(day=>{
+ const rows=shown.filter(c=>c.day===day);return !rows.length?'':'<div class="group micro">'+day+' · '+rows.length+'</div>'+rows.map(c=>'<button class="task" data-id="'+cases.indexOf(c)+'" aria-current="'+(cases[current]===c)+'"><span><span class="row"><span class="flex '+(c.icon==='note'?'warm':'accent')+'">'+svg(c.icon)+c.type+'</span><small>'+ (c.done?'Готово':c.time)+'</small></span><b>'+c.label+'</b><span class="meta">'+c.name+' · '+c.code+'</span></span>'+svg('right')+'</button>').join('')
+ }).join(''));
+ return shown
+}
+function versions(c){
+ const a=c.vs[c.from],b=c.vs[c.to],delta=sum(b)-sum(a);
+ const choice=(k,label)=>'<label><select aria-label="'+label+'" data-select="'+k+'">'+c.vs.map((v,i)=>'<option value="'+i+'" '+(c[k]===i?'selected':'')+((k==='from'?i>=c.to:i<=c.from)?' disabled':'')+'>Версия '+(i+1)+'</option>').join('')+'</select><small>'+vdate(c.vs[c[k]])+'</small></label>';
+ function vdate(v){return v.date+'<br>'+v.by}
+ return '<div class="versions">'+choice('from','Ранняя версия')+svg('arrow')+choice('to','Поздняя версия')+'</div><div class="total"><div class="micro">Итого · версия '+(c.to+1)+'</div><div class="row"><span class="price">'+price(sum(b))+'</span><b class="accent">'+diff(delta)+'</b></div><small>Было '+price(sum(a))+'</small></div>'+
+ (names.map((n,i)=>a.items[i]===b.items[i]?'':'<div class="change"><div class="row"><span>'+n+'</span><span class="amount accent">'+diff(b.items[i]-a.items[i])+'</span></div><small>'+(a.items[i]?price(a.items[i]):'Не включено')+' → '+(b.items[i]?price(b.items[i]):'Не включено')+'</small></div>').join('')||'<div class="change">Состав и цены совпадают</div>')+
+ '<div class="history"><h3>История версий</h3>'+c.vs.map((v,i)=>'<div class="flex"><span class="pin"></span><div><div class="row"><b>Версия '+(i+1)+(i===c.vs.length-1?' · Текущая':'')+'</b><span>'+price(sum(v))+'</span></div><p>'+when(v)+'</p><p>'+v.why+'</p>'+(v.signed?'<span class="doc">'+svg('doc')+'Подписанный договор · версия '+(i+1)+'</span>':'')+'</div></div>').reverse().join('')+'</div>'+
+ (confirming?'<div class="confirm"><h3>Восстановить версию '+(c.from+1)+'?</h3><p>Создадим версию '+(c.vs.length+1)+' на '+price(sum(a))+'. Предыдущие версии и подписанные документы сохранятся.</p><div class="flex"><button data-action="cancel">Отмена</button><button class="cta" data-action="restore">Восстановить</button></div></div>':'<button class="cta" data-action="confirm">Восстановить версию '+(c.from+1)+'</button>')
+}
+function draw(){
+ drawList();const c=cases[current];if(!c){detail.innerHTML='<div class="empty">Выберите задачу</div>';return}
+ detail.innerHTML='<button data-action="back" class="back">'+svg('back')+'Моя работа</button><div class="flex apart"><span class="micro">Общий пресет</span><span class="code">'+c.code+'</span></div><h2>'+c.name+'</h2><div class="tabs"><button data-action="task" aria-pressed="'+!historyOn+'">'+c.tab+'</button><button data-action="history" aria-pressed="'+historyOn+'">История версий · '+c.vs.length+'</button></div>'+
+ (notice?'<div class="notice" role="status">'+notice+'</div>':'')+
+ (historyOn?versions(c):'<div class="message"><div class="micro accent">'+c.type+' · '+(c.done?'Готово':c.day+' '+c.time.toLowerCase())+'</div><h3 style="margin-top:10px">'+c.label+'</h3><p>'+c.text+'</p><small>'+when(c.vs.at(-1))+'</small></div><div class="row"><span>Версия '+c.vs.length+'</span><b>'+price(sum(c.vs.at(-1)))+'</b></div><div class="actions flex"><button class="cta" data-action="history">Сравнить версии</button><button data-action="done">'+(c.done?'Вернуть в работу':'Отметить готовым')+'</button></div>')
+}
+list.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ confirming=false;notice='';historyOn=false;
+ if(b.dataset.filter!==undefined){filter=+b.dataset.filter;current=cases.indexOf(drawList()[0])}
+ else{current=+b.dataset.id;document.body.classList.add('open');if(matchMedia('(max-width:760px)').matches)scrollTo(0,0)}
+ draw()
+};
+detail.onchange=e=>{const key=e.target.dataset.select;cases[current][key]=+e.target.value;confirming=false;notice='';draw();detail.querySelector('[data-select='+key+']').focus({preventScroll:true})};
+detail.onclick=e=>{
+ const action=e.target.closest('button')?.dataset.action;if(!action)return;
+ notice='';confirming=action==='confirm';const c=cases[current];
+ if(action==='back'){document.body.classList.remove('open');scrollTo(0,0)}
+ if(action==='history'||action==='task')historyOn=action==='history';
+ if(action==='done'){c.done=!c.done;filter=c.done?5:0}
+ if(action==='restore'){
+ const old=c.from;c.vs.push({items:[...c.vs[old].items],date:'21 дек., '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),by:'Вы',why:'Восстановлена версия '+(old+1)});c.from=c.vs.length-2;c.to=c.from+1;notice='Создана версия '+c.vs.length+'. Подписанный договор сохранён.';c.done=false;filter=0;
+ }
+ draw();if(confirming)detail.querySelector('.confirm').scrollIntoView({block:'nearest'});if(action==='restore')detail.scrollIntoView({block:'start'})
+};
+document.onkeydown=e=>{if(e.key==='Escape'){if(confirming){confirming=false;draw()}else document.body.classList.remove('open')}};
+if(location.hash==='#versions')document.body.classList.add('open');draw()
+</script></body></html>
