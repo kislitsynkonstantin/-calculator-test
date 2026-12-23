@@ -12,15 +12,12 @@ button{min-width:44px;display:inline-flex;justify-content:center;align-items:cen
 input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 option{background:var(--bg)}
 [hidden]{display:none!important}
-#sheet,nav{max-width:1320px;margin:auto;padding:0 clamp(16px,3.5vw,44px)}
+#sheet{max-width:1320px;margin:auto;padding:0 clamp(16px,3.5vw,44px)}
 #sheet{background:var(--bg);padding-bottom:56px;min-height:94vh}
-nav,.brand,.stitle,.row,.sub,.area{display:flex;align-items:center;justify-content:space-between;gap:10px}
-nav{justify-content:flex-start;gap:18px;font-size:13px;color:var(--muted)}
-nav button{min-height:48px;border-bottom:2px solid transparent}
-nav small{margin-left:auto;letter-spacing:.12em;font-size:10px;text-transform:uppercase}
-nav .on{color:var(--ink);border-color:var(--accent)}
+.brand,.stitle,.row,.sub,.area{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .brand{padding:17px 0 18px}
 .brand img{width:100px}
+.brand small{margin-left:auto;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;font-size:10px}
 .brand button{color:var(--muted);margin-right:-9px}
 .manual svg,.brand svg,.field svg,summary svg{width:18px;height:18px;flex:none}
 .kicker,.cap{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;color:var(--accent)}
@@ -63,10 +60,6 @@ summary::-webkit-details-marker{display:none}
 .area div{flex:1}
 .area strong{display:block;font-size:17px;color:var(--accent);margin-top:4px}
 #warning{color:var(--warn);margin:12px 0;font-size:13px}
-#left #progress{display:flex;gap:4px;margin:12px 0}
-#progress button{flex:1;min-width:0;border-bottom:2px solid var(--line);color:var(--muted);font-size:12px}
-#progress .on{color:var(--accent);border-color:var(--accent)}
-.stepped summary{pointer-events:none}.stepped summary svg{display:none}
 
 #left .note{margin:10px 0}
 #left .hint{font-size:12px;color:var(--muted);margin:6px 0}
@@ -74,8 +67,8 @@ summary::-webkit-details-marker{display:none}
 #left .locked svg{width:18px;flex:none}
 #left .pick{padding:6px 0}
 #left .pick .field{border-bottom:0}
-@media(max-width:680px){#layout{display:block;padding-top:20px}#left{margin-bottom:34px}#sheet,nav{max-width:720px}.brand{padding:8px 0 12px}h1{margin-bottom:17px}.field input,.field select{font-size:16px}#left .row>span:first-child{font-size:12px}#left .row{gap:6px}.grid{gap:9px}}
-@media(max-width:370px){.seg button{font-size:12px}#left .row>span:first-child{width:29%}nav{gap:12px}nav small{letter-spacing:.06em}#left summary{font-size:14px}.grid label{font-size:11px}}
+@media(max-width:680px){#layout{display:block;padding-top:20px}#left{margin-bottom:34px}#sheet{max-width:720px}.brand{padding:8px 0 12px}h1{margin-bottom:17px}.field input,.field select{font-size:16px}#left .row>span:first-child{font-size:12px}#left .row{gap:6px}.grid{gap:9px}}
+@media(max-width:370px){.seg button{font-size:12px}#left .row>span:first-child{width:29%}#left summary{font-size:14px}.grid label{font-size:11px}}
 @media(max-width:600px){.wide{display:none}}
 #left{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));--gutter:44px}
 #pick{padding-right:var(--gutter)}
@@ -100,44 +93,38 @@ dialog h2{font-size:17px}
 dialog button{margin-top:20px;width:100%}
 dialog label{color:var(--muted);font-size:13px;display:block;margin-top:10px}
 dialog input{color:var(--ink)}
-#left #progress{gap:14px}
-#left #progress button{font-size:14px}
 #left .note{margin:16px 0 0}
 #left .hint{margin-top:12px}
 @media(min-width:681px){
  #left summary{font-size:16px;min-height:58px}
  #left #r-floors{max-width:300px}
- .stepped #floor1,.stepped #floor2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 22px}
- .stepped #floor1 .grid,.stepped #floor2 .grid{display:contents}
  #left .cap{grid-column:1/-1}
  #parameters .grid label{font-size:13px}
  #parameters .fields{padding-bottom:22px}
- #groups:not(.stepped){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
- #groups:not(.stepped) .set:first-child{padding-right:var(--gutter)}
- #groups:not(.stepped) .set:last-child{padding-left:var(--gutter);border-left:1px solid var(--line)}
- #groups:not(.stepped) .grid{grid-template-columns:repeat(3,minmax(0,154px));gap:0 18px}
- #groups:not(.stepped) .grid.two{grid-template-columns:repeat(2,minmax(0,154px))}
- #groups:not(.stepped) .grid label{display:flex;flex-direction:column;justify-content:space-between}
- #groups:not(.stepped) .grid .field{flex:none}
- #groups:not(.stepped) #endNum{display:grid}
- #groups:not(.stepped) #endSpan{max-width:154px}
- #groups:not(.stepped) #terr{max-width:236px}
- #groups:not(.stepped) #terr label{display:block;color:var(--muted);font-size:13px;padding-top:9px}
- #groups:not(.stepped) #terr .field{max-width:154px}
- #groups:not(.stepped) .seg{max-width:220px}
- #groups:not(.stepped) .row>.field{max-width:270px}
- #groups:not(.stepped) .row{justify-content:flex-start}
- #groups:not(.stepped) #r-floors{max-width:none}
- #groups:not(.stepped) .row>span:first-child{width:clamp(118px,12vw,160px)}
- #groups:not(.stepped) #pitch{display:grid;grid-template-columns:repeat(3,minmax(0,154px));gap:0 18px}
- #groups:not(.stepped) #pitch .row{grid-column:1/-1}
- #groups:not(.stepped) #terr input,#groups:not(.stepped) #endSpan input{color:var(--ink)}
- #groups:not(.stepped) #pitch .grid{grid-column:span 2}
- #groups:not(.stepped) #pitch #endSpan label{display:flex;flex-direction:column;justify-content:space-between;height:100%}
- #groups:not(.stepped) #endSpan .field{flex:none}
- .stepped :is(#g1 .fields,#g2 .fields,#g3 .fields,#g4 .fields,#gas,#pitch){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px calc(2 * var(--gutter))}
+ #parameters #groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #parameters #groups .set:first-child{padding-right:var(--gutter)}
+ #parameters #groups .set:last-child{padding-left:var(--gutter);border-left:1px solid var(--line)}
+ #parameters #groups .grid{grid-template-columns:repeat(3,minmax(0,154px));gap:0 18px}
+ #parameters #groups .grid.two{grid-template-columns:repeat(2,minmax(0,154px))}
+ #parameters #groups .grid label{display:flex;flex-direction:column;justify-content:space-between}
+ #parameters #groups .grid .field{flex:none}
+ #parameters #groups #endNum{display:grid}
+ #parameters #groups #endSpan{max-width:154px}
+ #parameters #groups #terr{max-width:236px}
+ #parameters #groups #terr label{display:block;color:var(--muted);font-size:13px;padding-top:9px}
+ #parameters #groups #terr .field{max-width:154px}
+ #parameters #groups .seg{max-width:220px}
+ #parameters #groups .row>.field{max-width:270px}
+ #parameters #groups .row{justify-content:flex-start}
+ #parameters #groups #r-floors{max-width:none}
+ #parameters #groups .row>span:first-child{width:clamp(118px,12vw,160px)}
+ #parameters #groups #pitch{display:grid;grid-template-columns:repeat(3,minmax(0,154px));gap:0 18px}
+ #parameters #groups #pitch .row{grid-column:1/-1}
+ #parameters #groups #terr input,#parameters #groups #endSpan input{color:var(--ink)}
+ #parameters #groups #pitch .grid{grid-column:span 2}
+ #parameters #groups #pitch #endSpan label{display:flex;flex-direction:column;justify-content:space-between;height:100%}
+ #parameters #groups #endSpan .field{flex:none}
  #gas,#pitch,#g3 .hint,#limit{grid-column:1/-1}
- .stepped #g2 #r-roof{grid-column:1/-1;width:calc(50% - var(--gutter))}
  #g2 #endSpan label{display:block;color:var(--muted);font-size:13px;padding-top:9px}
  #r-canopy,#r-outside{grid-column:1}
  #g1 .fields>.grid{grid-column:1/-1}
@@ -146,16 +133,16 @@ dialog input{color:var(--ink)}
  #g4 .fields>.grid{grid-column:1/-1}
 }
 @media(min-width:681px) and (max-width:960px){
- #groups:not(.stepped) #pitch{display:block}
- #groups:not(.stepped) .row>span:first-child{width:clamp(110px,14vw,125px)}
- #groups:not(.stepped) .grid{gap:0 10px}
- #groups:not(.stepped) .row select{font-size:13px}
- #groups:not(.stepped) summary{font-size:14px}
- #groups:not(.stepped) #endSpan label{font-size:12px}
+ #parameters #groups #pitch{display:block}
+ #parameters #groups .row>span:first-child{width:clamp(110px,14vw,125px)}
+ #parameters #groups .grid{gap:0 10px}
+ #parameters #groups .row select{font-size:13px}
+ #parameters #groups summary{font-size:14px}
+ #parameters #groups #endSpan label{font-size:12px}
 }
 @media(min-width:681px) and (max-width:799px){
- #groups:not(.stepped) #r-foundation,#groups:not(.stepped) #r-cover,#groups:not(.stepped) #r-roof{display:block;margin-top:8px}
- #groups:not(.stepped) .row>.field{max-width:none}
+ #parameters #groups #r-foundation,#parameters #groups #r-cover,#parameters #groups #r-roof{display:block;margin-top:8px}
+ #parameters #groups .row>.field{max-width:none}
 }
 @media(min-width:681px) and (max-width:819px){#left{--gutter:28px}}
 @media(min-width:681px) and (max-width:940px){
@@ -166,7 +153,6 @@ dialog input{color:var(--ink)}
  #left .contract-data{gap:6px}
  .contract-data button{font-size:12px;padding:0 8px}
  #pill{font-size:11px;padding:4px 7px}
- #left #progress button{font-size:13px}
  #parameters .grid label,#floor1 label,#floor2 label{font-size:12px}
 }
 @media(max-width:680px){
@@ -175,16 +161,13 @@ dialog input{color:var(--ink)}
  #contacts{margin-top:26px}
  #parameters{margin-top:0;border-top:0}
  #left .area{margin-top:16px}
- #left #progress{gap:4px}
- #left #progress button{font-size:12px}
  #left .contract-data{gap:8px}
  .contract-data button{font-size:12px;padding-inline:10px}
  #pill{font-size:11px;padding-inline:8px}
 }
-@media(max-width:372px){#contractPair{grid-template-columns:1fr}#left #progress button{font-size:11px}}
+@media(max-width:372px){#contractPair{grid-template-columns:1fr}}
 </style>
-<nav><button id="showSections">01  Разделы</button><button id="showSteps">02  По шагам</button><small>Макет<span class="wide"> · Цены условные</span></small></nav>
-<div id="sheet"><div class="brand"><img alt="Баня МСК" src="../assets/logo-bmsk-light-bmsk.png"><button aria-label="Сменить тему" id="theme"></button></div>
+<div id="sheet"><div class="brand"><img alt="Баня МСК" src="../assets/logo-bmsk-light-bmsk.png"><small>Макет<span class="wide"> · Цены условные</span></small><button aria-label="Сменить тему" id="theme"></button></div>
 <div class="kicker">Расчёт стоимости комплектации</div><h1>Спецификация<br><span>Каменный дом / Баня</span></h1>
 <div id="layout"><section id="left">
 <div id="pick">
@@ -208,7 +191,7 @@ dialog input{color:var(--ink)}
 <div class="row"><span>Расчёт</span><div class="field"><select aria-label="Расчёт"><option disabled>Каркас</option><option disabled>Клеёный брус</option><option disabled>Парная</option><option selected>Камень</option></select><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none"><path d="m6 9 6 6 6-6"/></svg></div></div>
 </section>
 <section id="parameters" aria-label="Параметры дома">
-<div id="progress" hidden></div><div id="groups"></div>
+<div id="groups"></div>
 <div id="warning" role="status"></div>
 <p class="note">Макет ввода. Площади считаются по размерам. Цены опций условные, смета не формируется.</p>
 </section>
@@ -381,7 +364,7 @@ const kits=['Холодный контур','Тёплый контур','Под 
 const slabs=['ЖБ плиты','Монолит 160 мм','Деревянное']
 const projects=['Сосна 8 × 9','Липа 5 × 5','Ольха 10 × 12']
 const start={material:'Газоблок',kit:kits[1],floors:'1',l1:8,w1:9,h1:2.9,m1:8,p1:19,l2:8,w2:7,h2:2.7,m2:7,p2:13,windows:18,doors:1,outer:'400',inner:'300',part:'150',roof:'Деревянная скатная',cover:'Мягкая',height:2,hip:'Нет',ends:2,span:9,canopy:'Нет',length:4,width:3,slab:slabs[0],attic:'НЕТ',foundation:'ПЛИТА',km:80,outside:'Да',terrace:16,pillars:0,lintel:'Нет',well:'Нет',drain:'Да',insulation:'Нет'}
-let v={...start},idx=0,step=0,mode=false
+let v={...start},idx=0
 const row=(k,t,body)=>'<div class="row" id="r-'+k+'"><span>'+t+'</span>'+body+'</div>'
 const options=(a,val)=>a.map(x=>'<option '+(x==val?'selected':'')+'>'+x+'</option>').join('')
 const select=(k,t,a)=>row(k,t,'<div class="field"><select aria-label="'+t+'" data-id="'+k+'">'+options(a,v[k])+'</select>'+arrow+'</div>')
@@ -412,36 +395,18 @@ function build(){
  $('r-name').hidden=idx!==-1
  $('r-project').hidden=$('r-search').hidden=idx===-1
  $('manual').innerHTML=idx===-1?'Вернуться к списку проектов':'<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Добавить проект вручную'
- update();navigate()
+ $('g2').open=!narrow.matches
+ update()
 }
 function load(n){
  idx=n
  v={...start,...(n===1?{material:'Керамика',kit:kits[3],l1:5,w1:5,h1:2.7,m1:5,p1:10,windows:15,span:5,height:1,terrace:23}:n===2?{l1:10,w1:12,l2:10,w2:10,floors:'2',m1:12,p1:32,m2:10,p2:30,kit:kits[2],roof:'Плоская (бетонная)',attic:slabs[0],canopy:'Да',insulation:'Да'}:n===-1?{l1:'',w1:'',m1:'',p1:'',windows:'',outside:'Нет',span:''}:{})}
- window.resetStoneOptions();step=0;build()
+ window.resetStoneOptions();build()
  if(n===-1)$('custom').focus()
 }
 $('manual').onclick=()=>load(idx===-1?0:-1)
-const labels=['Размеры','Стены','Крыша','Основа','Участок']
-$('progress').innerHTML=labels.map((x,i)=>'<button data-step="'+i+'">'+x+'</button>').join('')
-function navigate(){
- $('progress').hidden=!mode
- $('groups').classList.toggle('stepped',mode)
- labels.forEach((x,i)=>{
- let e=$('g'+i);e.hidden=mode&&step!==i;e.open=step===i||(!mode&&!narrow.matches&&i===(step<2?2:0))
- e.firstChild.tabIndex=mode?-1:0
- $('progress').children[i].setAttribute('aria-pressed',String(i===step))
- $('progress').children[i].classList.toggle('on',step===i)
- })
- $('showSections').classList.toggle('on',!mode);$('showSteps').classList.toggle('on',mode)
-}
-function move(i){step=i;navigate();if($('progress').getBoundingClientRect().top<0)$('progress').scrollIntoView({block:'start'})}
-function variant(){mode=location.hash==='#steps';navigate()}
-$('showSteps').onclick=()=>location.hash='steps'
-$('showSections').onclick=()=>location.hash='sections'
-window.onhashchange=variant
 $('left').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return
- if(b.dataset.step)return move(+b.dataset.step)
  if(!b.dataset.key)return
  v[b.dataset.key]=b.textContent;update()
 })
@@ -483,6 +448,6 @@ function update(){
 function theme(day){document.body.classList.toggle('day',day);document.querySelector('.brand img').src='../assets/logo-bmsk-'+(day?'dark':'light')+'-bmsk.png'
  $('theme').innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><path d="'+(day?'M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z':'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0')+'"/></svg>'}
 $('theme').onclick=()=>theme(!document.body.classList.contains('day'))
-theme(location.search.includes('day'));build();variant()
+theme(location.search.includes('day'));build()
 })()
 </script></html>
