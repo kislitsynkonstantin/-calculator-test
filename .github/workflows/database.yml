@@ -1,0 +1,25 @@
+name: Database migrations
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: npm ci --prefix scratchpad/db-check --ignore-scripts --no-audit --no-fund
+      - name: Check history, apply SQL and test chat permissions
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          NODE_PATH: ${{ github.workspace }}/scratchpad/db-check/node_modules
+        run: |
+          node scratchpad/probes/check_migrations.cjs "$BASE"
+          node scratchpad/probes/check_chat_reactions_rls.cjs
