@@ -35,6 +35,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import check_preset_chip as м
 import check_steam_tab as п
 import openpyxl
+from price_document import check_print
 from playwright.sync_api import sync_playwright
 
 НАХОДКИ = []
@@ -167,6 +168,7 @@ def main():
             ч1 = сверить(стр, ф1, 'расчёт книги')
             if ч1['итог'] != 2380962:
                 плохо(f"расчёт книги в калькуляторе: {ч1['итог']} — ждали 2 380 962 ₽")
+            check_print(стр, "Парная", 2380962)
             сохр = итоги_таблицы(openpyxl.load_workbook(ф1, data_only=True))
             if сохр['итог'] != ч1['итог'] or сохр['расхождение'] != 0:
                 плохо(f"сохранённые значения в файле: итог {сохр['итог']}, расхождение {сохр['расхождение']}")

@@ -29,6 +29,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import check_preset_chip as м
 import check_glulam_sections as г
 import check_glulam_blocks_3_7 as б
+from price_document import check_print
 from playwright.sync_api import sync_playwright
 
 НАХОДКИ = []
@@ -95,6 +96,7 @@ def старый_пресет(бр):
         НАХОДКИ.append(f"старый пресет: суммы не в итоге — итог {в['итог']}, без них {снимок['без']}")
     if (в["вСохранении"] or {}).get("kb_r2") != "34 650" or (в["вСохранении"] or {}).get("kb_r4") != "18 360":
         НАХОДКИ.append(f"старый пресет: в новое сохранение суммы не пишутся: {в['вСохранении']}")
+    check_print(стр, "Брус", 2308010)
     # снять и отметить снова
     стр.evaluate("() => { toggleOpt('kb_r2'); toggleOpt('kb_r2'); calc(); }")
     if not стр.evaluate("() => !!checkedOptions.kb_r2"):

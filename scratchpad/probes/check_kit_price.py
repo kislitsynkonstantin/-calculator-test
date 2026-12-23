@@ -19,6 +19,7 @@ import socketserver
 import sys
 import threading
 
+from price_document import check_print
 from playwright.sync_api import sync_playwright
 
 КОРЕНЬ = pathlib.Path(os.environ.get("BM_ROOT") or pathlib.Path(__file__).resolve().parents[2])
@@ -197,6 +198,9 @@ def главная():
                           "подарок или вписанная руками сумма попадает только в "
                           "одно из двух")
 
+            стр.evaluate("""async () => { komplSelected='comfort'; await applyKompl(); }""")
+            стр.wait_for_timeout(900)
+            check_print(стр, "Каркас", С_ПОМЕТКАМИ["comfort"])
             if ошибки:
                 плохо("ошибки страницы: " + "; ".join(ошибки)[:200])
             стр.close()

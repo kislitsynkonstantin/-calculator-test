@@ -42,4 +42,6 @@ jobs:
           python -m pip install playwright==1.55.0 openpyxl==3.1.5
           echo "BM_CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
       - name: Compare frame, glulam and steam room totals
-        run: bash scratchpad/probes/check_bmsk_prices.sh
+        run: |
+          python3 scratchpad/probes/check_training.py
+          bash scratchpad/probes/check_bmsk_prices.sh
