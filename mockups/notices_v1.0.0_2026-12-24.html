@@ -68,10 +68,78 @@ footer svg{width:16px;margin-right:6px}
 @media(max-width:1000px){body{max-width:480px;padding:12px}header{flex-wrap:wrap;gap:8px;margin-bottom:13px}nav{width:100%;order:3}main{display:block}article:not(.active),.head{display:none}.screen{min-height:clamp(470px,66svh,610px)}.caption{margin:13px 4px 2px}.project{margin:18px 0 16px}.pad{padding:16px 14px 0}.row{padding:10px 0;min-height:60px}.add{margin:12px 0 15px}footer{margin:3px 4px}}
 @media(max-width:360px){.notice{gap:6px}.notice strong{font-size:13px}.notice p{font-size:11px}.notice button{font-size:12px;padding:0 7px}.top>svg{width:23px;height:23px;padding:3px}.sum b{font-size:16px}.tools{gap:0}h2{font-size:18px}.pad{padding-inline:12px}.bottom{padding-inline:9px}nav button{padding:0 4px}}
 </style>
+<style>
+body{max-width:1540px}
+header{margin-bottom:10px}
+nav{width:100%;gap:1px}
+nav button{padding:0 4px;font-size:13px}
+nav button:first-child{flex:1.35}
+.picker{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+select,.picker button{font:500 13px G;color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:10px;height:44px;padding:0 10px}
+select{flex:1;min-width:0;max-width:420px}
+.picker button{color:var(--accent)}
+.picker svg{margin-right:5px;width:16px}
+.picker span{font-size:12px;color:var(--muted)}
+main{gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.head{font-size:14px}
+.screen{font-size:13px;min-height:536px}
+.pad{padding:15px 13px 0}
+.project{margin:19px 0 15px}
+.row{min-height:58px;padding:9px 0}
+.sum{padding:12px;min-height:61px}
+.sum b{font-size:16px}
+.stack{position:absolute;top:12px;right:12px;width:min(360px,100% - 24px);display:grid;gap:10px;z-index:1}
+.legacy{display:grid;grid-template-columns:36px minmax(0,1fr) 26px;gap:10px;background:var(--paper);border:1px solid var(--edge);padding:14px 8px 14px 14px;border-radius:12px;box-shadow:0 14px 36px #0003;font-size:12.5px;overflow-wrap:anywhere}
+.legacy>svg{color:var(--accent);background:var(--soft);width:36px;height:36px;border-radius:50%;padding:8px}
+.legacy strong{font-size:13.5px;line-height:1.35;font-weight:600}
+.legacy p{margin-top:2px}
+.legacy .go{background:#50742c;color:white;border-radius:8px;font-size:12px;margin-top:9px;min-height:30px;padding:0 12px;position:relative}
+.legacy .go:before{content:"";position:absolute;inset:-7px -4px}
+.legacy .x{margin:-11px -5px 0 -13px;align-self:start}
+.legacy.back>svg{background:#fbf0e6;color:#b0560f}
+.legacy .date{color:var(--muted);font-size:11px}
+.toast{position:absolute;z-index:2;bottom:77px;left:50%;transform:translateX(-50%);max-width:calc(100% - 40px);width:max-content;display:flex;gap:8px;align-items:center;padding:10px 18px;background:#2b2e28;color:white;border-radius:10px;box-shadow:0 4px 20px #0004;font:12.5px/1.6 Arial,sans-serif;text-align:center}
+.toast svg{width:14px;height:14px;transform:rotate(180deg)}
+.board{bottom:22px;background:var(--ink);color:var(--paper);font:13px G;border-radius:12px;padding:10px 14px}
+.board button{font-weight:600;min-height:30px}
+.notice{display:grid;grid-template-columns:24px minmax(0,1fr) 44px;gap:0 9px;align-items:start;padding:12px 6px 10px 13px}
+.notice>svg{width:21px;height:21px;padding:0;background:none;margin:1px 0}
+.notice strong{line-height:1.35;font-size:14px}
+.notice p{font-size:12.5px;margin-top:3px}
+.notice .x,.x{width:44px;height:44px;margin:-11px 0 0;padding:0;color:inherit;opacity:.75;border:none;text-decoration:none}
+.x svg{width:16px}
+.notice .actions{grid-column:2/-1;display:flex;align-items:center;gap:6px;margin:4px 4px -6px 0;flex-wrap:wrap}
+.actions button{padding:0 3px;margin:0;min-height:44px;border:0;font:550 12px G}
+.actions .more{margin-left:auto;text-decoration:none}
+.top{left:9px;right:9px;top:9px;border:1px solid var(--edge)}
+.inside{border:0;border-block:1px solid var(--edge);padding-left:9px;margin:0}
+.bottom{border-top:1px solid #0002}
+.bottom .actions button:first-child:not(.more){background:#ffffff73;padding:0 10px;border-radius:8px;min-height:36px}
+.inside.error,.top.error{color:var(--ink);background:color-mix(in srgb,var(--warm) 10%, var(--paper))}
+.inside.error svg,.top.error svg{color:var(--warm)}
+.note{font-size:13px;color:var(--muted);line-height:1.5;margin:10px 2px}
+footer{border-top:1px solid var(--line);margin-top:12px}
+dialog{border:1px solid var(--edge);background:var(--paper);color:var(--ink);width:min(420px,94vw);padding:18px;border-radius:18px;max-height:85dvh}
+dialog::backdrop{background:#0008}
+dialog .bar{color:var(--ink);font-size:17px;margin:0 0 8px}
+dialog .bar button{margin:0}
+.entry{display:flex;gap:12px;border-top:1px solid var(--line);padding:14px 0;align-items:flex-start}
+.entry svg{color:var(--accent)}
+.entry p,dialog>p{margin-top:4px;font-size:14px;color:var(--muted)}
+.entry button{color:var(--accent);padding:0;font-size:13px}
+@media(min-width:1001px){nav{display:none}.picker{margin:20px 0 8px}.picker span{margin-left:auto}}
+@media(min-width:1001px) and (max-width:1310px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){.picker span{display:none}.screen{min-height:490px}.caption{font-size:13px}.picker{margin-bottom:10px}nav button{font-size:12px}header{margin-bottom:8px}}
+@media(max-width:360px){nav button{font-size:11px;padding:0 1px}.picker button,.picker select{font-size:12px;padding:0 6px}.notice{gap:0 5px;padding-left:8px}.legacy{gap:7px;padding:11px 6px 10px 10px}.stack{right:6px;width:calc(100% - 12px);gap:5px}.actions button{font-size:11px}.notice strong{font-size:13px}.notice p{font-size:12px}}
+</style>
+<body>
 <header><h1>Уведомления</h1><div class="tools"><button id="theme" aria-label="Сменить тему"></button></div>
-<nav aria-label="Расположение"><button>1 · Сверху</button><button>2 · В строке</button><button>3 · У итога</button></nav></header>
+<nav aria-label="Оформление"><button>Как сейчас</button><button>1 · Сверху</button><button>2 · В строке</button><button>3 · У итога</button></nav></header>
+<div class="picker"><select id="pick" aria-label="Сценарий"></select><button id="play"></button><span>Макет на учебных данных</span></div>
 <main></main>
-<footer><button id="reset">Показать снова</button><span>Макет · v1.0.0 (1)</span></footer>
+<p class="note" id="hint"></p>
+<footer><button id="reset">Показать снова</button><span>Макет · v1.1.0 (2)</span></footer>
+<dialog aria-labelledby="modalTitle"><div class="bar"><b id="modalTitle"></b><button class="x" aria-label="Закрыть"></button></div><div id="content"></div></dialog>
 <script>
 const paths={
  sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
@@ -85,31 +153,129 @@ const paths={
 }
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
 const $=s=>document.querySelector(s), tabs=[...document.querySelectorAll('nav button')]
-let dismissed=false,mode='dark',active=0,eventType=0
-const events=[['Водосток удалён','Из расчёта вычтено 65 000 ₽','Отменить','trash'],['Водосток возвращён','Сумма восстановлена','','check'],['Нет соединения','Не удалось сохранить расчёт','Повторить','warn'],['Расчёт сохранён','Все изменения записаны','','check']]
-const titles=['Всплывающая карточка','На месте опции','Над общей стоимостью']
-const captions=['Поверх шапки. Уведомление не сдвигает список и не закрывает цены.','Занимает место удалённой опции. Сразу видно, какую строку можно вернуть.','Уведомление и новая сумма рядом. До кнопки «Отменить» легко дотянуться большим пальцем.']
 function row(name,price){return '<div class="row">'+icon('check')+'<div>'+name+'<div class="meta">'+price+icon('edit')+icon('gift')+'</div></div>'+icon('star')+'</div>'}
+Object.assign(paths,{cross:'M5 5l14 14M19 5L5 19',chat:'M21 14a4 4 0 0 1-4 4H9l-6 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3zM7 9h10M7 13h6',play:'M6 4l13 8-13 8z',pause:'M8 5v14M16 5v14',file:'M5 3h9l5 5v13H5zM14 3v6h5M8 13h8M8 17h5'})
+const items={
+ save:['Пресет сохранён','','check'],
+ code:['Код скопирован','824 316','check','','Код скопирован: 824 316'],
+ send:['Расчёт отправлен на согласование','','check'],
+ chat:['Непрочитанное в чате пресета','Сосны · 3 сообщения больше часа','chat','Открыть чат'],
+ ok:['Расчёт согласован','Озёрный · 7 × 8 м','check','Открыть расчёт','Ирина · 12:35'],
+ back:['Расчёт вернули с правками','Сосны · 8 × 9 м','edit','Открыть правки','Ирина · 12:36'],
+ sign:['Договор подписан','Берег · код 312 654','file','Написать резюме','Напишите резюме по заключению или прикрепите файл'],
+ fail:['Пресет не сохранён','Нет связи с базой','warn','Повторить','Не удалось сохранить пресет: нет связи'],
+ remove:['Водосток удалён','Из расчёта вычтено 65 000 ₽','trash','Отменить'],
+ board:['Карточка перемещена','«Сосны» — в «Не реализовано»','edit','Отменить'],
+ restored:['Водосток возвращён','Стоимость восстановлена','check'],
+ returned:['Карточка вернулась в «В работе»','','check'],
+ access:['Выгрузка недоступна','Нужны права администратора или редактора','warn','','Выгрузка доступна администратору и редактору'],
+ docs:['Договор скачан','Перетащите файл в открывшийся Google Диск','file','','Договор скачан — перетащите файл в открывшийся Google Диск']
+}
+const scenarios=[
+ ['5 событий подряд','save','ok','chat','back','fail'],
+ ['Удаление опции','remove'],['Сохранение пресета','save'],['Копирование кода','code'],['Нет связи','fail'],
+ ['Чат пресета','chat'],['Запрос согласования','send'],['Расчёт согласован','ok'],['Вернули с правками','back'],
+ ['Договор подписан','sign'],['Доска · перенос','board'],['Нет прав на выгрузку','access'],['Скачивание договора','docs']
+]
+const sticky=['chat','ok','back','sign'], priority=['fail','back','sign','chat','ok','save']
+const titles=['Как сейчас','Сверху','В строке','У итога']
+const captions=['До трёх карточек сверху. Короткие сообщения снизу сменяют друг друга.','Карточка поверх шапки. Остальные события можно открыть списком.','Изменение видно у самой опции. Общие сообщения появляются под названием проекта.','Плашка над суммой. До действия легко дотянуться большим пальцем.']
+const pick=$('#pick'), modal=$('dialog')
+pick.innerHTML=scenarios.map(([s],i)=>'<option value="'+i+'">'+s+'</option>').join('')
+let mode='dark', active=0, playing=false, timers=[], events=[], hidden=[], removed=false, toastExpired=false
+const closeButton=k=>'<button class="x" data-close="'+k+'" aria-label="Закрыть уведомление">'+icon('cross')+'</button>'
+const action=k=>items[k][3]?'<button class="go" data-act="'+k+'">'+items[k][3]+'</button>':''
+function legacy(k){
+ const [title,text,ic,,meta]=items[k]
+ return '<div class="legacy '+k+'">'+icon(ic)+'<div><strong>'+title+'</strong><p>'+text+'</p>'+(meta?'<p class="date">'+meta+'</p>':'')+action(k)+'</div>'+closeButton(k)+'</div>'
+}
+function current(){
+ const cards=events.filter(k=>sticky.includes(k)).slice(-3).reverse().filter(k=>!hidden.includes(k))
+ const k=events.filter(k=>!sticky.includes(k)).at(-1)
+ let html='<div class="stack">'+cards.map(legacy).join('')+'</div>'
+ if(!k||k==='remove'||hidden.includes(k)||toastExpired)return html
+ if(['board','returned'].includes(k))return html+'<div class="toast board">'+(items[k][1]||items[k][0])+action(k)+'</div>'
+ return html+'<button class="toast" data-close="'+k+'">'+icon('warn')+(items[k][4]||items[k][0])+'</button>'
+}
+function queue(){
+ return events.filter(k=>!hidden.includes(k)).sort((a,b)=>priority.indexOf(a)-priority.indexOf(b))
+}
+function proposed(i){
+ const [k,...others]=queue()
+ if(!k)return ''
+ const [title,text,ic]=items[k]
+ const more=others.length?'<button class="more" data-more>Ещё '+others.length+'</button>':''
+ const buttons=action(k)+more
+ return '<div class="notice '+['','top','inside','bottom'][i]+(['back','fail','access'].includes(k)?' error':'')+'">'+icon(ic)+'<div><strong>'+title+'</strong>'+(text?'<p>'+text+'</p>':'')+'</div>'+closeButton(k)+(buttons?'<div class="actions">'+buttons+'</div>':'')+'</div>'
+}
 function render(){
  document.documentElement.dataset.mode=mode
  $('#theme').innerHTML=icon(mode==='dark'?'sun':'moon')
+ $('#play').innerHTML=icon(playing?'pause':'play')+(playing?'Остановить':'Проиграть')
  tabs.forEach((t,i)=>t.setAttribute('aria-pressed',i===active))
- const [title,detail,cta,ic]=events[eventType]||[]
- $('main').innerHTML=titles.map((t,i)=>{
- const notice=title&&!dismissed?'<div role="status" class="notice '+['top','inside','bottom'][i]+(eventType===2?' error':'')+'">'+(i===1?'':icon(ic))+'<div><strong>'+title+'</strong><p>'+detail+'</p></div>'+(cta?'<button data-act>'+cta+'</button>':'')+'</div>':''
- return '<article class="'+(i===active?'active':'')+'"><div class="head"><span>0'+(i+1)+'</span>'+t+'</div><div class="screen"><div class="pad"><div class="bar"><img alt="Баня МСК" src="'+(mode==='dark'?'../assets/logo-bmsk-light.png':'../assets/logo-bmsk-dark.png')+'">Пресет · 824 316</div><div class="project"><small>Спецификация</small><h2>Сосны · 8 × 9 м</h2></div><h3><span class="num">04</span>Кровля</h3>'+
- row('Металлочерепица','Входит в базу')+(eventType!==0?row('Водосточная система','65 000 ₽'):'')+(i===1?notice:'')+row('Снегозадержатели','24 800 ₽')+row('Подшивка свесов кровли','48 500 ₽')+'<div class="add">'+icon('plus')+'Добавить опцию</div></div>'+(i===0?notice:'')+'<div class="total">'+(i===2?notice:'')+'<div class="sum"><span>Итого за наличные</span><b>'+(eventType===0?'4 285 000':'4 350 000')+' ₽</b></div></div></div><p class="caption">'+captions[i]+'</p></article>'
+ const local=events.includes('remove')||events.includes('restored')
+ const board=events.includes('board')||events.includes('returned')
+ const middle=board?'<h3>Доска пресетов</h3>'+row('Сосны · 8 × 9 м',events.includes('board')?'Не реализовано':'В работе')+row('Озёрный · 7 × 8 м','Согласовано'): '<h3><span class="num">04</span>Кровля</h3>'+row('Металлочерепица','Входит в базу')+(removed?'':row('Водосточная система','65 000 ₽'))
+ const rest=board?'':row('Снегозадержатели','24 800 ₽')+row('Подшивка свесов кровли','48 500 ₽')+'<div class="add">'+icon('plus')+'Добавить опцию</div>'
+ $('main').innerHTML=titles.map((title,i)=>{
+ const n=proposed(i)
+ const inline=local||board
+ const caption=i?captions[i]:local?'Сейчас ручная опция исчезает без уведомления. Сумма сразу меняется.':board?'На доске отмена переноса доступна четыре секунды.':pick.value==='0'?captions[0]:sticky.includes(events[0])?'Карточка остаётся до закрытия или перехода к событию.':'Короткое сообщение над итогом. Нажатие закрывает его.'
+ return '<article class="'+(i===active?'active':'')+'"><div class="head">'+(i?'<span>0'+i+'</span>':'')+title+'</div><div class="screen"><div class="pad"><div class="bar"><img alt="Баня МСК" src="'+(mode==='dark'?'../assets/logo-bmsk-light.png':'../assets/logo-bmsk-dark.png')+'">Пресет · 824 316</div><div class="project"><small>Спецификация</small><h2>Сосны · 8 × 9 м</h2></div>'+(i===2&&!inline?n:'')+middle+(i===2&&inline?n:'')+rest+'</div>'+(i===0?current():i===1?n:'')+'<div class="total">'+(i===3?n:'')+(board?'':'<div class="sum"><span>Итого за наличные</span><b>'+(removed?'4 285 000':'4 350 000')+' ₽</b></div>')+'</div></div><p class="caption">'+caption+'</p></article>'
  }).join('')
+ $('#hint').textContent=playing?'Идёт показ · '+events.length+' из '+(scenarios[pick.value].length-1):pick.value==='0'?'В новых вариантах сначала показываем ошибку сохранения, затем правки, чат и согласование. «Ещё» открывает очередь.':'Для сравнения время остановлено. Нажми «Проиграть», чтобы увидеть уведомление в действии.'
 }
-tabs.forEach((b,i)=>b.onclick=()=>{active=i;eventType=0;dismissed=false;render()})
+function stop(){timers.forEach(clearTimeout);timers=[];playing=false}
+function start(play=false){
+ stop();hidden=[];toastExpired=false;playing=play
+ const seq=scenarios[pick.value].slice(1)
+ removed=seq.includes('remove')
+ events=play?[seq[0]]:seq
+ render()
+ if(!play)return
+ seq.slice(1).forEach((k,i)=>timers.push(setTimeout(()=>{events.push(k);render()},(i+1)*1000)))
+ const last=seq.at(-1)
+ const ms=last==='board'?4000:last==='remove'?5000:Math.max(2800,Math.min(6000,(items[last][4]||items[last][0]).length*50))
+ timers.push(setTimeout(()=>{
+   toastExpired=true;playing=false
+   if(!sticky.includes(last)&&!['fail','access'].includes(last))hidden.push(last)
+   render()
+ },(seq.length-1)*1000+ms))
+}
+function show(title,body){
+ $('#modalTitle').textContent=title;$('#content').innerHTML=body
+ if(!modal.open)modal.showModal()
+}
+function handle(e){
+ const b=e.target.closest('button');if(!b)return
+ const {close,act,more}=b.dataset
+ if(close!==undefined){hidden.push(close);render();return}
+ if(more!==undefined){
+ stop();render()
+ show('Остальные события',queue().slice(1).map(k=>'<div class="entry">'+icon(items[k][2])+'<div><strong>'+items[k][0]+'</strong><p>'+items[k][1]+'</p>'+action(k)+'</div></div>').join(''));return
+ }
+ if(!act)return
+ stop();modal.close()
+ if(['remove','board','fail'].includes(act)){
+   removed=false;toastExpired=false
+   events=events.filter(k=>k!==act&&k!=='save')
+   events.push(({remove:'restored',board:'returned',fail:'save'})[act])
+   hidden=hidden.filter(k=>k!=='save')
+ }else{
+  hidden.push(act)
+  show(items[act][3],'<p>'+items[act][1]+'</p><div class="entry">'+icon(items[act][2])+'<div>'+({chat:'Ольга · Какой цвет кровли выбрал заказчик?',back:'Ирина · Уточни цвет металлочерепицы и пришли расчёт повторно.',ok:'Согласовано. Можно сформировать договор.',sign:'Здесь откроется форма резюме по договору.'})[act]+'</div></div>')
+ }
+ render()
+}
+$('main').onclick=handle;$('#content').onclick=handle
+$('dialog .x').innerHTML=icon('cross');$('dialog .x').onclick=()=>modal.close()
+tabs.forEach((b,i)=>b.onclick=()=>{active=i;start()})
 $('#theme').onclick=()=>{mode=mode==='dark'?'light':'dark';render()}
-$('main').onclick=e=>{if(e.target.closest('[data-act]')){eventType++;render()}}
 $('#reset').innerHTML=icon('reset')+'Показать снова'
-$('#reset').onclick=()=>{eventType=0;dismissed=false;render()}
-const extra=document.createElement('button')
-extra.textContent='Ошибка связи';extra.onclick=()=>{eventType=2;dismissed=false;render()}
-$('footer').insertBefore(extra,$('footer span'))
-document.onkeydown=e=>{if(e.key==='Escape'){dismissed=true;render()}}
-render()
+$('#reset').onclick=()=>start()
+$('#play').onclick=()=>{if(playing){stop();render()}else start(true)}
+pick.onchange=()=>start()
+document.onkeydown=e=>{if(e.key==='Escape'&&!modal.open){stop();hidden=events.slice();render()}}
+start()
 </script>
-</html>
+</body></html>
