@@ -1,0 +1,113 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Реакции в чате · Баня МСК</title>
+<style>
+@font-face{font-family:G;src:url(../assets/fonts/geologica.woff2)}@font-face{font-family:U;src:url(../assets/fonts/unbounded.woff2)}
+*{box-sizing:border-box}body{--bg:#101411;--sheet:#1b201c;--line:#394438;--edge:#607653;--a:#acd684;--text:#eef0eb;--muted:#b1b8ad;--msg:#2a302b;--mine:#242f20;--bar:#343c35;--active:#3a502d;margin:0;color:var(--text);background:var(--bg);font:14px/1.45 G,sans-serif;-webkit-text-size-adjust:100%}
+body.day{--bg:#f1f4ec;--sheet:white;--line:#d6ded0;--edge:#a1b697;--a:#456d29;--text:#20251f;--muted:#5b6659;--msg:#f0f2ef;--mine:#eaf3e1;--bar:white;--active:#d6eac5}
+main{max-width:490px;margin:0 auto;padding:16px 12px 32px}header,nav,.flex,form,.actions,.chips,.pill{display:flex;align-items:center}header,nav,.actions{justify-content:space-between}header{margin:0 3px 16px}.brand{font:600 13px U;letter-spacing:-.55px}.brand svg{display:block;width:58px;height:9px}.flex{gap:14px}small,time{font-size:11px;color:var(--muted)}small{font-weight:550;letter-spacing:1.45px;text-transform:uppercase}button,input{font:inherit;color:inherit;border:none;background:none;padding:0}button{cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible{outline:2px solid var(--a);outline-offset:2px}button svg{width:19px;height:19px;vertical-align:middle}#theme,form button{width:44px;height:44px;border:1px solid var(--line);border-radius:12px}
+section{background:var(--sheet);border:1px solid var(--edge);border-radius:18px;padding:16px;box-shadow:0 12px 40px #0001}h1{font:600 16px/1.45 U;margin:3px 0 10px;letter-spacing:-.4px}b{display:inline-block;vertical-align:middle;border:1px solid;border-radius:5px;padding:1px 6px;font:550 12px G;letter-spacing:.6px;margin-left:6px;white-space:nowrap}
+nav{border-bottom:1px solid var(--line);color:var(--muted);font-size:13px}nav span{padding:10px 0}nav span:last-child{color:var(--text);border-bottom:2px solid var(--a);font-weight:600}
+article{width:87%;max-width:348px;margin:0 0 8px;position:relative}.own{margin-left:auto}.msg{display:block;width:100%;text-align:left;border-radius:15px 15px 15px 4px;background:var(--msg);padding:10px 13px;overflow-wrap:anywhere;-webkit-touch-callout:none;user-select:none}.own .msg{background:var(--mine);border-radius:15px 15px 4px 15px}time{display:block;margin-bottom:4px}.date{display:block;text-align:center;margin:13px 0 10px;font-size:10px}.actions{font-size:11px;color:var(--muted);gap:3px}.actions button{min-height:36px}.actions svg{width:14px;height:14px;margin-right:3px}.actions button[aria-pressed=true],.actions button:hover{color:var(--a)}.pics{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.pics svg{width:100%;border-radius:8px}
+#pick{position:absolute;z-index:3;display:grid;grid-template-columns:repeat(6,1fr);border-radius:36px;background:var(--bar);border:1px solid var(--edge);padding:4px;box-shadow:0 6px 22px #0003;max-width:320px}#pick[hidden]{display:none}#pick button{height:45px;display:grid;place-items:center;border-radius:50%;font-size:27px;line-height:1}#pick button:hover,#pick [aria-pressed=true]{background:var(--active)}#pick button:hover{transform:translateY(-2px)}#pick svg{width:29px;height:29px}
+.chips{flex-wrap:wrap;gap:5px}.pill{gap:5px;border-radius:25px;background:var(--sheet);border:1px solid var(--line);font-size:17px;min-height:32px;padding:2px 9px;margin-top:7px}.pill[aria-pressed=true]{border-color:var(--a);background:var(--active);color:var(--a)}.pill span{font-size:12px;font-weight:550}.pill svg{width:18px;height:18px}
+form{border:1px solid var(--edge);padding:3px 4px 3px 14px;border-radius:28px;gap:8px}input{min-width:0;flex:1;font-size:16px}input::placeholder{color:var(--muted)}form button{border-radius:50%;background:var(--active);color:var(--a)}form button:disabled{opacity:.5}
+footer{font-size:13px;line-height:1.55;color:var(--muted);margin:17px 5px}strong{color:var(--text);font-weight:550}#reply{display:flex;justify-content:space-between;align-items:center;color:var(--a);font-size:12px}#reply button{height:40px;width:40px}
+@media(max-width:375px){main{padding:9px 7px}section{padding:12px 10px}article{width:94%}.actions{font-size:10.5px}h1{font-size:14px}nav{font-size:12px}#pick button{font-size:24px}}
+article:has(+article .msg[aria-expanded=true]) .actions{visibility:hidden;height:62px}button{-webkit-tap-highlight-color:transparent}.msg[aria-expanded=true]{outline:1px solid var(--edge)}
+#art{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;align-items:center;margin:18px 2px 22px}#art svg{display:block;width:100%;max-width:62px;margin:auto}#pick button svg{width:32px;height:32px}#pick button{transition:transform .14s}#pick button:active{transform:scale(.93)}.pill svg{width:20px;height:20px}
+@media(max-width:350px){#pick button svg{width:29px;height:29px}}
+@media(prefers-reduced-motion:reduce){#pick button{transition:none}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="honey" cx="35%" cy="23%" r="79%">
+ <stop stop-color="#fff3a2"/><stop offset=".48" stop-color="#ffda58"/><stop offset=".82" stop-color="#ffb62d"/><stop offset="1" stop-color="#f58a19"/>
+</radialGradient>
+<linearGradient id="hand" x2=".3" y2="1"><stop stop-color="#ffe989"/><stop offset=".6" stop-color="#ffce49"/><stop offset="1" stop-color="#ffa12b"/></linearGradient>
+<linearGradient id="leaf" x2=".24" y2="1"><stop stop-color="#cef591"/><stop offset=".58" stop-color="#96d656"/><stop offset="1" stop-color="#65ad3e"/></linearGradient>
+<linearGradient id="pine" x2=".35" y2="1"><stop stop-color="#477468"/><stop offset="1" stop-color="#173b37"/></linearGradient>
+<linearGradient id="water" x2="0" y2="1"><stop stop-color="#b6f5ff"/><stop offset="1" stop-color="#29a6eb"/></linearGradient>
+<radialGradient id="blush"><stop stop-color="#ff7448"/><stop offset="1" stop-color="#ff7448" stop-opacity="0"/></radialGradient>
+<g id="head"><circle cx="32" cy="32" r="29" fill="url(#honey)" stroke="#e79a2a" stroke-width="1.2"/><path d="M12 18Q22 3 42 9" fill="none" stroke="#fff9c8" stroke-width="3.5" opacity=".76" stroke-linecap="round"/><g fill="url(#blush)"><ellipse cx="14" cy="38" rx="10" ry="8"/><ellipse cx="50" cy="38" rx="10" ry="8"/></g></g>
+<symbol id="bm-ok" viewBox="0 0 64 64">
+ <g transform="rotate(-9 32 32)" stroke-linejoin="round" stroke-linecap="round">
+ <path fill="url(#hand)" stroke="#d48b25" stroke-width="1.7" fill-rule="evenodd" d="M21 51C15 48 6 45 6 38C6 31 12 27 19 26C20 22 25 19 31 20L25 9C22 3 30 0 33 5L41 18L38 7C36 0 45 0 47 6L51 20L51 13C51 7 59 8 59 14L58 33Q57 44 46 52L44 56L24 55ZM19 33C15 34 13 36 14 38C15 41 23 44 29 41C35 39 35 32 31 30C27 28 24 33 19 33Z"/>
+ <path d="M19 26Q18 32 23 32M31 20Q41 22 41 33M32 41Q38 37 44 39" fill="none" stroke="#cf7923" stroke-width="2.6"/>
+ <path d="M11 35Q13 31 17 31M28 24Q34 23 36 27" fill="none" stroke="#fff2a0" stroke-width="2.8"/>
+ <rect x="19" y="50" width="30" height="11" rx="5" fill="url(#pine)" stroke="#81bb80" stroke-width="1.5"/><circle cx="41" cy="55.5" r="2.2" fill="#c9ec84"/>
+ </g></symbol>
+<symbol id="bm-like" viewBox="0 0 64 64">
+ <g transform="rotate(-8 32 32)" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M14 27C24 24 29 15 32 6C34 0 42 3 42 11Q42 17 38 23L53 23C61 23 63 31 58 35Q62 41 56 45Q58 51 52 53Q52 59 44 59H32Q27 59 15 54Z" fill="url(#hand)" stroke="#d88927" stroke-width="1.7"/>
+ <path d="M58 35H47M56 45H46M52 53H44M38 23Q33 26 33 31" fill="none" stroke="#da8028" stroke-width="2.6"/>
+ <path d="M21 29Q32 21 35 9M44 27H54" fill="none" stroke="#fff5af" stroke-width="3"/>
+ <rect x="4" y="24" width="15" height="34" rx="6" fill="url(#pine)" stroke="#82bc85" stroke-width="1.5"/><circle cx="11.5" cy="49" r="2.6" fill="#cbef8d"/></g></symbol>
+<symbol id="bm-check" viewBox="0 0 64 64">
+ <rect x="4" y="4" width="56" height="56" rx="21" fill="url(#leaf)" stroke="#79b94c" stroke-width="1.6"/>
+ <path d="M10 19Q13 8 28 8H38" stroke="#edffc3" stroke-width="3" stroke-linecap="round" opacity=".75" fill="none"/>
+ <path d="M17 32L27 42L47 21" stroke="#204536" stroke-linecap="round" stroke-linejoin="round" stroke-width="8.5" fill="none"/></symbol>
+<symbol id="bm-right" viewBox="0 0 64 64">
+ <rect x="4" y="4" width="56" height="56" rx="21" fill="url(#pine)" stroke="#7bb68a" stroke-width="2"/>
+ <path d="M10 19Q13 8 28 8H38" stroke="#95cda0" stroke-width="3" stroke-linecap="round" opacity=".55" fill="none"/>
+ <path d="M16 32H47M34 18L48 32L34 46" fill="none" stroke="#c7f48c" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="bm-laugh" viewBox="0 0 64 64">
+ <g transform="rotate(-10 32 32)">
+ <use href="#head"/>
+ <path d="M13 28Q18 18 26 27M38 27Q45 18 51 28" fill="none" stroke="#482c26" stroke-width="4.6" stroke-linecap="round"/>
+ <path d="M14 33Q32 36 50 33C47 61 17 61 14 33Z" fill="#57272a"/>
+ <path d="M17 33Q32 36 47 33L45 38Q32 41 19 38Z" fill="#fffaf2"/>
+ <path d="M22 49Q31 41 42 49Q32 58 22 49" fill="#ff7673"/>
+ <g fill="url(#water)" stroke="#3fa8d5" stroke-width="1.1"><path d="M10 29C8 29-1 35 1 40C4 47 14 42 10 29Z"/><path d="M54 29C56 29 65 35 63 40C60 47 50 42 54 29Z"/></g>
+ <path d="M4 38L7 34M56 34L57 38" stroke="#edffff" stroke-width="2.1" stroke-linecap="round"/></g></symbol>
+<symbol id="bm-smile" viewBox="0 0 64 64">
+ <use href="#head"/><g fill="#402721"><ellipse cx="21" cy="27" rx="3.8" ry="5.7"/><ellipse cx="43" cy="27" rx="3.8" ry="5.7"/></g>
+ <g fill="#fff9e4"><circle cx="20" cy="25" r="1.4"/><circle cx="42" cy="25" r="1.4"/></g>
+ <path d="M20 39C24 49 40 49 44 39" fill="none" stroke="#492822" stroke-width="4.5" stroke-linecap="round"/></symbol>
+</defs></svg>
+<main><header><div class="brand"><svg viewBox="0 0 64 9"><path d="M0 7 19 2 64 7" fill="none" stroke="var(--a)" stroke-width="2.3"/><path d="M0 7 19 2M6 5V1" stroke="currentColor" stroke-width="2.3"/></svg>БАНЯ МСК</div><div class="flex"><small>Реакции · 02</small><button id="theme" aria-label="Сменить тему"></button></div></header>
+<div id="art" aria-label="Все шесть реакций"></div><section><small>Общий пресет</small><h1>Сосна-3 · 9 × 12 <b>845 217</b></h1><nav><span>Пресет</span><span>Журнал</span><span>Проверка</span><span>Чат</span></nav>
+<small class="date">Сегодня</small><div id="feed"></div><div id="reply"></div><form><input aria-label="Сообщение" placeholder="Сообщение или /" maxlength="300" autocomplete="off"><button disabled aria-label="Отправить в макете"></button></form>
+</section><footer><strong>Коснись сообщения</strong> или удерживай его, чтобы выбрать реакцию. Повторное нажатие снимает её. Галочка не меняет статус «Выполнено».</footer></main>
+<div id="pick" role="group" aria-label="Реакции" hidden></div>
+<template id="photos"><div class="pics">
+<svg viewBox="0 0 160 96"><rect width="160" height="96" fill="#faf8f2"/><g fill="none" stroke="#a3a5a2" stroke-width=".7"><path d="M8 6v84M152 6v84M3 9h154M3 87h154M20 4v88M140 4v88M12 14h136M12 82h136"/><path d="M24 17h24v13H24zM24 33h5v-3h-5zM43 33h5v-3h-5zM124 18h12v27h-12zM132 57v19h-21v-6h15V57zM80 30h23v14H80zM85 27v-4h12v4M85 47v4h12v-4M54 59h8v18H54zM24 61h25v15H24z"/></g><path d="M20 14h120v68H20zM20 49h33m9 0h6V14m0 35v12m0 10v11m36 0V56h10m10 0h16" stroke="#444b51" stroke-width="3" fill="none"/><path d="M32 14h15m34 0h22m37 10v16M20 25v11m14 46h16m30 0h13m21 0h18" stroke="#9cceed" stroke-width="3"/><path d="M53 49v-9a9 9 0 0 1 9 9m6 12h10a10 10 0 0 1-10 10m46-15v10a10 10 0 0 0 10-10" stroke="#53575c" fill="none" stroke-width=".7"/></svg>
+<svg viewBox="0 0 160 96"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#afcadd"/><stop offset=".7" stop-color="#fff5d8"/></linearGradient><pattern id="wood" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#b78654"/><path d="M0 0v3" stroke="#715035"/></pattern></defs><rect width="160" height="96" fill="url(#sky)"/><path d="M0 48 7 21l4 14L20 8l9 35 90 6 9-27 8 23 13-42 11 41v52H0" fill="#495e48"/><path d="M0 72h160v24H0" fill="#99a066"/><path d="M18 53 108 40l32 8v29l-34 8-88-9z" fill="#654732"/><path d="M70 49 107 16l33 33v28l-33 6-37-4z" fill="url(#wood)"/><path d="M7 51 42 17l65-5-38 42z" fill="#363938"/><path d="M66 55 107 13l40 39" stroke="#302e2b" stroke-width="5" fill="none"/><path d="M82 53h17v23H82zM109 51h20v26h-20zM95 40l12-13 13 13zM26 55h15v15H26zM49 55h14v16H49z" fill="#ecd393" stroke="#292922" stroke-width="3"/><path d="M90 53v23m30-23v24M34 55v15M56 55v16" stroke="#514131" stroke-width="2"/><path d="m70 77 36 2 38-6v5l-38 7-36-3z" fill="#413e36"/><path d="M95 83h17l19 13H88" fill="#cbb797"/></svg>
+</div></template>
+<script>
+const $=s=>document.querySelector(s),bar=$('#pick'),field=$('input'),feed=$('#feed');
+const icon=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>', path=d=>icon('<path d="'+d+'"/>');
+const symbols=['ok','like','check','right','laugh','smile'].map(id=>'<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#bm-'+id+'"/></svg>'),names=['ОК','Палец вверх','Галочка','Стрелка вправо','Смех','Улыбка'];
+$('#art').innerHTML=symbols.join('');
+function theme(){$('#theme').innerHTML=document.body.classList.contains('day')?path('M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z'):icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>')}
+theme();$('#theme').onclick=()=>{document.body.classList.toggle('day');theme()};
+$('form button').innerHTML=path('M12 20V4m-7 7 7-7 7 7');
+let current,replyTo;
+function close(){if(current)current.msg.setAttribute('aria-expanded','false');current=null;bar.hidden=true}
+function place(){if(!current)return;let r=current.msg.getBoundingClientRect();bar.style.width=Math.min(innerWidth-24,320)+'px';bar.style.left=scrollX+Math.max(12,Math.min(innerWidth-bar.offsetWidth-12,current.own?r.right-bar.offsetWidth:r.left))+'px';bar.style.top=scrollY+(r.top>68?r.top-bar.offsetHeight-7:r.bottom+6)+'px'}
+function show(m,key=false){close();current=m;m.msg.setAttribute('aria-expanded','true');bar.hidden=false;bar.replaceChildren();symbols.forEach((s,i)=>{let b=document.createElement('button');b.innerHTML=s;b.setAttribute('aria-label',names[i]);b.title=names[i];b.setAttribute('aria-pressed',m.mine===i);b.onclick=()=>{react(m,i);m.msg.focus({preventScroll:true})};bar.append(b)});place();if(key)bar.children[0].focus({preventScroll:true})}
+function react(m,i){m.mine=m.mine===i?-1:i;chips(m);close()}
+function chips(m){m.chips.replaceChildren();symbols.forEach((s,i)=>{let mine=m.mine===i,n=(m.other[i]||0)+Number(mine);if(!n)return;let b=document.createElement('button');b.className='pill';b.innerHTML=s+'<span>'+n+'</span>';b.setAttribute('aria-label',names[i]+', '+n);b.setAttribute('aria-pressed',mine);b.onclick=()=>react(m,i);m.chips.append(b)})}
+function reply(m){replyTo=m;let r=$('#reply');r.replaceChildren();if(m){r.textContent='Ответ · '+m.text.slice(0,23)+'…';let b=document.createElement('button');b.setAttribute('aria-label','Отменить ответ');b.innerHTML=path('M6 6l12 12M6 18 18 6');b.onclick=()=>reply();r.append(b);field.focus()}}
+function add(text,author,own,other={},pics=false){
+let a=document.createElement('article');if(own)a.className='own';
+a.innerHTML='<div class="msg" role="button" tabindex="0" aria-expanded="false" aria-controls="pick"><time></time><div class="copy"></div><div class="chips"></div></div><div class="actions"><button>'+path('M9 5 3 11l6 6M3 11h10q7 0 8 8')+'Ответить</button><button aria-pressed="false">'+path('M5 21V4h14l-3 5 3 5H5')+'В правки</button><button aria-pressed="false">'+path('M4 12l5 5L20 6')+'Выполнено</button></div>';
+let msg=a.firstChild,m={msg,text,own,other,mine:-1,chips:msg.lastChild};
+a.querySelector('time').textContent=author;a.querySelector('.copy').textContent=text;
+if(pics)msg.insertBefore($('#photos').content.cloneNode(true),m.chips);
+chips(m);let timer,x,y,held=false;
+msg.onpointerdown=e=>{if(e.target.closest('button'))return;held=false;x=e.clientX;y=e.clientY;timer=setTimeout(()=>{held=true;show(m)},380)};
+msg.onpointermove=e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>9)clearTimeout(timer)};
+msg.onpointerup=msg.onpointercancel=msg.onpointerleave=()=>clearTimeout(timer);
+msg.oncontextmenu=e=>{e.preventDefault();clearTimeout(timer);show(m)};
+msg.onclick=e=>{if(!held&&!e.target.closest('button'))current===m?close():show(m);held=false};
+msg.onkeydown=e=>{if(e.target===msg&&['Enter',' '].includes(e.key)){e.preventDefault();show(m,true)}};
+let [answer,flag,done]=a.lastChild.children;answer.onclick=()=>reply(m);for(let b of [flag,done])b.onclick=()=>{let on=b.getAttribute('aria-pressed')==='true';flag.setAttribute('aria-pressed',false);done.setAttribute('aria-pressed',false);b.setAttribute('aria-pressed',!on)};
+feed.append(a);return m}
+field.oninput=()=>$('form button').disabled=!field.value.trim();
+$('form').onsubmit=e=>{e.preventDefault();if(!field.value.trim())return;add(field.value.trim(),'Вы · '+(replyTo?'в ответ на «'+replyTo.text.slice(0,18)+'…»':'сейчас'),true);field.value='';field.oninput();reply();field.scrollIntoView({block:'nearest'})};
+document.addEventListener('pointerdown',e=>{if(current&&!bar.contains(e.target)&&!current.msg.contains(e.target)&&!e.target.closest('#theme'))close()},true);
+document.onkeydown=e=>{if(!current)return;if(e.key==='Escape'){current.msg.focus({preventScroll:true});close()}else if(bar.contains(e.target)&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();bar.children[([...bar.children].indexOf(e.target)+(e.key==='ArrowLeft'?5:1))%6].focus()}};
+window.onresize=place;
+add('Пришлите, пожалуйста, планировку и вид со стороны террасы.','Вы · 14:26',true);
+let example=add('Добавила визуализацию и планировку. Посмотрите, пожалуйста.','Анна Лесова · 14:31',false,{1:2,2:1},true);
+show(example);document.fonts.ready.then(place);
+</script></html>
