@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -23,3 +23,23 @@ jobs:
         run: |
           node scratchpad/probes/check_migrations.cjs "$BASE"
           node scratchpad/probes/check_chat_reactions_rls.cjs
+          node scratchpad/probes/check_bmsk_restore.cjs
+          python3 scratchpad/probes/check_bmsk_isolation.py --self-test
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install spreadsheet and browser tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libreoffice-calc
+          python -m pip install playwright==1.55.0 openpyxl==3.1.5
+          echo "BM_CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - name: Compare frame, glulam and steam room totals
+        run: bash scratchpad/probes/check_bmsk_prices.sh

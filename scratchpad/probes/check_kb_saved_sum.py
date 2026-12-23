@@ -36,6 +36,7 @@ from playwright.sync_api import sync_playwright
 # Позиция без цены и без формулы — у неё поле «введите сумму»: им проверяется,
 # что вписанная руками сумма обычной опции переживает сохранение.
 ТАБЛИЦЫ = б.таблицы()
+ТАБЛИЦЫ["profiles"] = [{"id":"u-проба","role":"admin","first_name":"Проба","app_settings":{}}]
 ТАБЛИЦЫ["pricing_options"].append({"product": "glulam", "option_id": "kb_x9", "name": "Позиция без цены (проба)",
                                    "section": "extra", "included": False, "price": None, "formula": None,
                                    "status": None, "sort": 1600, "shared_option": None})
@@ -46,6 +47,7 @@ def страница(бр):
     стр = к.new_page()
     стр.ошибки = []
     стр.on("pageerror", lambda e: стр.ошибки.append(str(e)))
+    стр.route("**/*", lambda r: r.continue_() if r.request.url.startswith(f"http://127.0.0.1:{ПОРТ}/") else r.abort())
     стр.add_init_script(г.ЗАГЛУШКА)
     стр.add_init_script("window.__ТАБЛИЦЫ = window.__ТАБЛИЦЫ || {}; Object.assign(window.__ТАБЛИЦЫ, "
                         + json.dumps(ТАБЛИЦЫ, ensure_ascii=False) + ");"
@@ -82,6 +84,9 @@ def старый_пресет(бр):
     открыть(стр, json.loads(json.dumps(снимок["с"])))
     в = стр.evaluate(ВИД)
     print("  старый пресет:", в)
+    # Независимый от текущей формулы снимок локального примера v2.5.22 (17).
+    if в["итог"] != 2308010:
+        НАХОДКИ.append(f"Брус · старый пресет: {в['итог']} ₽, контроль 2308010 ₽")
     if в["водосток"] != "34 650" or в["снег"] != "18 360":
         НАХОДКИ.append(f"старый пресет: вписанные суммы не встали в поля — водосток {в['водосток']!r}, снегозадержатели {в['снег']!r}")
     if в["меткаВодостока"] or в["меткаСнега"]:

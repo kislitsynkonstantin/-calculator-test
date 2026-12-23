@@ -5,8 +5,8 @@
 Константин 20.09.2026, двумя снимками: карточка «Комфорт» обещает
 8 212 965 ₽, а применённый расчёт даёт 7 968 425 ₽ — разница 244 540 ₽.
 
-Проба открывает калькулятор на живых данных проекта «Хай-тек баня
-«Вирджиния 3»» (выборка из базы лежит рядом в `данные.json`), для каждой
+Проба открывает калькулятор на обезличенном примере «Проба дом 8×8»
+из kit_fixture.json, для каждой
 комплектации берёт цену с карточки, применяет её и сверяет с итогом расчёта.
 Заодно смотрит, не гасит ли применение опции, которые в наборе стоят.
 """
@@ -21,16 +21,20 @@ import threading
 
 from playwright.sync_api import sync_playwright
 
-КОРЕНЬ = pathlib.Path(os.environ.get("BM_ROOT") or "/home/user/-calculator-test")
+КОРЕНЬ = pathlib.Path(os.environ.get("BM_ROOT") or pathlib.Path(__file__).resolve().parents[2])
 ЗДЕСЬ = pathlib.Path(__file__).parent
 ДАННЫЕ = json.loads((ЗДЕСЬ / "kit_fixture.json").read_text(encoding="utf-8"))
 # Надбавка парной сверх прайса, как в базе с 18.12.2026: карточка обязана её
 # учитывать так же, как итог, иначе расходится ровно на 120 000.
+ДАННЫЕ["profiles"] = [{"id":"u-проба","role":"admin","first_name":"Проба","app_settings":{}}]
 ДАННЫЕ["pricing_sections"].append({"product": "frame", "section_key": "steam_over", "pct": 0, "fixed": 120000})
 ЗАГЛУШКА = (ЗДЕСЬ / "stub_sb.js").read_text(encoding="utf-8")
 НАХОДКИ = []
 ПРОТИВОРЕЧИЯ = []
 ПРОЕКТ = "Проба дом 8×8"
+# Контроль регрессий v2.5.22 (17) на фиксированных данных, не утверждённый прайс.
+БАЗА = {"standart": 3775000, "comfort": 3805000}
+С_ПОМЕТКАМИ = {"standart": 3663000, "comfort": 3653000}
 
 
 def хром():
@@ -89,17 +93,19 @@ def главная():
             стр = бр.new_page(viewport={"width": 1440, "height": 950})
             ошибки = []
             стр.on("pageerror", lambda e: ошибки.append(str(e)))
+            стр.route("**/*", lambda r: r.continue_() if r.request.url.startswith(f"http://127.0.0.1:{порт}/") else r.abort())
             стр.add_init_script(ЗАГЛУШКА)
             стр.add_init_script("window.__ТАБЛИЦЫ = Object.assign(window.__ТАБЛИЦЫ || {}, "
                                 + json.dumps(ДАННЫЕ, ensure_ascii=False) + ");")
             стр.goto(f"http://127.0.0.1:{порт}/index.html", wait_until="load")
-            стр.wait_for_timeout(3000)
+            стр.wait_for_function("window._sbProfile && PROJECTS.length && OPTIONS.length", timeout=12000)
             стр.evaluate("""async (имя) => {
               const б = document.getElementById('pricingErrorScreen'); if (б) б.style.display='none';
               const в = document.getElementById('loginScreen'); if (в) в.style.display='none';
               window._sbProfile = { role: 'admin', full_name: 'Проба' };
-              const и = PROJECTS.findIndex(p => p && String(p[0]).includes('Проба дом 8'));
-              selectProjectOption(и >= 0 ? и : 0);
+              const и = PROJECTS.findIndex(p => p && String(p[0]).includes(имя));
+              if (и < 0) throw Error("Не найден контрольный проект " + имя);
+              selectProjectOption(и);
               await new Promise(r => setTimeout(r, 1200));
               if (typeof loadKitsForCurrentProject === 'function') {
                 await loadKitsForCurrentProject();
@@ -114,6 +120,8 @@ def главная():
             for ключ, имя in (("standart", "Стандарт"), ("comfort", "Комфорт")):
                 м = стр.evaluate(СВЕРИТЬ, ключ)
                 карточка, итог = м.get("карточка"), м.get("итог")
+                if итог is not None and round(итог) != БАЗА[ключ]:
+                    плохо(f"Каркас · {имя} · база: {итог} ₽, контроль {БАЗА[ключ]} ₽")
                 if карточка is None or итог is None:
                     плохо(f"«{имя}»: цену не удалось снять (карточка {карточка}, итог {итог})")
                     continue
@@ -174,6 +182,8 @@ def главная():
             for ключ, имя in (("standart", "Стандарт"), ("comfort", "Комфорт")):
                 м = стр.evaluate(СВЕРИТЬ, ключ)
                 карточка, итог = м.get("карточка"), м.get("итог")
+                if итог is not None and round(итог) != С_ПОМЕТКАМИ[ключ]:
+                    плохо(f"Каркас · {имя} · с_пометками: {итог} ₽, контроль {С_ПОМЕТКАМИ[ключ]} ₽")
                 if карточка is None or итог is None:
                     плохо(f"[с пометками] «{имя}»: цену снять не удалось")
                     continue

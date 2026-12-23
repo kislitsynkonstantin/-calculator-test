@@ -56,8 +56,9 @@ def библиотека():
 
 
 def выгрузить(стр, куда):
+    стр.evaluate("window._sbProfile.role = 'admin'")
     with стр.expect_download(timeout=20000) as з:
-        стр.evaluate("() => { window._sbProfile = Object.assign({}, window._sbProfile, { role: 'admin' }); downloadDbExcel(); }")
+        стр.locator("#versionBadge").dblclick()
     з.value.save_as(куда)
     return куда
 
@@ -126,9 +127,19 @@ def main():
     try:
         with sync_playwright() as pw:
             бр = pw.chromium.launch(executable_path=м.хром())
-            стр, ош = п.открыть(бр, порт, 1440)
+            # Открываем страницу с локальной заглушкой до обращения к любым CDN.
+            # Иначе внешний Supabase заменяет заглушку и показывает экран входа.
+            контекст = бр.new_context()
+            адрес = f"http://127.0.0.1:{порт}/"
+            контекст.route("**/*", lambda r: r.continue_() if r.request.url.startswith(адрес) else r.abort())
+            стр = контекст.new_page()
+            ош = []
+            стр.on("pageerror", lambda e: ош.append(str(e)))
+            стр.add_init_script(м.ЗАГЛУШКА + "\n" + м.ТАБЛИЦЫ_JS)
             стр.route("**/cdnjs.cloudflare.com/ajax/libs/xlsx/**",
                       lambda r: r.fulfill(status=200, content_type="application/javascript", body=lib))
+            стр.goto(адрес + "index.html", wait_until="load")
+            стр.wait_for_function("window._sbProfile?.role === 'manager' && window._pricingLoaded", timeout=10000)
             п.в_парную(стр)
 
             # Менеджеру выгрузка не отдаётся.
