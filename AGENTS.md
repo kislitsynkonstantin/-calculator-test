@@ -73,6 +73,7 @@
 hooks=$(git rev-parse --git-path hooks)
 mkdir -p "$hooks"
 cp scratchpad/probes/check_bmsk_isolation.py "$hooks/"
+cp scratchpad/probes/check_release_run.py "$hooks/"
 install -m 755 scratchpad/probes/pre-push-isolation "$hooks/pre-push"
 ```
 

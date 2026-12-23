@@ -25,6 +25,7 @@ jobs:
           node scratchpad/probes/check_chat_reactions_rls.cjs
           node scratchpad/probes/check_bmsk_restore.cjs
           python3 scratchpad/probes/check_bmsk_isolation.py --self-test
+          python3 scratchpad/probes/verify_storage.py --self-test
   prices:
     runs-on: ubuntu-latest
     timeout-minutes: 20

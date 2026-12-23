@@ -15,4 +15,5 @@ while read -r local_ref candidate dest previous; do
   git show "$candidate:index.html" > "$tmp/index.html"
   git show "$candidate:CNAME" > "$tmp/CNAME"
   python3 "$hooks/check_bmsk_isolation.py" --test "$tmp" --prod "$prod" || exit 1
+  python3 "$hooks/check_release_run.py" "$candidate"
 done
