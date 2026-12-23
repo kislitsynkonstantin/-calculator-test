@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Баня МСК · Три варианта реакций</title>
+<style>
+@font-face{font-family:G;src:url(../assets/fonts/geologica.woff2)}
+*{box-sizing:border-box}
+body{margin:0;font:15px G,sans-serif;color:#fff;background:radial-gradient(ellipse at 68% 62%,#40294166,transparent 52%),radial-gradient(ellipse at 20% 87%,#0d244578,transparent 46%),#0c0b0f;min-height:100vh}
+main{max-width:452px;margin:auto;padding:24px 16px}
+header,.row,.tabs,.chip,.bottom,.caption{display:flex;align-items:center}
+header,.bottom,.tabs,.row{justify-content:space-between}
+header{margin-bottom:16px}
+h1{font-size:20px;letter-spacing:-.6px;margin:0;font-weight:550}
+button{color:inherit;font:inherit;cursor:pointer;border:none;background:none;padding:0;touch-action:manipulation}
+button:focus-visible{outline:2px solid #b79aff}
+#theme{width:40px;height:40px;border-radius:50%;background:#8882}
+.row{border:1px solid #8883;border-radius:18px;width:100%;padding:14px 10px;margin-bottom:9px;background:#9693a00c}
+.row[aria-pressed=true]{border-color:#ae90ff;background:#8960ff20}
+.label{text-align:left;font-size:13px;width:25%;font-weight:500}
+.label small{display:block;color:#ada9ba;margin-bottom:4px;font:12px G}
+.row[aria-pressed=true] small{color:#c0a6ff}
+.row svg{width:17%;filter:drop-shadow(0 3px 3px #0002)}
+p{font-size:13px;line-height:1.45;color:#b5afc3;margin:15px 3px 18px}
+.panel{position:relative;width:94%;margin:0 auto 10px;border-radius:24px;background:linear-gradient(130deg,#464447a1,#6156539c 65%,#674b72a1);box-shadow:inset 0 1px 1px #fff3,0 6px 25px #0003;border:1px solid #ffffff14;padding:4px 7px 7px;backdrop-filter:blur(22px)}
+.panel:after,.panel:before{content:'';position:absolute;border-radius:50%;background:#403846;bottom:-6px;width:16px;height:16px;left:14px}
+.panel:before{bottom:-18px;width:7px;height:7px;left:11px}
+.tabs>*{display:grid;place-items:center;width:14%;height:38px;color:#d5d2d2}
+.tabs svg{width:24px}
+.tabs button[aria-pressed=true]{background:#ffffff18;border-radius:16px}
+.logo{font:bold 8px/1 Arial;letter-spacing:-.5px;padding:5px 3px;background:white;border-radius:4px;color:#222}
+.caption{justify-content:center;position:relative;color:#c5c1c6;letter-spacing:.4px;font:500 12px Arial;height:25px}
+.caption button{position:absolute;right:-4px;width:36px;height:34px;font-size:22px;color:inherit}
+#icons{display:flex;justify-content:center;gap:1%}
+#icons button{width:22%;height:45px;border-radius:14px;display:grid;place-items:center}
+#icons svg{width:30px}
+#icons button:hover,#icons button[aria-pressed=true]{background:#ffffff1c}
+.bubble{position:relative;display:block;text-align:left;margin-left:auto;width:90%;background:linear-gradient(120deg,#9547ec,#7150ff);border-radius:17px 17px 4px 17px;padding:10px 11px 6px;color:white;font:16px/1.28 Arial}
+.bubble:after{content:'';position:absolute;right:-6px;bottom:0;width:12px;height:11px;background:#7150ff;clip-path:polygon(0 0,100% 100%,0 100%)}
+.bottom{margin-top:7px;font-size:11px;color:#ebe2ff}
+.chip{background:#fff2;border-radius:25px;padding:3px 6px;gap:4px}
+.chip svg{width:20px}
+.chip b{background:#46396d;border-radius:50%;padding:4px;font:10px G;color:#fff}
+.day{background:#f4f2f9;color:#231e2d}
+.day p,.day small,.day .row[aria-pressed=true] small{color:#615379}
+.day .panel{background:#fffc;box-shadow:0 2px 16px #63579722}
+.day .caption,.day .tabs>*{color:#696574}
+.day .panel:before,.day .panel:after{background:white}
+.day .panel button[aria-pressed=true],.day #icons button:hover{background:#7862af20}
+@media(max-width:355px){main{padding:12px 9px}.label{font-size:11px}.row{padding:10px 6px}}
+</style>
+<main>
+<header><h1>Реакции в чате</h1><button id="theme" aria-label="Сменить тему"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/></svg></button></header>
+<div id="styles"></div>
+<p>Выбери стиль, затем нажми на реакцию, чтобы увидеть её под сообщением.</p>
+<div class="panel">
+<div class="tabs">
+<button aria-label="Недавние" aria-pressed="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="10"/><path d="M12 5v7l5 4"/></svg></button>
+<button aria-label="Баня МСК"><span class="logo">БАНЯ<br>МСК</span></button>
+</div>
+<div class="caption"><span>НЕДАВНИЕ</span><button aria-label="Закрыть">×</button></div>
+<div id="icons"></div>
+</div>
+<button class="bubble" aria-label="Открыть реакции">Планировка готова. Террасу оставили, как договаривались.
+<span class="bottom"><span class="chip"></span><span>17:01 ✓✓</span></span></button>
+</main>
+<script>
+const $=s=>document.querySelector(s),names=['Улыбка','Сердце','Молния','Кубок'];
+let uid=0,style=0,selected=0,tab=0;
+function draw(i,k){
+ const a=k===0,b=k===1,c=k===2,id='e'+uid++;
+ const color=(n)=>'url(#'+id+n+')';
+ const dark=a?'#6b2709':b?'#44250e':'#24172e';
+ const grad=(n,colors)=>'<radialGradient id="'+id+n+'" cx="39%" cy="22%" r="80%">'+colors.map((x,j)=>'<stop offset="'+j/(colors.length-1)+'" stop-color="'+x+'"/>').join('')+'</radialGradient>';
+ const defs=grad('y',['#ffffa6','#ffeb48','#ffca05','#ff9300'])+grad('r',['#ff9e97','#ff4244','#f8001b','#ac0019'])+
+ '<linearGradient id="'+id+'g"><stop stop-color="#aa4a00"/><stop offset=".18" stop-color="#ffac00"/><stop offset=".31" stop-color="#fff999"/><stop offset=".55" stop-color="#ffbf08"/><stop offset=".78" stop-color="#ce6500"/><stop offset="1" stop-color="#fff25b"/></linearGradient>';
+ const fill=a?color('y'):b?'#ffcd31':'#ffdd50',gold=a?color('g'):fill;
+ const edge=c?' stroke="#321b28" stroke-width="4" stroke-linejoin="round"':'';
+ let body='';
+ if(i===0){
+ body='<circle cx="50" cy="50" r="45" fill="'+fill+'"'+edge+'/>';
+ if(a)body+='<path d="M18 31Q41 -6 79 24Q46 9 18 31" fill="#fff" opacity=".48"/>';
+ if(b)body+='<path d="M10 70Q50 101 90 70A45 45 0 0 1 10 70" fill="#f6a41b"/>';
+ body+='<path d="M23 43Q32 24 41 43M59 43Q68 24 77 43" stroke="'+dark+'" stroke-width="'+(c?7:6)+'" fill="none" stroke-linecap="round"/>';
+ body+='<path d="M16 54Q50 60 84 54C79 93 21 93 16 54" fill="'+dark+'"/><path d="M21 58Q50 63 79 58Q78 63 74 67Q50 71 26 67Z" fill="white"/>';
+ body+=c?'<path d="M29 69H71Q50 86 29 69" fill="white"/>':'<path d="M34 76Q50 67 66 76Q50 84 34 76" fill="#ff776c"/>';
+ }else if(i===1){
+ body='<path d="M50 92C36 80 5 58 5 34C5 8 35 1 50 23C65 1 95 8 95 34C95 58 64 80 50 92Z" fill="'+(a?color('r'):b?'#fa434f':'#ff5368')+'"'+edge+'/>';
+ if(a)body+='<path d="M11 35C11 17 30 8 42 24Q23 18 11 35M57 25C71 6 90 21 88 35Q79 17 57 25" fill="#fff" opacity=".76"/><path d="M54 84Q91 49 91 32Q94 53 54 84" fill="#ff768b"/>';
+ if(b)body+='<path d="M15 59Q52 86 94 40Q92 59 50 92Q25 72 15 59" fill="#db2442"/>';
+ if(c)body+='<path d="M18 34Q20 22 31 23" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>';
+ }else if(i===2){
+ body='<path d="M58 5H84L56 41H89L20 96L43 57H12Z" fill="'+(a?color('g'):fill)+'" stroke="'+(a?'#ffe379':c?'#301b2b':'#ffba15')+'" stroke-width="'+(c?4:2)+'" stroke-linejoin="round"/>';
+ body+=a?'<path d="M59 8H76L49 44H80L38 76L57 52H21Z" fill="#fff8a6"/><path d="M26 50L61 10H70L44 46H68L33 51" fill="#fff"/>':'<path d="M20 96L59 49L89 41Z" fill="#ff961b"/>';
+ }else{
+ body='<path d="M29 23H10Q10 49 36 50M71 23H90Q90 49 64 50" stroke="'+gold+'" stroke-width="8" fill="none"/>';
+ body+='<path d="M44 55H56V66Q56 73 69 75V81H31V75Q44 73 44 66Z" fill="'+gold+'"'+edge+'/><path d="M22 12H78Q78 60 50 61Q22 60 22 12Z" fill="'+gold+'"'+edge+'/>';
+ body+='<rect x="18" y="8" width="64" height="8" rx="4" fill="'+(a?color('g'):'#ffb521')+'"'+edge+'/><rect x="23" y="78" width="54" height="15" rx="3" fill="'+(a?'#a7320c':'#ad4533')+'"'+edge+'/><rect x="34" y="81" width="32" height="8" rx="1" fill="'+gold+'"/>';
+ if(!a)body+='<path d="M50 22L54 31L64 32L56 39L58 49L50 44L42 49L44 39L36 32L46 31Z" fill="'+(b?'#ec8700':dark)+'"/>';
+ }
+ return '<svg aria-hidden="true" viewBox="0 0 100 100"><defs>'+defs+'</defs>'+body+'</svg>'
+}
+const buttons=['Глянец','Матовые','Контур'].map((label,k)=>{
+ const el=document.createElement('button');el.className='row';
+ el.innerHTML='<span class="label"><small>0'+(k+1)+'</small>'+label+'</span>'+names.map((_,i)=>draw(i,k)).join('');
+ el.onclick=()=>{style=k;render()};$('#styles').append(el);return el
+});
+const tabs=$('.tabs');
+names.forEach((name,i)=>{let el=document.createElement('button');el.setAttribute('aria-label',name);tabs.append(el)});
+[...tabs.children].forEach((el,j)=>el.onclick=()=>{tab=j;render()});
+function render(){
+ buttons.forEach((el,k)=>el.setAttribute('aria-pressed',style===k));
+ [...tabs.children].forEach((el,j)=>{el.setAttribute('aria-pressed',j===tab);if(j>1)el.innerHTML=draw(j-2,style)});
+ $('.caption span').textContent=['НЕДАВНИЕ','БАНЯ МСК',...names][tab].toUpperCase();
+ $('#icons').replaceChildren();
+ for(let i of tab===0?[0,1,2,3]:tab===1?[3,2,0,1]:[tab-2]){
+ let el=document.createElement('button');el.innerHTML=draw(i,style);el.setAttribute('aria-label',names[i]);el.setAttribute('aria-pressed',selected===i);
+ el.onclick=()=>{selected=i===selected?-1:i;render()};$('#icons').append(el)
+ }
+ $('.chip').style.visibility=selected<0?'hidden':'visible';
+ $('.chip').innerHTML=selected<0?'':draw(selected,style)+'<b>АК</b>';
+ $('.panel').hidden=false
+}
+$('.caption button').onclick=()=>$('.panel').hidden=true;
+$('.bubble').onclick=()=>{tab=0;render()};
+$('#theme').onclick=()=>document.body.classList.toggle('day');
+render();
+</script></html>
