@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Баня МСК · Три варианта реакций</title>
+<title>Баня МСК · Четыре варианта реакций</title>
 <style>
 @font-face{font-family:G;src:url(../assets/fonts/geologica.woff2)}
 *{box-sizing:border-box}
@@ -46,6 +46,14 @@ p{font-size:13px;line-height:1.45;color:#b5afc3;margin:15px 3px 18px}
 .day .panel:before,.day .panel:after{background:white}
 .day .panel button[aria-pressed=true],.day #icons button:hover{background:#7862af20}
 @media(max-width:355px){main{padding:12px 9px}.label{font-size:11px}.row{padding:10px 6px}}
+.row .set3,#icons .set3{filter:drop-shadow(0 0 3px var(--glow))}
+.set3.icon1{--glow:#ffb10088}
+.set3.icon2{--glow:#ff146f99}
+.set3.icon3{--glow:#009aff99}
+.set3.icon4{--glow:#a75dff99}
+.day .row:last-child{background:#30283e;color:white}
+.day .row:last-child small{color:#ddd}
+.row{padding-block:10px}
 </style>
 <main>
 <header><h1>Реакции в чате</h1><button id="theme" aria-label="Сменить тему"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/></svg></button></header>
@@ -62,43 +70,145 @@ p{font-size:13px;line-height:1.45;color:#b5afc3;margin:15px 3px 18px}
 <button class="bubble" aria-label="Открыть реакции">Планировка готова. Террасу оставили, как договаривались.
 <span class="bottom"><span class="chip"></span><span>17:01 ✓✓</span></span></button>
 </main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="sun" cx=".38" cy=".27" r=".75">
+<stop stop-color="#fffaca"/><stop offset=".34" stop-color="#ffe55a"/><stop offset=".72" stop-color="#ffb317"/><stop offset=".91" stop-color="#ff8211"/><stop offset="1" stop-color="#ffce69"/>
+</radialGradient>
+<radialGradient id="ruby" cx=".35" cy=".23" r=".8">
+<stop stop-color="#ffacae"/><stop offset=".3" stop-color="#ff4961"/><stop offset=".6" stop-color="#ff133b"/><stop offset=".86" stop-color="#be002f"/><stop offset="1" stop-color="#ff7685"/>
+</radialGradient>
+<linearGradient id="honey" x2=".8" y2="1"><stop stop-color="#ffffab"/><stop offset=".4" stop-color="#ffdf42"/><stop offset=".65" stop-color="#ff9700"/><stop offset="1" stop-color="#fff79b"/></linearGradient>
+<linearGradient id="metal"><stop stop-color="#af4301"/><stop offset=".18" stop-color="#ffb416"/><stop offset=".36" stop-color="#fffab8"/><stop offset=".54" stop-color="#ffc14c"/><stop offset=".8" stop-color="#de6604"/><stop offset="1" stop-color="#ffd759"/></linearGradient>
+<path id="shine" d="M0-14Q2-2 11 0Q2 2 0 14Q-2 2-11 0Q-2-2 0-14" fill="#fffbd2"/>
+<g id="r10" transform="rotate(-14 50 50)">
+<circle cx="50" cy="50" r="45" fill="url(#sun)"/>
+<ellipse cx="41" cy="17" rx="16" ry="5" fill="white" opacity=".45" transform="rotate(-10 41 17)"/>
+<path d="M20 43Q28 28 38 41M57 41Q66 28 75 43" stroke="#602108" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+<path d="M18 51Q48 58 79 50C78 94 24 95 18 51" fill="#591223"/>
+<path d="M23 54Q46 61 75 53L71 61Q50 68 27 62Z" fill="#fffdf1"/>
+<path d="M34 76Q48 63 65 75Q51 87 34 76" fill="#ff6573"/>
+<path d="M17 46Q-5 51 4 62Q16 69 17 46M80 46Q102 51 93 62Q81 69 80 46" fill="#3cc6ff" stroke="#147cdb" stroke-width="1.5"/>
+<path d="M6 56L12 51M87 51L93 56" stroke="white" stroke-width="3" stroke-linecap="round"/>
+</g>
+<g id="r11">
+<path d="M55 91C42 88 5 68 5 40C5 18 26 8 44 23C56 1 88 1 93 28C98 53 71 88 55 91" fill="url(#ruby)"/>
+<path d="M12 41C12 21 30 17 40 30Q23 25 12 41M50 24Q66 0 83 21Q65 12 50 24" fill="#fff0ed"/>
+<path d="M60 83Q84 63 88 35Q91 61 60 83" fill="#ff9b96"/>
+<use href="#shine" x="75" y="24"/><use href="#shine" transform="translate(20 68) scale(.65)"/>
+</g>
+<g id="r12">
+<path d="M39 7L76 5L59 37L83 37L83 46L31 97L25 92L37 62L16 62L14 54Z" fill="#c75a02"/>
+<path d="M39 6L76 5L53 37L83 37L25 92L42 54H14Z" fill="url(#honey)" stroke="#fff18c" stroke-linejoin="round" stroke-width="2"/>
+<path d="M42 10L66 9L47 16L21 50ZM52 42L72 40L36 76Z" fill="#fffacf"/>
+<path d="M9 23L20 31M18 12L24 23M73 73L84 80M80 63L93 66" stroke="#ffd847" stroke-width="5" stroke-linecap="round"/>
+</g>
+<g id="r13">
+<path d="M25 23C-3 6 3 50 36 48M75 23C103 6 97 50 64 48" stroke="url(#metal)" stroke-width="7" fill="none"/>
+<path d="M22 12Q50 20 78 12C69 28 82 41 54 57L56 67L68 75H32L44 67L46 57C18 41 31 28 22 12" fill="url(#metal)"/>
+<ellipse cx="50" cy="13" rx="28" ry="6" fill="#a34a04" stroke="#ffdc54" stroke-width="4"/>
+<path d="M41 58H59M33 74H67" stroke="#ffce4c" stroke-width="5" stroke-linecap="round"/>
+<path d="M29 77H71L77 93H23Z" fill="#7452c6"/><path d="M29 77H71L72 81H28Z" fill="#bd9eff"/>
+<rect x="37" y="81" width="26" height="9" rx="2" fill="url(#metal)"/>
+<use href="#shine" x="69" y="23"/>
+</g>
+<!-- Faceted shapes -->
+<g id="r20">
+<path d="M29 6H71L94 29V70L71 94H29L6 70V29Z" fill="#ffbd19"/>
+<path d="M6 29L29 6H71L94 29L70 23H30Z" fill="#fff097"/>
+<path d="M6 29L30 23L18 61L6 70Z" fill="#ffda42"/>
+<path d="M94 29L70 23L82 61L94 70Z" fill="#ff9d04"/>
+<path d="M6 70L18 61L50 83L82 61L94 70L71 94H29Z" fill="#f37b12"/>
+<path d="M29 94L50 83L71 94Z" fill="#ffa427"/>
+<path d="M29 32L39 41L27 46M71 32L61 41L73 46" fill="none" stroke="#461c30" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M23 54H77L65 72L50 79L35 72Z" fill="#491c31"/>
+<path d="M29 56H71L65 62H35Z" fill="#fff"/>
+</g>
+<g id="r21">
+<path d="M4 28L20 11H38L50 23L62 11H80L96 28V50L50 92L4 50Z" fill="#ff294e"/>
+<path d="M4 28L20 11L26 31L4 50M50 23L80 11L74 31Z" fill="#ff8798"/>
+<path d="M20 11H38L26 31Z M62 11H80L50 23Z" fill="#ffd8d2"/>
+<path d="M26 31L50 23L74 31L50 53Z" fill="#ff5864"/>
+<path d="M74 31L96 28L96 50L50 92Z" fill="#a60443"/>
+<path d="M74 31L96 50H68Z" fill="#fc1653"/>
+<path d="M4 50L26 31L50 92Z" fill="#e5063b"/>
+<path d="M26 31L50 53V92Z" fill="#ff475d"/>
+<path d="M50 53L74 31L50 92Z" fill="#cf0141"/>
+</g>
+<g id="r22">
+<path d="M48 4H86L54 35L86 46L13 97L39 59L12 51Z" fill="#64e4ff"/>
+<path d="M48 4L47 22L12 51Z" fill="#edfaff"/>
+<path d="M47 22L86 4L54 35L33 45Z" fill="#3b83fd"/>
+<path d="M12 51L54 35L86 46L55 50Z" fill="#b1fcff"/>
+<path d="M12 51L55 50L39 59L13 97L58 60L86 46Z" fill="#4480ff"/>
+<path d="M13 97L86 46L58 60Z" fill="#7844ee"/>
+</g>
+<g id="r23">
+<path d="M30 18H6L13 42L35 51M70 18H94L87 42L65 51" fill="none" stroke="#ffb000" stroke-width="6"/>
+<path d="M18 7H82L69 47L54 59V71L72 80H28L46 71V59L31 47Z" fill="#ee8412"/>
+<path d="M18 7L50 14L31 47Z" fill="#fff4a5"/>
+<path d="M18 7H82L50 14Z" fill="#ffdf38"/>
+<path d="M31 47L50 14L69 47Z" fill="#ffcf19"/>
+<path d="M50 14L82 7L69 47Z" fill="#ffac06"/>
+<path d="M31 47H69L50 60Z" fill="#ffb008"/>
+<path d="M46 57L50 60V74L28 80L46 71Z" fill="#fff6af"/>
+<path d="M28 79H72L79 94H21Z" fill="#3262e8"/><path d="M28 79H72L50 88L21 94Z" fill="#66ddff"/>
+</g>
+<linearGradient id="pink" x2=".4" y2="1"><stop stop-color="#ff9ee7"/><stop offset="1" stop-color="#ff2667"/></linearGradient>
+<linearGradient id="blue" x2=".4" y2="1"><stop stop-color="#8bfff2"/><stop offset="1" stop-color="#3aa1ff"/></linearGradient>
+<g stroke-linecap="round" stroke-linejoin="round" stroke-width="7" fill="none">
+<g id="r30" stroke="#ffda4d" stroke-width="7" fill="none" stroke-linecap="round">
+<path d="M89 36A41 41 0 1 1 72 15" fill="#583123"/>
+<path d="M28 41Q34 30 41 41M60 41Q66 30 72 41M26 56Q50 62 74 56Q50 94 26 56Z" stroke="#fff1aa" stroke-width="5.5" stroke-linejoin="round"/>
+<path d="M86 6V23M78 14H94" stroke="#fff" stroke-width="5"/>
+</g>
+<g id="r31" stroke="url(#pink)" stroke-linejoin="round" stroke-width="7">
+<path d="M50 89L16 54C-8 24 27 -5 50 27C73 -5 108 24 84 54Z" fill="#571936"/>
+<path d="M21 36Q22 24 33 28" stroke="#ffe0ef" stroke-width="5" fill="none" stroke-linecap="round"/>
+</g>
+<g id="r32" stroke="url(#blue)" stroke-width="7" stroke-linejoin="round">
+<path d="M60 7L16 56H45L36 93L84 39H53Z" fill="#143b59"/>
+<path d="M14 23L23 29M73 72L82 78" stroke="#d3ffff" stroke-width="5" stroke-linecap="round"/>
+</g>
+<g id="r33" stroke="#c192ff" fill="none" stroke-linecap="round" stroke-width="6" stroke-linejoin="round">
+<path d="M23 20H7Q8 44 30 44M77 20H93Q92 44 70 44M50 58V76M25 90L31 77H69L75 90Z"/>
+<path d="M25 11H75V31A25 25 0 0 1 25 31Z" fill="#362052"/>
+<path d="M43 29L51 23V43" stroke="#fff"/>
+</g></g></defs></svg>
 <script>
 const $=s=>document.querySelector(s),names=['Улыбка','Сердце','Молния','Кубок'];
 let uid=0,style=0,selected=0,tab=0;
 function draw(i,k){
- const a=k===0,b=k===1,c=k===2,id='e'+uid++;
+ if(k) return '<svg aria-hidden="true" class="set'+k+' icon'+(i+1)+'" viewBox="0 0 100 100"><use href="#r'+k+i+'"/></svg>';
+
+ const id='e'+uid++;
  const color=(n)=>'url(#'+id+n+')';
- const dark=a?'#6b2709':b?'#44250e':'#24172e';
+ const dark='#6b2709';
  const grad=(n,colors)=>'<radialGradient id="'+id+n+'" cx="39%" cy="22%" r="80%">'+colors.map((x,j)=>'<stop offset="'+j/(colors.length-1)+'" stop-color="'+x+'"/>').join('')+'</radialGradient>';
  const defs=grad('y',['#ffffa6','#ffeb48','#ffca05','#ff9300'])+grad('r',['#ff9e97','#ff4244','#f8001b','#ac0019'])+
  '<linearGradient id="'+id+'g"><stop stop-color="#aa4a00"/><stop offset=".18" stop-color="#ffac00"/><stop offset=".31" stop-color="#fff999"/><stop offset=".55" stop-color="#ffbf08"/><stop offset=".78" stop-color="#ce6500"/><stop offset="1" stop-color="#fff25b"/></linearGradient>';
- const fill=a?color('y'):b?'#ffcd31':'#ffdd50',gold=a?color('g'):fill;
- const edge=c?' stroke="#321b28" stroke-width="4" stroke-linejoin="round"':'';
+ const fill=color('y'),gold=color('g'),edge='';
  let body='';
  if(i===0){
  body='<circle cx="50" cy="50" r="45" fill="'+fill+'"'+edge+'/>';
- if(a)body+='<path d="M18 31Q41 -6 79 24Q46 9 18 31" fill="#fff" opacity=".48"/>';
- if(b)body+='<path d="M10 70Q50 101 90 70A45 45 0 0 1 10 70" fill="#f6a41b"/>';
- body+='<path d="M23 43Q32 24 41 43M59 43Q68 24 77 43" stroke="'+dark+'" stroke-width="'+(c?7:6)+'" fill="none" stroke-linecap="round"/>';
+ body+='<path d="M18 31Q41 -6 79 24Q46 9 18 31" fill="#fff" opacity=".48"/>';
+ body+='<path d="M23 43Q32 24 41 43M59 43Q68 24 77 43" stroke="'+dark+'" stroke-width="'+6+'" fill="none" stroke-linecap="round"/>';
  body+='<path d="M16 54Q50 60 84 54C79 93 21 93 16 54" fill="'+dark+'"/><path d="M21 58Q50 63 79 58Q78 63 74 67Q50 71 26 67Z" fill="white"/>';
- body+=c?'<path d="M29 69H71Q50 86 29 69" fill="white"/>':'<path d="M34 76Q50 67 66 76Q50 84 34 76" fill="#ff776c"/>';
+ body+='<path d="M34 76Q50 67 66 76Q50 84 34 76" fill="#ff776c"/>';
  }else if(i===1){
- body='<path d="M50 92C36 80 5 58 5 34C5 8 35 1 50 23C65 1 95 8 95 34C95 58 64 80 50 92Z" fill="'+(a?color('r'):b?'#fa434f':'#ff5368')+'"'+edge+'/>';
- if(a)body+='<path d="M11 35C11 17 30 8 42 24Q23 18 11 35M57 25C71 6 90 21 88 35Q79 17 57 25" fill="#fff" opacity=".76"/><path d="M54 84Q91 49 91 32Q94 53 54 84" fill="#ff768b"/>';
- if(b)body+='<path d="M15 59Q52 86 94 40Q92 59 50 92Q25 72 15 59" fill="#db2442"/>';
- if(c)body+='<path d="M18 34Q20 22 31 23" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>';
+ body='<path d="M50 92C36 80 5 58 5 34C5 8 35 1 50 23C65 1 95 8 95 34C95 58 64 80 50 92Z" fill="'+color('r')+'"'+edge+'/>';
+ body+='<path d="M11 35C11 17 30 8 42 24Q23 18 11 35M57 25C71 6 90 21 88 35Q79 17 57 25" fill="#fff" opacity=".76"/><path d="M54 84Q91 49 91 32Q94 53 54 84" fill="#ff768b"/>';
  }else if(i===2){
- body='<path d="M58 5H84L56 41H89L20 96L43 57H12Z" fill="'+(a?color('g'):fill)+'" stroke="'+(a?'#ffe379':c?'#301b2b':'#ffba15')+'" stroke-width="'+(c?4:2)+'" stroke-linejoin="round"/>';
- body+=a?'<path d="M59 8H76L49 44H80L38 76L57 52H21Z" fill="#fff8a6"/><path d="M26 50L61 10H70L44 46H68L33 51" fill="#fff"/>':'<path d="M20 96L59 49L89 41Z" fill="#ff961b"/>';
+ body='<path d="M58 5H84L56 41H89L20 96L43 57H12Z" fill="'+color('g')+'" stroke="'+'#ffe379'+'" stroke-width="'+2+'" stroke-linejoin="round"/>';
+ body+='<path d="M59 8H76L49 44H80L38 76L57 52H21Z" fill="#fff8a6"/><path d="M26 50L61 10H70L44 46H68L33 51" fill="#fff"/>';
  }else{
  body='<path d="M29 23H10Q10 49 36 50M71 23H90Q90 49 64 50" stroke="'+gold+'" stroke-width="8" fill="none"/>';
  body+='<path d="M44 55H56V66Q56 73 69 75V81H31V75Q44 73 44 66Z" fill="'+gold+'"'+edge+'/><path d="M22 12H78Q78 60 50 61Q22 60 22 12Z" fill="'+gold+'"'+edge+'/>';
- body+='<rect x="18" y="8" width="64" height="8" rx="4" fill="'+(a?color('g'):'#ffb521')+'"'+edge+'/><rect x="23" y="78" width="54" height="15" rx="3" fill="'+(a?'#a7320c':'#ad4533')+'"'+edge+'/><rect x="34" y="81" width="32" height="8" rx="1" fill="'+gold+'"/>';
- if(!a)body+='<path d="M50 22L54 31L64 32L56 39L58 49L50 44L42 49L44 39L36 32L46 31Z" fill="'+(b?'#ec8700':dark)+'"/>';
+ body+='<rect x="18" y="8" width="64" height="8" rx="4" fill="'+color('g')+'"'+edge+'/><rect x="23" y="78" width="54" height="15" rx="3" fill="'+'#a7320c'+'"'+edge+'/><rect x="34" y="81" width="32" height="8" rx="1" fill="'+gold+'"/>';
  }
  return '<svg aria-hidden="true" viewBox="0 0 100 100"><defs>'+defs+'</defs>'+body+'</svg>'
 }
-const buttons=['Глянец','Матовые','Контур'].map((label,k)=>{
+const buttons=['Глянец','Объём','Грани','Неон'].map((label,k)=>{
  const el=document.createElement('button');el.className='row';
  el.innerHTML='<span class="label"><small>0'+(k+1)+'</small>'+label+'</span>'+names.map((_,i)=>draw(i,k)).join('');
  el.onclick=()=>{style=k;render()};$('#styles').append(el);return el
