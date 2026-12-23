@@ -1,0 +1,345 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Камень · Выбор проекта · Баня МСК</title>
+<style>
+@font-face{font-family:Geologica;src:url(../assets/fonts/geologica.woff2);font-weight:100 900}
+@font-face{font-family:Unbounded;src:url(../assets/fonts/unbounded.woff2);font-weight:200 900}
+*{box-sizing:border-box}
+body{--bg:#1b201d;--ink:#eff2ed;--muted:#b0b8b0;--accent:#b1d590;--line:#414a3e;--soft:#283325;--fill:#88c44b;--desk:#101411;--warn:#f3bf77;background:var(--desk);color:var(--ink);color-scheme:dark;font:400 14px/1.45 Geologica,sans-serif;margin:0;font-variant-numeric:tabular-nums}
+body.day{--bg:white;--ink:#222721;--muted:#596755;--line:#d4dcd1;--soft:#eff5ea;--accent:#486b30;--desk:#eef2eb;--fill:#55802d;--warn:#975307;color-scheme:light}
+button,input,select{font:inherit;color:inherit;cursor:pointer;background:none;border:0;border-radius:0;padding:0;min-width:0;min-height:44px;touch-action:manipulation}
+input{cursor:text}
+button{min-width:44px;display:inline-flex;justify-content:center;align-items:center;gap:6px}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+option{background:var(--bg)}
+[hidden]{display:none!important}
+#sheet,nav{max-width:1320px;margin:auto;padding:0 clamp(16px,3.5vw,44px)}
+#sheet{background:var(--bg);padding-bottom:56px;min-height:94vh}
+nav,.brand,.stitle,.row,.sub,.stepper,.area{display:flex;align-items:center;justify-content:space-between;gap:10px}
+nav{justify-content:flex-start;gap:18px;font-size:13px;color:var(--muted)}
+nav button{min-height:48px;border-bottom:2px solid transparent}
+nav small{margin-left:auto;letter-spacing:.12em;font-size:10px;text-transform:uppercase}
+nav .on{color:var(--ink);border-color:var(--accent)}
+.brand{padding:17px 0 18px}
+.brand img{width:100px}
+.brand button{color:var(--muted);margin-right:-9px}
+.manual svg,.brand svg,.field svg,summary svg{width:18px;height:18px;flex:none}
+.kicker,.cap{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;color:var(--accent)}
+h1,h2,.area strong{font-family:Unbounded,sans-serif;letter-spacing:-.03em;font-weight:600;line-height:1.22;margin:0}
+h1{font-size:clamp(21px,3vw,32px);margin:8px 0 22px}
+h1 span{color:var(--accent)}
+#layout{display:grid;grid-template-columns:minmax(396px,39fr) minmax(0,61fr);gap:clamp(32px,4vw,62px);border-top:1px solid var(--line);padding-top:25px}
+#left{min-width:0}
+#left h2{font-size:16px;padding:0 0 10px;border-bottom:2px solid var(--accent);margin-bottom:10px}
+#left .row{min-height:49px}
+#left .row>span:first-child{width:31%;flex:none;color:var(--muted);font-size:13px;line-height:1.2}
+.field,.seg{flex:1;min-width:0;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
+.field:focus-within{border-color:var(--accent)}
+.field input,.field select{width:100%;font-size:15px;outline:none;appearance:none}
+.field select{padding-right:21px;position:relative;z-index:1}
+.field select+svg{margin-left:-27px;pointer-events:none;color:var(--muted)}
+.field input::placeholder{color:var(--muted);opacity:.78}
+.field svg{color:var(--accent)}
+.seg{gap:0}
+.seg button{flex:1;min-width:0;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.seg button[aria-pressed=true]{color:var(--accent);font-weight:600;border-color:var(--accent)}
+#left small,.note{font-size:12px;color:var(--muted)}
+#left small{white-space:nowrap}
+#left .manual{width:100%;border:1px dashed var(--line);border-radius:8px;color:var(--muted);margin:14px 0}
+#left .manual:hover{border-color:var(--accent);color:var(--accent)}
+#left details{border-bottom:1px solid var(--line)}
+#left summary{list-style:none;min-height:54px;cursor:pointer;display:flex;align-items:center;gap:9px;font-size:15px;font-weight:550}
+summary::-webkit-details-marker{display:none}
+#left summary small{margin-left:auto;max-width:48%;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+#left summary svg{color:var(--muted)}
+#left details[open] summary{color:var(--accent)}
+#left details[open] summary svg{transform:rotate(180deg)}
+.fields{padding-bottom:15px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid label{display:block;color:var(--muted);font-size:12px;padding-top:9px}
+.grid .field input{color:var(--ink);font-size:16px;}
+#left .cap{margin-top:14px;color:var(--muted)}
+.area{margin:16px 0 0;align-items:start}
+.area div{flex:1}
+.area strong{display:block;font-size:17px;color:var(--accent);margin-top:4px}
+#left .stepper{margin:14px 0 0}
+.stepper button{border:1px solid var(--accent);border-radius:8px;padding:0 16px;color:var(--accent)}
+#warning{color:var(--warn);margin:12px 0;font-size:13px}
+#left #progress{display:flex;gap:4px;margin:12px 0}
+#progress button{flex:1;min-width:0;border-bottom:2px solid var(--line);color:var(--muted);font-size:12px}
+#progress .on{color:var(--accent);border-color:var(--accent)}
+.stepped summary{pointer-events:none}.stepped summary svg{display:none}
+#left h2.contacts{margin-top:28px}
+#left .note{margin:10px 0}
+#left .hint{font-size:12px;color:var(--muted);margin:6px 0}
+#left .locked{display:flex;align-items:center;gap:10px;padding:10px 0;font-size:13px;color:var(--accent)}
+#left .locked svg{width:18px;flex:none}
+#left .pick{padding:6px 0}
+#left .pick .field{border-bottom:0}
+@media(max-width:880px){#layout{display:block;padding-top:20px}#left{margin-bottom:34px}#sheet,nav{max-width:720px}.brand{padding:8px 0 12px}h1{margin-bottom:17px}.field input,.field select{font-size:16px}#left .row>span:first-child{font-size:12px}#left .row{gap:6px}.grid{gap:9px}}
+@media(max-width:370px){.seg button{font-size:12px}#left .row>span:first-child{width:29%}nav{gap:12px}nav small{letter-spacing:.06em}#left summary{font-size:14px}.grid label{font-size:11px}}
+@media(max-width:600px){.wide{display:none}}</style>
+<nav><button id="showSections">01  Разделы</button><button id="showSteps">02  По шагам</button><small>Макет<span class="wide"> · Цены условные</span></small></nav>
+<div id="sheet"><div class="brand"><img alt="Баня МСК" src="../assets/logo-bmsk-light-bmsk.png"><button aria-label="Сменить тему" id="theme"></button></div>
+<div class="kicker">Расчёт стоимости комплектации</div><h1>Спецификация<br><span>Каменный дом / Баня</span></h1>
+<div id="layout"><section id="left">
+<h2>Выбор проекта</h2>
+<div id="common"></div>
+<button class="manual" id="manual">Добавить проект вручную</button>
+<div id="progress" hidden></div><div id="groups"></div>
+<div class="stepper" hidden><button id="prev">Назад</button><small id="page"></small><button id="next">Далее</button></div>
+<div id="warning" role="status"></div>
+<div class="area"><div><small>Площадь дома</small><strong id="floorArea"></strong></div><div><small>С навесом</small><strong id="buildArea"></strong></div></div>
+<p class="note">Макет ввода. Площади считаются по размерам. Цены опций условные, смета не формируется.</p>
+<h2 class="contacts">Реквизиты</h2>
+<div class="row"><span>Расчёт</span><div class="field"><select aria-label="Расчёт"><option disabled>Каркас</option><option disabled>Клеёный брус</option><option disabled>Парная</option><option selected>Камень</option></select><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none"><path d="m6 9 6 6 6-6"/></svg></div></div>
+<div class="row"><span>Менеджер</span><div class="field"><input aria-label="Менеджер" placeholder="Фамилия Имя Отчество"></div></div>
+<div class="row"><span>Заказчик</span><div class="field"><input aria-label="Заказчик" placeholder="Фамилия Имя Отчество"></div></div>
+</section><section id="right">
+<style>
+#stoneOpts{min-width:0;color:var(--ink);font:400 14px/1.45 Geologica,sans-serif}
+#stoneOpts *{box-sizing:border-box}
+#stoneOpts button{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--accent);cursor:pointer;border:0;background:transparent;padding:0;font:inherit;min-width:0;min-height:0;border-radius:7px}
+#stoneOpts button:hover,#stoneOpts button[aria-pressed=true],#stoneOpts .so-hi{background:var(--soft)}
+#stoneOpts button:focus-visible{outline:2px solid var(--accent)}
+#stoneOpts .so-group{margin-bottom:34px}
+#stoneOpts .so-top{display:flex;align-items:baseline;gap:10px;color:var(--accent);font:600 14px/1.34 Unbounded,sans-serif}
+#stoneOpts .so-no{color:var(--accent);opacity:.68;font:700 clamp(25px,5vw,35px)/1 Unbounded,sans-serif;letter-spacing:-.05em}
+#stoneOpts .so-sum{margin-left:auto;white-space:nowrap;font:600 14px Geologica,sans-serif}
+#stoneOpts .so-sub{font-size:11px;color:var(--muted);padding:3px 0 8px 52px;border-bottom:2px solid var(--accent);display:flex;align-items:center;justify-content:space-between;gap:8px}
+#stoneOpts .so-sub button{color:inherit;white-space:nowrap}
+#stoneOpts .so-row{display:grid;grid-template-columns:14px 20px 15px minmax(0,1fr) 30px;gap:8px;align-items:start;padding:10px 3px;border-bottom:1px solid var(--line);color:var(--muted)}
+#stoneOpts .so-row.so-on{color:var(--ink);font-weight:500;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+#stoneOpts .so-grip{height:21px;color:var(--muted);opacity:.6;cursor:grab}
+#stoneOpts .so-tick{width:20px;height:20px;box-shadow:inset 0 0 0 1.5px var(--line);border-radius:4px}
+#stoneOpts .so-on .so-tick{background:var(--accent);color:var(--bg);box-shadow:none}
+#stoneOpts .so-pos{font-size:11px;color:var(--muted);padding-top:3px}
+#stoneOpts .so-label{color:inherit;text-align:left;display:block;overflow-wrap:anywhere}
+#stoneOpts .so-acts{display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;margin-top:6px;color:var(--accent);font-size:12px;font-weight:500}
+#stoneOpts .so-acts span{display:inline-flex;align-items:center;gap:4px}
+#stoneOpts .so-ico{width:30px;height:30px;flex:none}
+#stoneOpts .so-ico[aria-pressed=true]{box-shadow:inset 0 0 0 1px currentColor}
+#stoneOpts .so-ico[data-op=star]{margin-top:-5px;color:var(--muted)}
+#stoneOpts .so-ico[data-op=star][aria-pressed=true] svg{fill:var(--accent);color:var(--accent)}
+#stoneOpts .so-blank{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;min-height:33px}
+#stoneOpts .so-add{border:1px dashed var(--line);width:100%;min-height:40px;font-size:13px}
+#stoneOpts .so-msg{color:var(--muted);font:400 12px/1.5 Geologica,sans-serif;margin-top:4px}
+#stoneOpts .so-frm{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#stoneOpts .so-frm input{min-width:0;flex:1 1 100px;width:100px;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--ink);font:400 16px Geologica,sans-serif;padding:8px}
+#stoneOpts .so-frm button{padding:5px 8px}
+@media(max-width:600px){#stoneOpts .so-row{gap:5px;padding-inline:0;font-size:13px}#stoneOpts .so-top{font-size:13px;gap:7px}#stoneOpts .so-sub{padding-left:39px}#stoneOpts .so-sum{font-size:12px}}
+</style>
+<div id="stoneOpts"></div>
+<script>
+(()=>{
+const groups=[["Проектирование и подготовка", [[24, "Эскизное решение", 32000], [25, "Архитектурный проект (АР)", 82000], [26, "Конструктивный проект (КР)", 107000]]], ["Фундамент", [[30, "Фундамент", 609000]]], ["Коробка дома", [[45, "Наружные несущие стены", 383000], [46, "Внутренние несущие стены", 153000], [47, "Межкомнатные перегородки", 83000], [48, "Смесь кладочная, сетка кладочная, подмости и леса, гидроизоляция под первый ряд с рубероидом", 76000], [49, "Арматура и клей для кладки (норма на м³)", 22000], [50, "Армопояс и монолитные перемычки над проёмами (материал)", 58000], [51, "Работа: кладка стен, гидроизоляция, армопояс, перемычки — бригада каменщиков (4–5 человек)", 156000], [52, "Технадзор и контроль качества кладки", 32000], [53, "Кладка фронтонов (при скатной кровле)", 96000], [54, "Монолитные столбы под террасу/навес: бетон, арматура, опалубка, работа", 32000], [55, "Дополнительные монолитные перемычки (нестандартные проёмы, по проекту)", 42000]]], ["Перекрытия", [[67, "Межэтажное перекрытие", 268000], [68, "Монтажные и сопутствующие работы по перекрытиям", 112000], [69, "Чердачное перекрытие", 123000]]], ["Кровля", [[73, "Черновая кровля: стропильная система доска камерной сушки 45×145/195, гидроизоляция, обрешётка внутри брус 20×40, обрешётка снаружи доска или ОСБ, потолочные балки — материал и работа", 232000], [74, "Утепление кровли 150–200 мм Rockwool БАТС скандик, пароизоляция", 81000], [75, "Чистовое кровельное покрытие", 161000], [76, "Подшив свесов кровли, сухая строганная доска 20×95 с зазором 2–3 мм", 64000], [77, "Водосточная система", 34000], [78, "Снегозадержатели", 22000], [79, "Плоская кровля: плиты основания, утепление XPS 100 мм, разуклонка, полусухая стяжка, наплавляемая СБС-гидроизоляция в 2 слоя, вентвыходы, водосточная система", 407000], [80, "Плоская кровля: греющий кабель против обледенения", 52000]]], ["Окна и входная дверь", [[99, "Окна Rehau Grazio 70, 3-й энергосберегающий стеклопакет, с отливом и монтажом", 205000], [100, "Дверь входная стальная с терморазрывом", 74000]]], ["Фасад", [[104, "Облицовка фасада: штукатурка без утепления, без колеровки", 266000], [105, "Утепление фасада 100 мм Rockwool", 187000], [106, "Монтаж строительных лесов", 46000]]], ["Инженерные сети", [[110, "Монтаж закладных гильз для ввода коммуникаций (вода, канализация, электричество)", 27000], [111, "Электроснабжение черновое: штробление, монтаж проводки, щиток, слаботочка", 98700], [112, "Отопление: тёплый пол, стяжка, котёл, обвязка, монтаж", 174000], [113, "Водоснабжение: разводка, бойлер, фильтр, расширительный бак", 88000], [114, "Канализация: стояки, монтаж", 96000], [115, "Скважина 50 м с кессоном, обустройство, ввод в дом", 248000], [116, "Ливневая канализация", 85000]]], ["Внутренняя отделка", [[120, "Стяжка пола полусухая с армирующей сеткой, шлифовка", 76000], [121, "Грунтовка и штукатурка стен", 136000], [122, "Шпатлевка под финишную отделку (со стеклохолстом)", 109000], [123, "Отделка потолков", 115000]]], ["Терраса и пристройки", [[127, "Винтовые сваи 108 мм (2500 мм) с монтажом", 50000], [128, "Обвязка: брус естественной влажности 150×200", 63000], [129, "Лаги пола: доска 150×45 с шагом 580 мм", 25000], [130, "Обрешётка: доска 25×100 с шагом 400 мм", 22000], [131, "Террасная доска: лиственница 28 мм, сорт АВ", 123000], [132, "Гидроизоляция рубероидом по оголовкам свай", 11500], [133, "Обработка огнебиозащитой", 9500], [134, "Монтажные работы, расходные материалы и доставка", 58000]]], ["Организация, надзор, логистика", [[139, "Проживание рабочих, организация площадки", 27000], [140, "Биотуалет, бытовые условия", 19000], [141, "Временная межэтажная лестница", 12000], [142, "Технадзор, контроль качества, фотоотчёты", 22000], [143, "Доставка материалов и бригады, погрузка-разгрузка, кран, складские расходы", 106000]]]], icon={"hl": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 17l4-8 4 4 4-6 4 10\"/><line x1=\"3\" y1=\"21\" x2=\"21\" y2=\"21\"/></svg>", "gift": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"20 12 20 22 4 22 4 12\"/><rect x=\"2\" y=\"7\" width=\"20\" height=\"5\"/><line x1=\"12\" y1=\"22\" x2=\"12\" y2=\"7\"/><path d=\"M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z\"/><path d=\"M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z\"/></svg>", "eye": "<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94\"/><path d=\"M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19\"/><line x1=\"1\" y1=\"1\" x2=\"23\" y2=\"23\"/></svg>", "gear": "<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/></svg>", "check": "<svg xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\" width=\"1em\" height=\"1em\" style=\"vertical-align:-.14em\" viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"M4 12.5 9.5 18 20 6.5\"/></svg>", "star": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><polygon points=\"12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2\"/></svg>", "edit": "<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\"><path d=\"M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z\"/></svg>", "del": "<svg xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\" width=\"1em\" height=\"1em\" style=\"vertical-align:-.14em\" viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"M6 6 18 18M18 6 6 18\"/></svg>", "chat": "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 5l6 6-6 6\"/><path d=\"M21 11h-9a8 8 0 0 0-8 8v1\"/></svg>", "plus": "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\"><line x1=\"12\" y1=\"5\" x2=\"12\" y2=\"19\"/><line x1=\"5\" y1=\"12\" x2=\"19\" y2=\"12\"/></svg>", "note": "<svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\"><line x1=\"12\" y1=\"5\" x2=\"12\" y2=\"19\"/><line x1=\"5\" y1=\"12\" x2=\"19\" y2=\"12\"/></svg>", "drag": "<svg viewBox=\"0 0 12 18\" width=\"11\" height=\"16\" fill=\"currentColor\"><circle cx=\"3\" cy=\"3\" r=\"1.3\"/><circle cx=\"3\" cy=\"9\" r=\"1.3\"/><circle cx=\"3\" cy=\"15\" r=\"1.3\"/><circle cx=\"9\" cy=\"3\" r=\"1.3\"/><circle cx=\"9\" cy=\"9\" r=\"1.3\"/><circle cx=\"9\" cy=\"15\" r=\"1.3\"/></svg>"}, ceramic={"49": "Клей и арматура для кладки (тёплый раствор — по согласованию)", "51": "Работа: кладка стен на тёплый шов, гидроизоляция, армопояс, перемычки — бригада каменщиков (4–5 человек)"};const root=document.getElementById('stoneOpts'),opts=new Map(),notes={},cfg={material:'Керамика',kit:'Под ключ',roof:'Деревянная скатная',cover:'Мягкая',foundation:'ПЛИТА',floors:1,terrace:23,drain:true,attic:'НЕТ'};
+const fmt=n=>Math.round(n).toLocaleString('ru-RU')+' ₽',esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const labels={eye:'Показать цену в печати',hl:'Выделить цветом',gift:'В подарок',chat:'В чат пресета',gear:'Параметры расчёта',edit:'Изменить цену',del:'Удалить',star:'Закрепить опцию'};
+const btn=(k,o)=>'<button class="so-ico" data-op="'+k+'" title="'+labels[k]+'" aria-label="'+labels[k]+'" '+(k==='edit'||k==='del'?'':'aria-pressed="'+!!o[k]+'"')+'>'+icon[k]+'</button>';
+function pick(id,g){
+ const flat=/плоск/i.test(cfg.roof),limit=/ключ/i.test(cfg.kit)?9:/отделк/i.test(cfg.kit)?7:/тёп|тепл/i.test(cfg.kit)?6:5;
+ if(id>1000)return true;
+ if(g<10&&g>limit)return false;
+ if(g===10)return +cfg.terrace>0;
+ if(id===30)return cfg.foundation!=='НЕТ';
+ if(id===53)return !flat&&cfg.hip!=='Да'&&+cfg.ends>0;
+ if(id===54)return +cfg.pillars>0;
+ if(id===55)return !!cfg.lintel;
+ if(id===67)return +cfg.floors>1||flat||cfg.canopy==='Да';
+ if(id===141)return +cfg.floors>1;
+ if(id===100)return +cfg.doors>0;
+ if(id===69)return !flat&&!!cfg.attic&&!/^нет$/i.test(cfg.attic);
+ if(g===5)return flat?id>=79:id<79;
+ if(id===105)return !!cfg.insulation;
+ if(id===115)return !!cfg.well;
+ if(id===116)return !!cfg.drain;
+ return true;
+}
+function title(id,t){
+ const ker=/керам/i.test(cfg.material);
+ if(ker&&ceramic[id])return ceramic[id];
+ const names={67:'Перекрытия · '+cfg.slab,30:cfg.foundation==='НЕТ'?'Фундамент': 'Фундамент · '+cfg.foundation+' — полный комплекс работ и материалов',45:t+' · '+(ker?'керамический камень Porotherm':'газобетонный блок D500'),69:t+' · '+cfg.attic,75:t+' · '+cfg.cover};
+ return names[id]||t
+}
+function paint(){
+ let total=0;
+ root.innerHTML=groups.map(([name,rows],index)=>{
+ const g=index+1;
+ let sum=0,n=0;
+ const out=rows.map(([id,t,p])=>{
+ const base=id<1000&&![54,55,105,115,116,80,76,78].includes(id)&&g<6;
+ const o=opts.get(id)||{};opts.set(id,o);
+ o.base=base;o.active=o.on??pick(id,g);o.name=title(id,t);o.price=o.val??p*(id===54?Math.max(1,+cfg.pillars||1):1);
+ if(o.active){n++;if(!o.gift)sum+=o.price}
+ let price=o.gift?'В подарок':base&&o.val===undefined?icon.check+' Включено в базу':fmt(o.price);
+ const keys=[...(!base?['eye','edit']:[]),'hl','gift','chat',...(id>1000?['del']:['gear'])];
+ return '<div class="so-row'+(o.active?' so-on':'')+(o.hl?' so-hi':'')+'" data-id="'+id+'"><button class="so-grip" data-op="move" draggable="true" title="Переместить" aria-label="Переместить">'+icon.drag+'</button><button data-op="toggle" role="checkbox" aria-label="'+esc(o.name)+'" aria-checked="'+o.active+'" class="so-tick">'+(o.active?icon.check:'')+'</button><span class="so-pos">'+(o.active?n:'')+'</span><div><button class="so-label" data-op="toggle">'+esc(o.name)+'</button><div class="so-acts"><span>'+price+'</span>'+keys.map(k=>btn(k,o)).join('')+'</div>'+(o.chat?'<div class="so-msg">Опция в черновике чата</div>':'')+(o.gear?'<div class="so-msg">Сумма по позиции · '+fmt(o.price)+' <button data-op="edit">Изменить</button></div>':'')+'</div>'+btn('star',o)+'</div>';
+ }).join('');
+ total+=sum;
+ const plural=n===1?'позиция':n>=2&&n<=4?'позиции':'позиций';
+ return '<div class="so-group" data-group="'+index+'"><div class="so-top"><span class="so-no">'+String(g).padStart(2,'0')+'</span><span>'+name+'</span><span class="so-sum">'+fmt(sum)+'</span></div><div class="so-sub"><span>'+n+' '+plural+' в договоре'+(n<rows.length?' · доступно ещё '+(rows.length-n):'')+'</span>'+(rows.some(([id])=>opts.get(id).base)?'<button data-op="base">'+(rows.some(([id])=>opts.get(id).base&&opts.get(id).active)?'Снять базу':'Добавить базу')+'</button>':'')+'</div>'+out+(notes[index]||[]).map(t=>'<div class="so-msg">'+esc(t)+'</div>').join('')+'<button data-op="note" class="so-blank">'+icon.note+' Добавить примечание</button><button data-op="add" class="so-add">'+icon.plus+' Добавить опцию</button></div>'
+ }).join('');
+ window.dispatchEvent(new CustomEvent('stone-total',{detail:{total}}));return total;
+}
+let serial=1000,drag;
+const originalGroups=structuredClone(groups);
+window.resetStoneOptions=()=>{
+ groups.splice(0,groups.length,...structuredClone(originalGroups));
+ opts.clear();Object.keys(notes).forEach(k=>delete notes[k]);
+ serial=1000;drag=null;
+};
+root.addEventListener('dragstart',e=>{drag=e.target.closest('.so-row');if(drag)e.dataTransfer.setData('text/plain',drag.dataset.id)});
+root.addEventListener('dragover',e=>{if(drag)e.preventDefault()});
+root.addEventListener('drop',e=>{
+ e.preventDefault();const at=e.target.closest('.so-row');if(!at||!drag||at.parentNode!==drag.parentNode)return;
+ const rows=groups[+at.parentNode.dataset.group][1],a=rows.findIndex(v=>v[0]===+drag.dataset.id),b=rows.findIndex(v=>v[0]===+at.dataset.id);
+ rows.splice(b,0,rows.splice(a,1)[0]);drag=null;paint();
+});
+root.addEventListener('dragend',()=>drag=null);
+root.addEventListener('click',e=>{
+ const b=e.target.closest('[data-op]');if(!b)return;
+ const action=b.dataset.op,row=b.closest('.so-row'),g=+b.closest('.so-group').dataset.group,rows=groups[g][1],id=+row?.dataset.id,o=opts.get(id);
+ root.querySelector('.so-frm')?.remove();
+ if(['note','add','edit'].includes(action)){
+  const f=document.createElement('form');f.className='so-frm';
+  f.innerHTML=(action!=='edit'?'<input required name="txt" placeholder="'+(action==='note'?'Примечание':'Название')+'" maxlength="150">':'')+(action!=='note'?'<input name="amt" required type="number" min="0" max="99999999" placeholder="Цена, ₽" value="'+(o?.price??'')+'">':'')+'<button>Сохранить</button><button type="button">Отмена</button>';
+  f.lastChild.onclick=()=>f.remove();f.onsubmit=ev=>{ev.preventDefault();const data=new FormData(f),txt=String(data.get('txt')||'').trim(),amt=+data.get('amt');if(action!=='edit'&&!txt)return;
+  if(action==='edit')o.val=amt;else if(action==='add')rows.push([++serial,txt,amt]);else(notes[g]??=[]).push(txt);paint()};
+  (row||b).after(f);f.querySelector('input').focus();return
+ }
+ if(action==='toggle')o.on=!o.active;
+ else if(action==='base'){const on=!rows.some(([k])=>opts.get(k).base&&opts.get(k).active);rows.forEach(([k])=>{if(opts.get(k).base)opts.get(k).on=on})}
+ else if(action==='move'){const i=rows.findIndex(v=>v[0]===id);rows.splice(i?i-1:rows.length-1,0,rows.splice(i,1)[0])}
+ else if(action==='del')rows.splice(rows.findIndex(v=>v[0]===id),1);
+ else o[action]=!o[action];
+ paint();
+});
+window.stoneOptions=(args={})=>{
+ const prev={...cfg};Object.assign(cfg,args);
+ groups.forEach(([,rows],g)=>rows.forEach(([id])=>{
+ const o=opts.get(id);if(!o)return;
+ const after=pick(id,g+1);Object.assign(cfg,prev);const before=pick(id,g+1);Object.assign(cfg,args);
+ if(before!==after||prev.kit!==cfg.kit)delete o.on
+ }));
+ return paint()
+};
+paint()
+})();
+</script>
+</section></div></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id)
+const arrow='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none"><path d="m6 9 6 6 6-6"/></svg>'
+const kits=['Холодный контур','Тёплый контур','Под отделку','Под ключ']
+const slabs=['ЖБ плиты','Монолит 160 мм','Деревянное']
+const projects=['Сосна 8 × 9','Липа 5 × 5','Ольха 10 × 12']
+const start={material:'Газоблок',kit:kits[1],floors:'1',l1:8,w1:9,h1:2.9,m1:8,p1:19,l2:8,w2:7,h2:2.7,m2:7,p2:13,windows:18,doors:1,outer:'400',inner:'300',part:'150',roof:'Деревянная скатная',cover:'Мягкая',height:2,hip:'Нет',ends:2,span:9,canopy:'Нет',length:4,width:3,slab:slabs[0],attic:'НЕТ',foundation:'ПЛИТА',km:80,outside:'Да',terrace:16,pillars:0,lintel:'Нет',well:'Нет',drain:'Да',insulation:'Нет'}
+let v={...start},idx=0,step=0,mode=false
+const row=(k,t,body)=>'<div class="row" id="r-'+k+'"><span>'+t+'</span>'+body+'</div>'
+const options=(a,val)=>a.map(x=>'<option '+(x==val?'selected':'')+'>'+x+'</option>').join('')
+const select=(k,t,a)=>row(k,t,'<div class="field"><select aria-label="'+t+'" data-id="'+k+'">'+options(a,v[k])+'</select>'+arrow+'</div>')
+const seg=(k,t,a=['Нет','Да'])=>row(k,t,'<div class="seg" role="group" aria-label="'+t+'">'+a.map(x=>'<button data-key="'+k+'" aria-pressed="'+(x==v[k])+'">'+x+'</button>').join('')+'</div>')
+const num=(k,t,u='м')=>'<label>'+t+'<span class="field"><input inputmode="'+(u=='шт.'?'numeric':'decimal')+'" data-id="'+k+'" value="'+String(v[k]).replace('.',',')+'" aria-label="'+t+'"><small>'+u+'</small></span></label>'
+const pair=(...a)=>'<div class="grid '+(a.length==2?'two':'')+'">'+a.join('')+'</div>'
+const floor=n=>'<div id="floor'+n+'"><div class="cap">'+n+' этаж</div>'+pair(num('l'+n,'Длина'),num('w'+n,'Ширина'),num('h'+n,'Высота'))+pair(num('m'+n,'Несущие внутри'),num('p'+n,'Перегородки'))+'</div>'
+const group=(k,t,body)=>'<details id="g'+k+'" '+(k===0?'open':'')+'><summary>'+t+'<small id="s'+k+'"></small>'+arrow+'</summary><div class="fields">'+body+'</div></details>'
+const hint=t=>'<div class="hint">'+t+'</div>'
+function build(){
+ $('common').innerHTML=row('search','Поиск','<div class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input aria-label="Поиск" id="find" placeholder="Поиск по названию…" type="search"></div>')+
+ row('project','Проект','<div class="field"><select id="project" aria-label="Проект">'+options(projects,projects[idx])+'</select>'+arrow+'</div>')+
+ row('name','Название','<div class="field"><input id="custom" placeholder="Новый проект" aria-label="Название"></div>')+
+ seg('material','Материал',['Газоблок','Керамика'])+select('kit','Комплектация',kits)
+ $('groups').innerHTML=group(0,'Геометрия',seg('floors','Этажей',['1','2'])+floor(1)+floor(2)+hint('Длины внутренних стен укажи отдельно от перегородок.'))+
+ group(1,'Стены и проёмы','<div id="gas">'+seg('outer','Наружные, мм',['300','375','400'])+seg('inner','Несущие, мм',['250','300'])+seg('part','Перегородки, мм',['100','150'])+'</div><div id="ceramic">'+hint('Porotherm · наружные стены 380 мм, внутренние несущие 250 мм. Материал перегородок уточняется.')+'</div>'+pair(num('windows','Площадь окон','м²'),num('doors','Входные двери','шт.')))+
+ group(2,'Кровля',select('roof','Тип',['Деревянная скатная','Плоская (бетонная)'])+
+ '<div id="pitch">'+select('cover','Покрытие',['Металлочерепица','Мягкая','Фальц','Цементно-песчаная'])+seg('hip','Вальмовая')+
+ '<div class="grid two">'+num('height','Высота конька')+'<div id="endNum">'+num('ends','Фронтоны','шт.')+'</div></div><div id="endSpan">'+num('span','Ширина фронтона')+'</div></div>'+seg('canopy','Навес')+'<div id="can">'+pair(num('length','Длина навеса'),num('width','Ширина навеса'))+'</div>')+
+ group(3,'Конструктив',select('foundation','Фундамент',['ПЛИТА','ЛЕНТА+СВАИ','СВАЙНО-РИГЕЛЬНЫЙ','НЕТ'])+select('slab','Межэтажное',slabs)+select('attic','Чердачное',['НЕТ',...slabs])+seg('lintel','Доп. перемычки')+hint('Дополнительные перемычки нужны для нестандартных проёмов.'))+
+ group(4,'Участок и сети',pair(num('km','От МКАД','км'),num('pillars','Монолитные столбы','шт.'))+seg('outside','Терраса')+'<div id="terr">'+num('terrace','Площадь открытой террасы','м²')+'</div>'+seg('insulation','Утепление 100 мм')+seg('well','Скважина 50 м')+seg('drain','Ливнёвка')+'<div id="limit" class="hint"></div>')
+ $('find').oninput=()=>{
+ const hits=projects.filter(x=>x.toLowerCase().includes($('find').value.trim().toLowerCase()))
+ $('project').innerHTML='<option disabled selected>'+(hits.length?'Выбери проект':'Нет совпадений')+'</option>'+options(hits)
+ if(!$('find').value)$('project').value=projects[idx]
+ }
+ $('project').onchange=()=>load(projects.indexOf($('project').value))
+ $('r-name').hidden=idx!==-1
+ $('r-project').hidden=$('r-search').hidden=idx===-1
+ $('manual').innerHTML=idx===-1?'Вернуться к списку проектов':'<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Добавить проект вручную'
+ update();navigate()
+}
+function load(n){
+ idx=n
+ v={...start,...(n===1?{material:'Керамика',kit:kits[3],l1:5,w1:5,h1:2.7,m1:5,p1:10,windows:15,span:5,height:1,terrace:23}:n===2?{l1:10,w1:12,l2:10,w2:10,floors:'2',m1:12,p1:32,m2:10,p2:30,kit:kits[2],roof:'Плоская (бетонная)',attic:slabs[0],canopy:'Да',insulation:'Да'}:n===-1?{l1:'',w1:'',m1:'',p1:'',windows:'',outside:'Нет',span:''}:{})}
+ window.resetStoneOptions();step=0;build()
+ if(n===-1)$('custom').focus()
+}
+$('manual').onclick=()=>load(idx===-1?0:-1)
+const labels=['Размеры','Стены','Крыша','Основа','Участок']
+$('progress').innerHTML=labels.map((x,i)=>'<button data-step="'+i+'">'+x+'</button>').join('')
+function navigate(){
+ $('progress').hidden=$('left').querySelector('.stepper').hidden=!mode
+ $('groups').classList.toggle('stepped',mode)
+ labels.forEach((x,i)=>{
+ let e=$('g'+i);e.hidden=mode&&step!==i;e.open=step===i
+ e.firstChild.tabIndex=mode?-1:0
+ $('progress').children[i].classList.toggle('on',step===i)
+ })
+ $('showSections').classList.toggle('on',!mode);$('showSteps').classList.toggle('on',mode)
+ $('page').textContent=(step+1)+' из 5';$('prev').disabled=step===0;$('prev').style.opacity=step===0?.4:1
+ $('next').textContent=step===4?'К опциям':'Далее'
+}
+function move(i){step=i;navigate();if($('progress').getBoundingClientRect().top<0)$('progress').scrollIntoView({block:'start'})}
+$('prev').onclick=()=>move(Math.max(0,step-1))
+$('next').onclick=()=>step===4?$('right').scrollIntoView():move(step+1)
+function variant(){mode=location.hash==='#steps';navigate()}
+$('showSteps').onclick=()=>location.hash='steps'
+$('showSections').onclick=()=>location.hash='sections'
+window.onhashchange=variant
+$('left').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return
+ if(b.dataset.step)return move(+b.dataset.step)
+ if(!b.dataset.key)return
+ v[b.dataset.key]=b.textContent;update()
+})
+$('left').addEventListener('input',e=>{
+ const el=e.target,k=el.dataset.id
+ if(!k)return
+ if(el.tagName==='SELECT')v[k]=el.value
+ else v[k]=el.value.trim().replace(',','.')
+ update()
+})
+const fmt=x=>x.toLocaleString('ru-RU',{maximumFractionDigits:2})
+function update(){
+ const two=v.floors==='2',flat=v.roof.startsWith('Плоская'),hip=v.hip==='Да',gas=v.material==='Газоблок',turn=v.kit===kits[3],facade=turn||v.kit===kits[2],can=v.canopy==='Да',terr=v.outside==='Да'
+ const hide={floor2:!two,gas:!gas,ceramic:gas,pitch:flat,endNum:hip,endSpan:hip||!+v.ends,can:!can,'r-slab':!two&&!flat&&!can,'r-insulation':!facade,'r-well':!turn,'r-drain':!turn,terr:!terr}
+ for(const [k,h] of Object.entries(hide))$(k).hidden=h
+ $('r-slab').firstChild.textContent=two?'Межэтажное':flat?'Основание крыши':'Перекрытие навеса'
+ $('limit').textContent=turn?'Скважина с кессоном и ливневая канализация — по выбору.':'Сети доступны «Под ключ».'+(facade?'':' Утепление — с этапа фасада.')
+ $('left').querySelectorAll('[data-key]').forEach(b=>b.setAttribute('aria-pressed',b.textContent===v[b.dataset.key]))
+ let errors=[]
+ const pos=['l1','w1','h1',...(two?['l2','w2','h2']:[]),...(can?['length','width']:[]),...(terr?['terrace']:[]),...(!flat?['height']:[]),...(!flat&&!hip&&+v.ends?['span']:[])]
+ let invalid=false
+ $('left').querySelectorAll('input[data-id]').forEach(el=>{
+ let k=el.dataset.id,n=v[k],bad=!el.closest('[hidden]')&&(!/^\d+([.]\d+)?$/.test(n)||(pos.includes(k)&&+n<=0)||(['doors','ends','pillars'].includes(k)&&!Number.isInteger(+n)))
+ el.setAttribute('aria-invalid',bad);el.parentNode.style.borderColor=bad?'var(--warn)':'';invalid||=bad
+ })
+ if(invalid)errors.push('Проверь выделенные поля. Размеры должны быть положительными, количество — целым.')
+ const area=v.l1*v.w1+(two?v.l2*v.w2:0),total=area+(can?v.length*v.width:0)
+ const wall=2*(+v.l1+ +v.w1)*v.h1+(two?2*(+v.l2+ +v.w2)*v.h2:0)+(flat||hip?0:v.height*v.ends*v.span/2)
+ if(!invalid&&wall<v.windows)errors.push('Площадь окон больше площади стен.')
+ if(!invalid&&+v.m1+ +v.p1+(two?+v.m2+ +v.p2:0)<area*.35)errors.push('Проверь длину внутренних стен и перегородок.')
+ if(flat&&['НЕТ','Деревянное'].includes(v.attic))errors.push('Плоская кровля. Проверь чердачное перекрытие в разделе «Конструктив». Правило уточняется.')
+ if(v.km<80)errors.push('Доставка до 80 км рассчитывается по базовому тарифу.')
+ $('warning').textContent=errors.join(' ')
+ $('floorArea').textContent=invalid?'—':fmt(area)+' м²'
+ $('buildArea').textContent=invalid?'—':fmt(total)+' м²'
+ ;[invalid?'Уточни размеры':v.floors+' эт. · '+fmt(area)+' м²',gas?v.outer+' мм':'Porotherm',flat?'Плоская':hip?'Вальмовая':v.cover,v.foundation.toLowerCase(),(v.km||0)+' км'].forEach((x,i)=>$('s'+i).textContent=x)
+ window.stoneOptions?.({...v,floors:+v.floors,terrace:terr?+v.terrace:0,pillars:+v.pillars,lintel:v.lintel==='Да',well:turn&&v.well==='Да',drain:turn&&v.drain==='Да',insulation:facade&&v.insulation==='Да'})
+}
+function theme(day){document.body.classList.toggle('day',day);document.querySelector('.brand img').src='../assets/logo-bmsk-'+(day?'dark':'light')+'-bmsk.png'
+ $('theme').innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><path d="'+(day?'M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z':'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0')+'"/></svg>'}
+$('theme').onclick=()=>theme(!document.body.classList.contains('day'))
+theme(location.search.includes('day'));build();variant()
+})()
+</script></html>
