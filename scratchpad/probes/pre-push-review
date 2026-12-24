@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+hooks=$(dirname "$0")
+while read -r local_ref candidate dest previous; do
+  [ "$dest" = refs/heads/main ] || continue
+  python3 "$hooks/check_review.py" "$previous" "$candidate"
+done
