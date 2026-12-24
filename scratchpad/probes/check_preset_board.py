@@ -340,7 +340,7 @@ def прогон(бр, порт, ш, в, ночь, модерн, полный):
             с = стр.evaluate(СОСТОЯНИЕ)
             if "111111" not in [к for к_ in с["кол"] if к_["ид"] == "lost" for к in к_["коды"]]:
                 плохо(f"{н} карточка не встала в «Не реализовано»")
-            стр.locator("#boardToastU").click(); стр.wait_for_timeout(400)
+            стр.locator("#ntPop .nt-pop-undo .nt-pop-go").click(); стр.wait_for_timeout(400)
             с = стр.evaluate(СОСТОЯНИЕ)
             if "111111" not in [к for к_ in с["кол"] if к_["ид"] == "review" for к in к_["коды"]] or \
                     not any(в_[0] == "preset_approval_unlost" for в_ in стр.evaluate("() => window.__ВЫЗОВЫ")):

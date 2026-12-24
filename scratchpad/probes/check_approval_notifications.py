@@ -23,9 +23,9 @@
   • всплывашка «Непрочитанное в чате пресета» — по preset_chat_unread, с
     числом сообщений; тот же чат второй раз не всплывает, новое сообщение в
     нём — всплывает снова; «Открыть чат» ведёт к первому непрочитанному;
-  • не больше трёх карточек разом;
+  • одна карточка и «Ещё» со списком остальных;
   • вёрстка на 390 и 1440, днём, ночью и в «Модерне»: карточки в экране и
-    ниже панели кнопок, поля нажатия кнопки и креста не меньше 44 px,
+    у верхнего края, поля нажатия кнопки и креста не меньше 44 px,
     кнопка не налезает на текст.
 
     python3 check_approval_notifications.py
@@ -56,14 +56,18 @@ def плохо(т):
   return { шаги: _уведомления.filter(у => у.согласование).map(у => ({ т: у.текст.replace(/<[^>]+>/g, ''), кто: у.автор, своё: у.своё })),
     точка: getComputedStyle(document.getElementById('bellDot')).display !== 'none' }; }"""
 
-КАРТОЧКИ = """() => [...document.querySelectorAll('#ntPop .nt-pop-i')].map(к => ({ к: к.dataset.k, з: к.querySelector('.nt-pop-h').textContent,
-  т: к.querySelector('.nt-pop-t').textContent, м: (к.querySelector('.nt-pop-m') || {}).textContent || '', кн: к.querySelector('.nt-pop-go').textContent }))"""
+КАРТОЧКИ = """() => {
+  document.querySelector('#ntPop .nt-more')?.click();
+  const items = [...document.querySelectorAll('#ntPop .nt-pop-i,#ntOthers[open] .nt-pop-i')].map(к => ({ к: к.dataset.k, з: к.querySelector('.nt-pop-h').textContent,
+  т: к.querySelector('.nt-pop-t').textContent, м: (к.querySelector('.nt-pop-m') || {}).textContent || '', кн: к.querySelector('.nt-pop-go').textContent }));
+  document.querySelector('#ntOthers[open]')?.close();
+  return items;
+}"""
 
 ВЁРСТКА = """() => { const н = [], W = document.documentElement.clientWidth, H = innerHeight;
-  const пан = document.querySelector('#headerBtns.sticky'), низПанели = пан ? пан.getBoundingClientRect().bottom : 0;
   document.querySelectorAll('#ntPop .nt-pop-i').forEach(к => { const r = к.getBoundingClientRect();
     if (r.left < 0 || r.right > W + .5 || r.bottom > H) н.push('карточка за экраном');
-    if (r.top < низПанели - .5) н.push('карточка под панелью кнопок');
+    if (r.top < 0 || r.top > 20) н.push('карточка не у верхнего края');
     к.querySelectorAll('button').forEach(б => { const бр = б.getBoundingClientRect(), с = getComputedStyle(б, '::before');
       const h = бр.height - (parseFloat(с.top) || 0) - (parseFloat(с.bottom) || 0);
       if (h < 43.5) н.push('поле нажатия «' + (б.textContent || б.getAttribute('aria-label')) + '» по высоте ' + Math.round(h)); });
@@ -146,7 +150,7 @@ def прогон(бр, порт, ш, в, ночь, модерн):
     стр.evaluate("""(код) => { const т = window.__ТАБЛИЦЫ; т.preset_approvals = т.preset_approvals || [];
       window.__ОТКРЫТО = []; window.открытьСогласование = к => window.__ОТКРЫТО.push('пров:' + к); window.открытьУпоминание = (к, и) => window.__ОТКРЫТО.push('чат:' + к + ':' + и);
       try { localStorage.removeItem('banya_pop_ap_' + _sbUser.id); localStorage.removeItem('banya_pop_chat_' + _sbUser.id); } catch (e) {}
-      document.getElementById('ntPop') && document.getElementById('ntPop').remove(); }""", код)
+      уведомленияСверху.clear(); }""", код)
     стр.evaluate("""(код) => { const т = window.__ТАБЛИЦЫ, д = Date.now();
       т.preset_approvals.push({ code: код, state: 'approved', preset_name: 'Баня «Старое»', sent_by: _sbUser.id, decided_by: 'u-ред',
         decided_name: 'Ольга Проверкина', decided_at: new Date(д - 600e3).toISOString(), for_all: false }); }""", код)
@@ -183,7 +187,9 @@ def прогон(бр, порт, ш, в, ночь, модерн):
     if len(стр.evaluate(КАРТОЧКИ)) != 3:
         плохо(f"{н} тот же непрочитанный чат всплыл второй раз")
     # Переход и закрытие.
-    for сел in ("#ntPop .nt-pop-i[data-k^='chat:'] .nt-pop-go", "#ntPop .nt-pop-i[data-k^='ap:111111'] .nt-pop-go", "#ntPop .nt-pop-i .nt-pop-x"):
+    for сел in ("#ntOthers .nt-pop-i[data-k^='chat:'] .nt-pop-go", "#ntOthers .nt-pop-i[data-k^='ap:111111'] .nt-pop-go", "#ntPop .nt-pop-i .nt-pop-x"):
+        if сел.startswith('#ntOthers'):
+            стр.locator('#ntPop .nt-more').click()
         л = стр.locator(сел)
         if not л.count():
             плохо(f"{н} нет карточки для нажатия: {сел}"); continue
@@ -193,14 +199,14 @@ def прогон(бр, порт, ш, в, ночь, модерн):
         плохо(f"{н} переходы из всплывашек: {о}")
     if стр.evaluate(КАРТОЧКИ):
         плохо(f"{н} после нажатий карточки остались: {стр.evaluate(КАРТОЧКИ)}")
-    # Новое сообщение в том же чате — всплывает снова; больше трёх разом — нет.
+    # Новое сообщение в том же чате — всплывает снова; одна карточка сверху, три в списке.
     стр.evaluate("""() => { const д = Date.now(); window.__RPC.preset_chat_unread = () => ['444444', '555555', '666666', '777777'].map((к, и) => ({ code: к, preset_name: 'Баня «' + к + '»',
         unread: 1 + и, first_id: null, first_at: new Date(д - 7200e3).toISOString(), last_at: new Date(д - 3000e3 + и).toISOString() })); }""")
     стр.evaluate("() => всплывающиеУведомления()"); стр.wait_for_timeout(400)
     к = стр.evaluate(КАРТОЧКИ)
-    if len(к) != 3:
-        плохо(f"{н} предел трёх карточек: {[х['к'] for х in к]}")
-    стр.evaluate("() => { document.getElementById('ntPop').remove(); window.__RPC.preset_chat_unread = () => [{ code: '444444', preset_name: 'Баня «Чат»', unread: 4, first_id: null, first_at: new Date(Date.now() - 7200e3).toISOString(), last_at: new Date(Date.now() - 100).toISOString() }]; }")
+    if len(к) != 4 or стр.locator("#ntPop .nt-pop-i").count() != 1:
+        плохо(f"{н} очередь четырёх карточек: {[х['к'] for х in к]}")
+    стр.evaluate("() => { уведомленияСверху.clear(); window.__RPC.preset_chat_unread = () => [{ code: '444444', preset_name: 'Баня «Чат»', unread: 4, first_id: null, first_at: new Date(Date.now() - 7200e3).toISOString(), last_at: new Date(Date.now() - 100).toISOString() }]; }")
     стр.evaluate("() => всплывающиеУведомления()"); стр.wait_for_timeout(300)
     if not any(х["к"].startswith("chat:444444") for х in стр.evaluate(КАРТОЧКИ)):
         плохо(f"{н} новое сообщение в уже показанном чате не всплыло")
@@ -229,7 +235,7 @@ def главная():
             print(" —", т)
         sys.exit(1)
     print("Чисто: каждый шаг согласования — своё уведомление с точкой; всплывашки о решении другого и о чате, непрочитанном больше часа, "
-          "без повторов, не больше трёх, с переходом и крестом; вёрстка на 390 и 1440, днём, ночью и в «Модерне».")
+          "без повторов, одна карточка и список остальных, с переходом и крестом; вёрстка на 390 и 1440, днём, ночью и в «Модерне».")
 
 
 if __name__ == "__main__":
