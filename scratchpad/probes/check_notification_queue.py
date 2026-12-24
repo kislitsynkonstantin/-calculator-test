@@ -58,10 +58,21 @@ def run(browser, url):
             assert pop.locator('.nt-pop-i').count()==1
             assert pop.locator('.nt-more').inner_text()=='Ещё 4'
             assert 'нет связи' in pop.inner_text()
+            start = pop.bounding_box()
             if w==390 and dark:
                 page.screenshot(path=str(Path(os.getenv('BM_SHOTS','/tmp'))/'queue-top.png'))
             pop.locator('.nt-more').click()
             assert dialog.is_visible()
+            page.wait_for_function("!document.querySelector('#ntOthers').getAnimations().length")
+            box = dialog.bounding_box()
+            assert pop.bounding_box()==start
+            assert abs(box['x']-start['x'])<1 and box['width']==start['width']
+            assert abs(box['y']-start['y']-start['height'])<1
+            assert box['y']+box['height']<=h and w-start['x']-start['width']<=18
+            assert not page.locator(':modal').count()
+            assert pop.locator('.nt-more').get_attribute('aria-expanded')=='true'
+            if h==390:
+                assert dialog.evaluate('e=>e.scrollHeight>e.clientHeight')
             assert dialog.locator('.nt-pop-h').all_text_contents()==['Расчёт вернули с правками','Непрочитанное в чате пресета','Расчёт согласован','Пресет сохранён']
             assert page.evaluate("""() => [...document.querySelectorAll('#ntOthers,#ntPop,.nt-pop-i,.nt-actions')].every(e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().right<=innerWidth+1)""")
             if w==390 or w==1440:
@@ -76,6 +87,20 @@ def run(browser, url):
             pop.locator('.nt-pop-go').click()
             assert page.evaluate('visits')==['chat:1','ap:2']
             print('PASS',w,dark,flush=True)
+    pop.locator('.nt-more').click()
+    dialog.locator('.nt-pop-x').first.click()
+    assert not dialog.is_visible() and not pop.locator('.nt-more').count()
+    page.evaluate('testQueue()')
+    pop.locator('.nt-more').click()
+    dialog.locator('.nt-pop-x').first.click()
+    assert dialog.is_visible() and dialog.locator('.nt-pop-i').count()==3
+    pop.locator('.nt-more').click()
+    assert not dialog.is_visible()
+    pop.locator('.nt-more').click()
+    page.mouse.click(2,2)
+    assert not dialog.is_visible()
+    page.evaluate('testQueue()')
+    pop.locator('.nt-pop-x').click()
     pop.locator(".nt-more").click()
     page.evaluate("showToast('Ошибка соединения')")
     assert "Ошибка соединения" in dialog.inner_text()
