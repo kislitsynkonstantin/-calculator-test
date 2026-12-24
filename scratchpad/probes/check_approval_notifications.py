@@ -58,9 +58,9 @@ def плохо(т):
 
 КАРТОЧКИ = """() => {
   document.querySelector('#ntPop .nt-more')?.click();
-  const items = [...document.querySelectorAll('#ntPop .nt-pop-i,#ntOthers[open] .nt-pop-i')].map(к => ({ к: к.dataset.k, з: к.querySelector('.nt-pop-h').textContent,
+  const items = [...document.querySelectorAll('#ntPop .nt-pop-i,#ntOthers:not([hidden]) .nt-pop-i')].map(к => ({ к: к.dataset.k, з: к.querySelector('.nt-pop-h').textContent,
   т: к.querySelector('.nt-pop-t').textContent, м: (к.querySelector('.nt-pop-m') || {}).textContent || '', кн: к.querySelector('.nt-pop-go').textContent }));
-  document.querySelector('#ntOthers[open]')?.close();
+  document.querySelector('#ntPop .nt-more[aria-expanded=true]')?.click();
   return items;
 }"""
 

@@ -62,7 +62,7 @@ def run(browser, url):
             if w==390 and dark:
                 page.screenshot(path=str(Path(os.getenv('BM_SHOTS','/tmp'))/'queue-top.png'))
             pop.locator('.nt-more').click()
-            assert dialog.is_visible()
+            dialog.wait_for(state="visible")
             page.wait_for_function("!document.querySelector('#ntOthers').getAnimations().length")
             box = dialog.bounding_box()
             assert pop.bounding_box()==start
@@ -93,7 +93,8 @@ def run(browser, url):
     page.evaluate('testQueue()')
     pop.locator('.nt-more').click()
     dialog.locator('.nt-pop-x').first.click()
-    assert dialog.is_visible() and dialog.locator('.nt-pop-i').count()==3
+    dialog.wait_for(state="visible")
+    assert dialog.locator('.nt-pop-i').count()==3
     pop.locator('.nt-more').click()
     assert not dialog.is_visible()
     pop.locator('.nt-more').click()
