@@ -1,4 +1,6 @@
 """Check both visible test build numbers before a Pages deployment."""
+import os
+from pathlib import Path
 import re
 import subprocess
 import sys
@@ -22,6 +24,15 @@ if __name__ == '__main__':
     old, new = sys.argv[1:]
     previous, last = badges(old)
     version, current = badges(new)
+    # The hook already uses this checkout as its production reference.
+    prod = Path(os.environ.get('BMSK_PROD_ROOT', '/workspace/calculator')) / 'index.html'
+    if prod.is_file():
+        source = prod.read_text(encoding='utf-8')
+        released = re.findall(r'id="(?:loginVersionBadge|versionBadge)"[^>]*>\s*v(\d+\.\d+\.\d+)\s*<', source)
+        if len(released) != 2 or released[0] != released[1]:
+            raise SystemExit('Check production version badges in ' + str(prod))
+        if tuple(map(int, version[1:].split('.'))) <= tuple(map(int, released[0].split('.'))):
+            raise SystemExit(f'Production already released v{released[0]}. Start the next version at (1).')
     expected = last + 1 if previous == version else 1
     if current != expected:
         raise SystemExit(f'Expected {version} ({expected}), found ({current})')
