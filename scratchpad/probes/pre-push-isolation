@@ -6,6 +6,7 @@ prod=${BMSK_PROD_ROOT:-/workspace/calculator}
 while read -r local_ref candidate dest previous; do
   [ "$dest" = refs/heads/main ] || continue
   case "$candidate" in *[!0]*) ;; *) continue ;; esac
+  python3 "$hooks/check_build_number.py" "$previous" "$candidate"
   # Only changes to the calculator or its routing/runtime assets require this check.
   if git diff --quiet "$previous" "$candidate" -- index.html 404.html CNAME assets '*.js' '*.mjs' ':!mockups' ':!scratchpad' ':!docs'; then
     continue

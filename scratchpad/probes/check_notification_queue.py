@@ -1,6 +1,7 @@
 """Offline notification smoke test. Load the real app with the fixture Supabase client."""
 from playwright.sync_api import sync_playwright
 import check_preset_chip as fixture
+from check_capture_fonts import load_fonts, verify_fonts
 from pathlib import Path
 import os
 
@@ -10,6 +11,7 @@ def run(browser, url):
     errors = []
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.route('**/*',lambda r: r.continue_() if r.request.url.startswith(url) else r.abort())
+    load_fonts(page)
     page.add_init_script(fixture.ЗАГЛУШКА + '\n' + fixture.ТАБЛИЦЫ_JS)
     page.goto(url + 'index.html')
     page.wait_for_function('window._pricingLoaded && window._sbProfile')
@@ -33,6 +35,25 @@ def run(browser, url):
     for w,h in [(390,844),(320,640),(844,390),(1440,900)]:
         for dark in [True,False]:
             page.set_viewport_size({'width':w,'height':h})
+            msg = ("Заблокировано:\n• Пластиковые окна Rehau профиль Intelio 80 (с фурнитурой Roto, Reze или аналоги)"
+                   "\n• Пластиковые окна Rehau профиль Blitz 60 (с фурнитурой Roto, Reze или аналоги)")
+            page.evaluate("""([dark,msg])=>{document.body.classList.toggle('dark',dark);
+              уведомленияСверху.clear();showToast(msg,60000)}""",[dark,msg])
+            def check_list(panel):
+                title=panel.locator('.nt-pop-h')
+                lines=panel.locator('.nt-pop-lines')
+                assert title.inner_text()=='Заблокировано:'
+                assert lines.text_content()==msg.split('\n',1)[1]
+                assert title.evaluate('e=>getComputedStyle(e).fontWeight')=='600'
+                assert lines.evaluate('e=>getComputedStyle(e).fontWeight==="400" && e.scrollWidth<=e.clientWidth+1')
+            check_list(pop)
+            if w==390:
+                verify_fonts(page,pop.locator('.nt-pop-lines'))
+                page.screenshot(path=str(Path(os.getenv('BM_SHOTS','/tmp'))/f'blocked19-{dark}.png'))
+            page.evaluate("showToast('Ошибка сохранения',60000)")
+            pop.locator('.nt-more').click()
+            check_list(dialog)
+            page.keyboard.press('Escape')
             page.evaluate('night=>{document.body.classList.toggle("dark",night);testQueue()}',dark)
             assert pop.locator('.nt-pop-i').count()==1
             assert pop.locator('.nt-more').inner_text()=='Ещё 4'
