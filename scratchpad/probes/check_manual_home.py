@@ -216,6 +216,10 @@ def через_калькулятор(бр, порт, ш, ночь, админ=F
         && e.querySelector('.go svg').getBoundingClientRect().width >= 16
         && e.scrollWidth <= e.clientWidth && e.querySelector('.t').textContent.includes(' · ')"""),
         f"{н} карточка обновлений с рупором, версией, счётчиком и стрелкой")
+    факт(карточка.evaluate("""e => {
+        const a=e.querySelector('.go').getBoundingClientRect(), b=e.querySelector('.go svg').getBoundingClientRect();
+        return Math.abs(a.left+a.right-b.left-b.right)<1 && Math.abs(a.top+a.bottom-b.top-b.bottom)<1;
+    }"""), f"{н} стрелка по центру кнопки")
     ж = р["журнал"] or {}
     факт(ж and р["строка"].startswith("Версия " + (ж.get("вер") or "").lstrip("v")) and str(ж.get("правок")) in р["строка"],
          f"{н} «Что нового» по верхней карточке журнала: {р['строка']!r} / {ж}")
