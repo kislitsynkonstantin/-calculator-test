@@ -15,8 +15,8 @@ button,select{touch-action:manipulation}
 button:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
 button:disabled{opacity:.5;cursor:default}
 button:active{transform:scale(.985)}
-header,.flex,.top,.bar,.item,.setting,nav,.brand,.profile,.status,.demo{display:flex;align-items:center}
-header,.top,.bar,.setting,.demo{justify-content:space-between}
+header,.flex,.top,.bar,.item,.st-row,nav,.brand,.profile,.status{display:flex;align-items:center}
+header,.top,.bar,.st-row{justify-content:space-between}
 header{gap:10px;border-bottom:1px solid var(--line);padding-bottom:15px}
 .brand{gap:14px;color:var(--hint);font-size:13px}
 .logo{font:680 16px Unbounded;letter-spacing:-.05em;color:var(--ink)}
@@ -41,12 +41,8 @@ h1{font:620 clamp(26px,3.15vw,40px)/1.18 Unbounded;letter-spacing:-.045em;margin
 h1 span{color:var(--green)}
 p{line-height:1.55;color:var(--hint);font-size:14px}
 aside p{max-width:390px}
-.demo{gap:8px;margin:22px 0 12px;max-width:410px}
-.demo select,.primary{border-radius:12px;min-height:46px;font:500 14px Geologica;padding:0 13px}
-.demo select{background:var(--paper);color:var(--ink);flex:1;min-width:0;border:1px solid var(--line)}
-.primary{background:var(--green);color:var(--paper)}
-#reset{font-size:13px;color:var(--hint);padding:0;margin-top:24px}
-#reset svg{width:16px}
+.primary{border-radius:12px;min-height:46px;font:500 14px Geologica;padding:0 13px;background:var(--green);color:var(--paper)}
+aside p+p{margin-top:14px}
 .panel{height:clamp(465px,calc(100dvh - 146px),775px);background:var(--paper);border:1px solid var(--line);border-radius:23px;box-shadow:var(--shade);display:flex;flex-direction:column;overflow:hidden;min-width:0}
 .top{padding:14px 13px 10px 20px;gap:2px}
 h2{font:600 18px Unbounded;letter-spacing:-.045em;flex:1}
@@ -78,11 +74,21 @@ nav button[aria-pressed=true]{border-color:var(--lime);font-weight:600;color:var
 .foot button{font-size:13px;color:var(--green);font-weight:500}
 .foot svg{width:17px}
 h3{font:550 14px Unbounded;margin:22px 0 6px;letter-spacing:-.025em}
-.setting{min-height:53px;gap:14px;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
-input[type=checkbox]{appearance:none;flex:none;margin:0;width:42px;height:25px;background:color-mix(in srgb,var(--hint) 42%,var(--bg));border-radius:20px;padding:3px;cursor:pointer}
-input:checked{background:#609438}
-input:before{display:block;content:'';width:19px;height:19px;background:white;box-shadow:0 1px 4px #0002;border-radius:50%;transition:transform .14s}
-input:checked:before{transform:translateX(17px)}
+/* Настройки «Бланк», палитра БМСК из index.html */
+body{--bl-ink:#1e201c;--bl-ink3:#9a9c97;--bl-rule:#e3e4e3;--bl-rule2:#cacfc4;--bl-acc:#70ad34;--knob:#fff}
+body.dark{--bl-ink:#edefea;--bl-ink3:#9a9e96;--bl-rule:#353f2d;--bl-rule2:#5f7a48;--bl-acc:#a8d27f;--knob:#111210}
+.st-section-title{font:500 .62rem Geologica,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--bl-ink3);margin:22px 0 4px}
+.st-row{gap:12px;padding:10px 0;min-height:44px;border-bottom:1px solid var(--bl-rule);cursor:pointer}
+.st-row:last-child{border-bottom:none}
+.st-label{font-size:.8rem;color:var(--bl-ink)}
+.st-toggle{position:relative;width:38px;height:22px;flex-shrink:0}
+.st-toggle input{opacity:0;position:absolute;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+.st-toggle-slider{position:absolute;inset:0;background:var(--bl-rule2);border-radius:20px;pointer-events:none;transition:background .2s}
+.st-toggle-slider::before{content:'';position:absolute;width:16px;height:16px;left:3px;top:3px;background:var(--knob);border-radius:50%;transition:transform .2s}
+.st-toggle input:checked + .st-toggle-slider{background:var(--bl-acc)}
+.st-toggle input:checked + .st-toggle-slider::before{transform:translateX(16px)}
+.st-toggle input:focus-visible + .st-toggle-slider{outline:2px solid var(--green);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.st-toggle-slider,.st-toggle-slider::before{transition:none}}
 .note,.context{background:var(--soft);color:var(--green);font-size:13px;padding:13px 14px;border-radius:14px;margin:8px 0;display:flex;align-items:flex-start;gap:10px}
 .note svg{width:17px}
 .context{display:block;color:var(--ink);padding:18px;line-height:1.55;margin:16px 0}
@@ -93,23 +99,16 @@ input:checked:before{transform:translateX(17px)}
 .empty{display:grid;place-items:center;text-align:center;gap:12px;padding:54px 8px}
 .empty b{font:550 16px Unbounded}
 .empty button{color:var(--green)}
-#toast{position:fixed;z-index:5;top:14px;right:max(14px,calc((100% - 1060px)/2));width:min(410px,calc(100% - 28px));border-radius:18px;background:var(--paper);box-shadow:0 12px 44px #0003;border:1px solid var(--line);display:flex;align-items:center;padding:6px;gap:3px}
-#toast button:first-child{text-align:left;justify-content:flex-start;flex:1;font-size:14px;min-height:60px;gap:10px}
 [hidden]{display:none!important}
 @media(hover:hover){button:enabled:hover{filter:brightness(.93)}.item:hover .link{text-decoration:underline}.icon:hover{background:var(--chip)}}
 @media(max-width:820px){
 body{max-width:520px;padding:9px 10px}
 header{padding:0 2px 9px;gap:2px}
-.brand span:last-child,aside>small,aside>p,aside>h1{display:none}
+.brand span:last-child{display:none}
 .logo{font-size:13px}.logo em{display:block;font:500 10px Geologica;letter-spacing:.08em;color:var(--hint);text-transform:uppercase}.logo:before{width:36px;margin-left:12px}
 main{display:flex;flex-direction:column;gap:10px;margin-top:8px}
-aside,.demo,#reset{padding:0;margin:0}
-aside{display:flex;align-items:center;gap:5px}
-.demo{flex:1;min-width:0}
-.demo select,.primary{font-size:13px;padding:0 9px;min-height:42px}
-#reset{width:38px;font-size:0;gap:0}
-#reset svg{width:19px}
-.panel{height:calc(100dvh - 134px - env(safe-area-inset-bottom));min-height:370px;border-radius:19px}
+aside{display:none}
+.panel{height:calc(100dvh - 82px - env(safe-area-inset-bottom));min-height:370px;border-radius:19px}
 .top{padding:9px 9px 4px 15px}
 h2{font-size:17px}
 nav{margin:0 15px;gap:0;justify-content:space-between}
@@ -130,14 +129,12 @@ nav button{font-size:13px}
 <main><aside>
 <small>Учебный профиль</small>
 <h1>Уведомления<br><span>для себя</span></h1>
-<p>Выбери сотрудника вверху и отправь ему пробное событие. Проверь, что появится в колокольчике и что останется после прочтения.</p>
-<div class="demo"><select id="event" aria-label="Пробное событие"></select><button class="primary" id="send">Проверить</button></div>
-<p>Настройки каждого профиля сохраняются отдельно в этом браузере. Данные в макете вымышлены.</p>
-<button id="reset" aria-label="Сначала" data-icon="reset">Сначала</button>
+<p>Выбери профиль вверху. В настройках колокольчика можно указать, какие события получать. Сообщения с @упоминанием приходят всегда.</p>
+<p>Настройки учебных профилей сохраняются в этом браузере отдельно для каждого сотрудника.</p>
 </aside>
 <section class="panel" aria-label="Центр уведомлений"></section>
 </main>
-<div id="toast" role="status" hidden></div>
+
 <script>
 const $=s=>document.querySelector(s)
 const paths={
@@ -151,7 +148,7 @@ chat:'M4 4h16v13H9l-5 4zM8 9h8M8 13h5',reply:'M10 5l-7 6 7 6v-4q8 0 11 6-1-10-11
 edit:'M4 16l13-13 4 4-13 13-5 1zM14 6l4 4',ok:'M4 12l5 5L20 6',
 all:'M2 12l5 5L17 7M11 15l2 2L23 7',
 doc:'M5 2h9l5 5v15H5zM14 2v6h5M8 14l3 3 5-5',
-alert:'M12 3 2 21h20zM12 10v4m0 3v.2',reset:'M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7',
+alert:'M12 3 2 21h20zM12 10v4m0 3v.2',
 lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
 react:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 10h.3m7.4 0h.3M8 14q4 5 8 0'}
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'
@@ -179,15 +176,15 @@ const types={
 const groups={'Чат':['reply','reaction','unread'],'Согласование':['review','revise','approved','price','revoke'],'Правки':['task','done','late'],'Расчёты и документы':['changed','total','file'],'Ошибки и доступ':['save','conflict','access']}
 const projects=['Дортмунд-3','Лесной','Озёрный','Сосны','Магдебург','Дортмунд-2']
 const people=['Анна','Илья'], tabs=['Новые','Важные','История']
-const inbox=$('.panel'),toast=$('#toast')
-let user=0,page='list',tab=0,current,seq=50,timer
+const inbox=$('.panel')
+let user=0,page=new URLSearchParams(location.search).get('view')==='settings'?'prefs':'list',tab=0,current
 const key=i=>'bmsk.bell.demo.v1.'+i
 function init(i){
  let prefs={}
  try{prefs=JSON.parse(localStorage.getItem(key(i)))||{}}catch{}
  const rows=(i?['review','mention','reply','file','approved','done']:['mention','revise','reply','approved','reaction','file','price','done']).map((type,id)=>({
  type,id,project:id%6,time:['14:36','14:28','13:52','12:10','11:46','Вчера','19 дек','12 дек'][id],read:id>=(i?3:5),past:types[type][5]||type==='approved'?['Отправлен на согласование']:[]}))
- return {prefs,rows}
+ return {prefs,rows:rows.filter(r=>r.read || r.type==='mention' || prefs[r.type]!==false)}
 }
 const profiles=people.map((_,i)=>init(i))
 const active=()=>profiles[user]
@@ -210,7 +207,7 @@ function list(){
 }
 function settings(){
  return panelTop('Мои уведомления',true)+'<div class="scroll"><p>'+people[user]+' · '+(user?'руководитель':'менеджер')+'</p><div class="note">'+icon('lock')+'<span>Сообщения с @упоминанием всегда приходят.</span></div><p>Выбери, какие события показывать во всплывающей карточке и колокольчике.</p>'+
- Object.entries(groups).map(([name,keys])=>'<h3>'+name+'</h3>'+keys.map(t=>'<label class="setting">'+types[t][0]+'<input type="checkbox" role="switch" data-type="'+t+'" '+(enabled(t)?'checked':'')+'></label>').join('')).join('')+
+ Object.entries(groups).map(([name,keys])=>'<h3 class="st-section-title">'+name+'</h3>'+keys.map(t=>'<label class="st-row"><span class="st-label">'+types[t][0]+'</span><span class="st-toggle"><input type="checkbox" role="switch" data-type="'+t+'" '+(enabled(t)?'checked':'')+'><span class="st-toggle-slider"></span></span></label>').join('')).join('')+
  '</div><div class="foot"><button data-do="back">'+icon('ok')+'Готово</button></div>'
 }
 function detail(){
@@ -231,34 +228,11 @@ function render(){
  $('#bell').innerHTML=icon('bell')+(count?'<b>'+count+'</b>':'')
  $('#bell').setAttribute('aria-expanded',page!=='closed')
  $('#bell').setAttribute('aria-label','Уведомления, новых '+count)
- inbox.innerHTML=page==='prefs'?settings():page==='detail'?detail():page==='closed'?'<div class="empty"><span class="symbol">'+icon('bell')+'</span><b>Колокольчик закрыт</b><p>Нажми на колокольчик или проверь, как появится новое событие.</p><button data-do="back">Открыть уведомления</button></div>':list()
+ inbox.innerHTML=page==='prefs'?settings():page==='detail'?detail():page==='closed'?'<div class="empty"><span class="symbol">'+icon('bell')+'</span><b>Колокольчик закрыт</b><p>Нажми на колокольчик, чтобы вернуться к списку.</p><button data-do="back">Открыть уведомления</button></div>':list()
 }
-function hide(){clearTimeout(timer);toast.hidden=true}
-function notify(r){
- hide()
- toast.innerHTML=(r?'<button data-do="open" data-id="'+r.id+'"><span class="symbol">'+icon(types[r.type][1])+'</span><span>'+projects[r.project]+' · '+types[r.type][2]+'</span></button>':'<span style="padding:10px;font-size:13px">Проба · Этот тип отключён для профиля «'+people[user]+'».</span>')+action('dismiss','Скрыть','close')
- toast.hidden=false
- timer=setTimeout(hide,4000)
-}
-$('#event').innerHTML=Object.entries(types).map(([k,v])=>'<option value="'+k+'">'+v[0]+'</option>').join('')
-$('#send').onclick=()=>{
- const t=$('#event').value
- if(!enabled(t)){notify(null);return}
- const a=active().rows, same=['review','approved','revise','revoke']
- const old=a.find(r=>r.project===1&&(same.includes(t)?same.includes(r.type):r.type===t))
- const r={id:++seq,type:t,project:1,time:'Сейчас',past:[]}
- if(old){a.splice(a.indexOf(old),1);r.past=[types[old.type][2],...old.past]}
- a.unshift(r)
- if(page==='list')tab=0
- const y=$('.scroll')?.scrollTop
- render()
- if(page==='prefs')$('.scroll').scrollTop=y
- notify(r)
-}
-$('#user').onchange=e=>{user=e.target.selectedIndex;page='list';tab=0;hide();render()}
+$('#user').onchange=e=>{user=e.target.selectedIndex;page='list';tab=0;render()}
 $('#theme').onclick=()=>{document.body.classList.toggle('dark');$('#theme').innerHTML=icon(document.body.classList.contains('dark')?'theme':'moon')}
-$('#bell').onclick=()=>{hide();page=page==='list'?'closed':'list';tab=0;render()}
-$('#reset').onclick=()=>{hide();profiles[user]=init(user);page='list';tab=0;render()}
+$('#bell').onclick=()=>{page=page==='list'?'closed':'list';tab=0;render()}
 inbox.onchange=e=>{
  const t=e.target.dataset.type
  if(!t||t==='mention')return
@@ -269,8 +243,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-do]')
  if(!b)return
  const {do:act,id}=b.dataset
- hide()
- if(act==='dismiss')return
+
  if(act==='open'){
   current=active().rows.find(r=>r.id===+id)
   if(!current)return
@@ -289,7 +262,7 @@ document.addEventListener('click',e=>{
  }
  render()
 })
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!toast.hidden)return hide();page=page==='list'?'closed':'list';render();$('#bell').focus()}})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){page=page==='list'?'closed':'list';render();$('#bell').focus()}})
 document.body.classList.toggle('dark',new URLSearchParams(location.search).get('theme')!=='light')
 $('#user').selectedIndex=0
 render()
