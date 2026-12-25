@@ -42376,6 +42376,8 @@ function переключитьКарточкуЗначка() {
     // Чат — с любой вкладки: правки из него стоят в «Проверке», а
     // непрочитанное — числом на вкладке «Чат».
     загрузитьЧат(false, _пкВкладка !== 'm');
+    if (_пкВкладка === 'm') отрисоватьЧат(к);
+    запланироватьОпросЧата();
     загрузитьСогласование();
   }
   нарисоватьГрафикСводки();
@@ -42975,9 +42977,11 @@ function запланироватьСрокПравки() {
   _чатТаймерПравки = setTimeout(() => { _чатТаймерПравки = 0; отрисоватьЧат(); }, Math.max(1000, через + 500));
 }
 function открытыхПравокЧата() { return правкиЧата().filter(с => с.review_state === 'open').length; }
+function входящееСообщениеЧата(с) {
+  return (с.kind || 'msg') === 'msg' && !с.deleted_at && с.author_id && с.author_id !== _sbUser?.id && !удаляетсяВЧате(с.id);
+}
 function непрочитаноВЧате() {
-  const свой = (_sbUser || {}).id;
-  return (чатТекущий() || []).filter(с => с.author_id !== свой && !с.deleted_at && времяЧата(с) > _чат.прочитано).length;
+  return (чатТекущий() || []).filter(с => входящееСообщениеЧата(с) && времяЧата(с) > _чат.прочитано).length;
 }
 function ктоВЧате(с) { return с.author_id === (_sbUser || {}).id ? 'Вы' : имяКратко(с.author_name || 'Сотрудник'); }
 // Первая строка сообщения — для «Ответить» и для пункта в «Проверке». Нет
@@ -43184,14 +43188,14 @@ async function загрузитьЧат(заново, тихо) {
     if (прежние.length) сообщения = сообщения.concat(прежние).sort((а, б) => времяЧата(а) - времяЧата(б));
   }
   if (сообщения) наложитьОтложенныеОтметки(код, сообщения);
-  _чат = { код, сообщения: сообщения || _чат.сообщения, прочитано, ошибка, грузится: false, когда: Date.now(), нет,
+  _чат = { код, сообщения: нет ? null : сообщения || _чат.сообщения, прочитано: Math.max(прочитано, _чат.прочитано), ошибка, грузится: false, когда: Date.now(), нет,
     ещё: _чат.ещё === undefined ? ещёНов : _чат.ещё };
   if (сообщения) { подписатьсяНаЧат(код); загрузитьРеакции(код); }
   заполнитьКарточкуЗначка();
   обновитьСчётчикПроверки();
 }
 // Новые сообщения и отметки приходят каналом базы; если канал не поднялся,
-// открытая вкладка всё равно переспрашивает базу раз в 20 секунд.
+// открытое мини-окно переспрашивает базу на любой вкладке раз в 20 секунд.
 function подписатьсяНаЧат(код) {
   if (_чатКанал && _чатКаналКод === код) return;
   отписатьсяОтЧата();
@@ -43220,24 +43224,60 @@ function приходЧата(п) {
   обновитьСчётчикПроверки();
 }
 function запланироватьОпросЧата() {
-  if (_чатОпрос) return;
+  if (_чатОпрос || !пресетКарточки()?.код || document.hidden) return;
   _чатОпрос = setTimeout(function () {
     _чатОпрос = 0;
     const к = document.getElementById('presetChipCard');
-    if (!к || !к.classList.contains('show') || _пкВкладка !== 'm' || document.hidden) return;
+    if (!к?.classList.contains('show') || !к.querySelector('#pcTab-m') || document.hidden || _чат.нет) return;
     загрузитьЧат(true, true);
     запланироватьОпросЧата();
   }, 20000);
 }
-// Прочитано — когда лента видна на экране: открыто мини-окно на вкладке «Чат».
-function отметитьЧатПрочитанным() {
-  const свой = (_sbUser || {}).id;
-  const чужие = (чатТекущий() || []).filter(с => с.author_id !== свой);
+document.addEventListener('visibilitychange', () => {
+  const к = document.getElementById('presetChipCard');
+  if (document.hidden || !к?.classList.contains('show') || !к.querySelector('#pcTab-m')) return;
+  отрисоватьЧат(к);
+  загрузитьЧат(true, true);
+  запланироватьОпросЧата();
+});
+// Обновляем число отдельно, чтобы не сбивать прокрутку и черновик сообщения.
+function показатьНепрочитанныеЧата() {
+  const таб = document.getElementById('pcTab-m');
+  if (!таб) return;
+  const число = непрочитаноВЧате();
+  let знак = таб.querySelector('.pc-cnt-chat');
+  if (!число) { знак?.remove(); return; }
+  if (!знак) { знак = document.createElement('span'); таб.appendChild(знак); }
+  знак.className = 'pc-cnt pc-cnt-chat' + (число > 99 ? ' pc-cnt-many' : '');
+  знак.setAttribute('aria-label', 'Непрочитанных сообщений: ' + число);
+  знак.textContent = число > 99 ? '99+' : число;
+}
+// До подтверждения сервера число не исчезает. После ошибки повторяем
+// при следующем опросе, без повторных запросов на каждом событии прокрутки.
+let _чтениеЧата = null;
+async function отметитьЧатПрочитанным() {
+  const лента = document.querySelector('#presetChipCard.show #pcPane-m.on #pcChatList');
+  if (document.hidden || !лента?.clientHeight || лента.scrollTop + лента.clientHeight < лента.scrollHeight - 30) return;
+  const код = _чат.код, кто = _sbUser?.id;
+  if (!кто || !код || (_чтениеЧата?.код === код && _чтениеЧата.кто === кто && _чтениеЧата.до > Date.now())) return;
+  const чужие = (чатТекущий() || []).filter(входящееСообщениеЧата);
   const последнее = чужие.length ? Math.max(...чужие.map(времяЧата)) : 0;
-  if (!последнее || последнее <= _чат.прочитано) return;
-  _чат.прочитано = последнее;
-  const код = _чат.код;
-  try { _sb.rpc('preset_chat_read', { p_code: код, p_at: new Date(последнее).toISOString() }).then(() => {}, () => {}); } catch (e) {}
+  if (последнее <= _чат.прочитано) return;
+  const запрос = _чтениеЧата = { код, кто, до: Date.now() + 30000 };
+  try {
+    const { error } = await _sb.rpc('preset_chat_read', { p_code: код, p_at: new Date(последнее).toISOString() });
+    if (error) throw error;
+  } catch {
+    запрос.до = Date.now() + 10000;
+    return;
+  }
+  if (_чтениеЧата !== запрос) return;
+  _чтениеЧата = null;
+  if (_чат.код !== код || _sbUser?.id !== кто) return;
+  _чат.прочитано = Math.max(_чат.прочитано, последнее);
+  показатьНепрочитанныеЧата();
+  // За время ответа могло прийти ещё одно сообщение.
+  if (непрочитаноВЧате()) отметитьЧатПрочитанным();
 }
 
 // Ранние сообщения — страницей по ЧАТ_ПОТОЛОК, сверху ленты: вся история
@@ -43939,6 +43979,7 @@ function панельЧатаКарточки() {
     + '<input type="file" id="pcChatFile" multiple hidden></div>';
 }
 function отрисоватьЧат(к) {
+  показатьНепрочитанныеЧата();
   к = к || document.getElementById('presetChipCard');
   const пане = к && к.querySelector('#pcPane-m.on');
   if (!пане) return;
@@ -43997,7 +44038,10 @@ function отрисоватьЧат(к) {
       обновитьСтрелкуЧата(лента);
       clearTimeout(таймер); таймер = setTimeout(() => сохранитьМестоЧата(лента), 250);
     };
-    лента.addEventListener('scroll', дно, { passive: true });
+    лента.addEventListener('scroll', () => {
+      дно();
+      if (лента._чатДно && лента.isConnected) отметитьЧатПрочитанным();
+    }, { passive: true });
     дно();
     if (window.ResizeObserver) new ResizeObserver(() => { if (лента._чатДно) лента.scrollTop = лента.scrollHeight; }).observe(лента);
   }
@@ -49834,8 +49878,6 @@ function заполнитьКарточкуЗначка() {
     // Число на вкладке — то же, что на значке: замечания вместе с подсказками.
     const активные = активнаяПроверка(пр);
     const н = активные.замечания.length + активные.вопросы.length + открытыхПравокЧата();
-    // Непрочитанное в чате — числом на его вкладке; открытая вкладка его читает.
-    const непроч = _пкВкладка === 'm' ? 0 : непрочитаноВЧате();
     const надзаг = о.вид === 'other' ? (открытПоКоду(о.sp) ? 'Пресет по коду' : 'Общий пресет') : о.вид === 'pub' && о.где === 'общие' ? 'Общий пресет · мой' : 'Мой пресет';
     const вкладка = (в, имя, доп) => '<button class="pc-tab" role="tab" type="button" data-act="tab" data-tab="' + в + '" id="pcTab-' + в + '"'
       + ' aria-selected="' + (_пкВкладка === в) + '" aria-controls="pcPane-' + в + '"' + (_пкВкладка === в ? '' : ' tabindex="-1"') + '>' + имя + (доп || '') + '</button>';
@@ -49868,7 +49910,7 @@ function заполнитьКарточкуЗначка() {
       + '<div class="pc-tabs" role="tablist">'
       + вкладка('p', 'Пресет') + вкладка('l', 'Журнал')
       + вкладка('c', 'Проверка', н ? ' <span class="pc-cnt pc-cnt-w">' + н + '</span>' : '')
-      + вкладка('m', 'Чат', непроч ? ' <span class="pc-cnt">' + непроч + '</span>' : '')
+      + вкладка('m', 'Чат')
       + '</div>'
       + панель('p', _пкВкладка === 'p' ? панельПресетаКарточки(о) : '')
       + панель('l', _пкВкладка === 'l' ? панельЖурналаКарточки(о) : '')
@@ -58118,6 +58160,9 @@ body.total-strip-on .pc-card.pc-big{--pc-bot:calc(var(--strip-h, 68px) + 10px)}
 .pc-card .pc-tab::before{content:'';position:absolute;inset:-4px -6px 0}
 .pc-card .pc-tab[aria-selected="true"]{color:var(--pc-ink);font-weight:600;border-bottom-color:var(--pc-acc)}
 .pc-card .pc-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--pc-tint);color:var(--pc-acc);font-size:.62rem;font-weight:600}
+.pc-card .pc-cnt-chat{flex:none;width:18px;padding:0;border-radius:50%;background:#297d45;color:#fff;font-variant-numeric:tabular-nums}
+.pc-card .pc-cnt-many{width:22px;height:22px;font-size:9px}
+body.dark .pc-card .pc-cnt-chat{background:#95d76b;color:#132408}
 .pc-card .pc-cnt-w{background:var(--pc-warm-tint);color:var(--pc-warm-ink)}
 /* Поля панели добирают невидимые поля нажатия кнопок: без них панель
    прокручивалась на 4 px и дёргалась под пальцем. */
