@@ -47,7 +47,23 @@ article{background:white;box-shadow:0 1px 9px #0001;margin:auto}
 article+article{margin-top:14px}
 [hidden]{display:none!important}
 footer{text-align:center;margin:14px;color:var(--muted);font-size:12px}
+#contracts,#selection{width:min(100%,408px);min-width:0}
+#contracts{font:inherit;background:var(--base);border:1px solid var(--line);border-radius:9px;color:inherit;min-height:39px;cursor:pointer;padding:0 32px 0 11px;appearance:none;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 8'%3E%3Cpath d='M2 1l5 5 5-5' fill='none' stroke='%23eee' stroke-width='1.7'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:12px}
+#choices span,summary{overflow-wrap:anywhere}
+#plan{margin:0 auto 12px;font-size:13px;color:var(--accent)}
+dialog{background:#252e21;color:inherit;border:1px solid var(--line);border-radius:14px;width:min(94%,480px);padding:18px;max-height:90dvh}
+dialog::backdrop{background:#000a}
+dialog h2{font:550 16px Unbounded;margin:0 0 17px}
+dialog input{width:100%;margin:5px 0 10px;cursor:text}
+dialog label{font-size:12px;color:var(--muted);min-width:0}
+dialog .pair{display:grid;grid-template-columns:1fr 35%}
+dialog .tools{justify-content:flex-end;flex-wrap:wrap;margin-top:10px}
+dialog small{color:var(--muted)}
+#save{background:var(--accent);color:#17220d}
 @media(max-width:620px){
+#contracts,#selection{flex:1;width:0}
+#contracts{font-size:16px}
+.row:has(#contracts) .key,.row:has(#selection) .key{min-width:58px}
 nav{font-size:13px;padding:11px;gap:9px}
 #close{position:absolute;top:15px;right:10px}
 nav{padding-right:46px}
@@ -55,8 +71,7 @@ section{padding:13px}
 .key{min-width:0;font-size:10px}
 .tabs{flex:1}
 .tabs button{font-size:13px;padding:0 7px;flex:auto;white-space:nowrap}
-#contracts button{padding:0 5px;font-size:12px}
-#contracts{min-width:240px}
+
 .row{gap:7px}
 details{width:auto;flex:1}
 .total{font-size:13px;gap:10px;justify-content:space-between}
@@ -79,7 +94,7 @@ details{width:auto;flex:1}
 <div id="panel">
 <section>
 <div class="row"><span class="key">Документ</span><div id="modes" class="tabs"></div></div>
-<div class="row"><span class="key">Договор</span><div id="contracts" class="tabs"></div></div>
+<div class="row"><label class="key" for="contracts">Договор</label><select id="contracts"></select></div>
 <div class="row" id="numbers"><label id="numI" class="pair"><span class="key">№ счёта</span><input id="invoice" maxlength="16" value="55"></label><label id="numC" class="pair"><span class="key">№ ордера</span><input id="cash" maxlength="16" value="377"></label></div>
 <label class="row"><span class="key">Дата</span><input id="date" type="date" value="2026-12-26"></label>
 <div class="row"><span class="key">Платежи</span><details id="selection"><summary id="summary"></summary><div id="choices"></div></details></div>
@@ -88,18 +103,58 @@ details{width:auto;flex:1}
 <p id="notice" hidden></p>
 </section>
 <div id="sheets"></div>
-</div><footer>Макет · Данные для примера · Не для оплаты</footer></main>
+</div><dialog id="editor"><form id="config">
+<h2>Разделы платёжного плана</h2>
+<label>Название договора<input required maxlength="64" id="contractName"></label>
+<div id="stages"></div><small>Изменения действуют в макете до перезагрузки страницы.</small>
+<div class="tools"><button type="button" id="cancel">Отмена</button><button id="save">Применить</button></div>
+</form></dialog><footer><button id="plan">Разделы платёжного плана</button>Макет · Данные для примера · Не для оплаты</footer></main>
 <script>
 const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('ru-RU'), rub=n=>fmt(n)+' ₽'
 const МЕСЯЦЫ_РОД='января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ')
 const escapeHtml=s=>{const el=document.createElement('span');el.textContent=s;return el.innerHTML.replace(/"/g,'&quot;')}
-const labels=['Счёт','Приходник','Оба'],names=['Основной','Отделка','Инженерка']
-const plans=[
- [['Задаток при подписании',825000],['Заезд бригады',1070000],['Монтаж каркаса',510000],['Монтаж кровли',190000]],
- [['Задаток за отделку',320000],['Начало отделочных работ',180000],['Приёмка работ',100000]],
- [['Задаток при подписании',350000],['Перед началом работ',150000]]
+const labels=['Счёт','Приходник','Оба']
+// Учебные данные в формате договоров платёжного плана.
+const contract=(id,name,code,items)=>({id,name,code,payments:items.map(([label,amount])=>({label,amount}))})
+const contractsConfig=[
+ contract(1,'Основной договор','КАР',[['Задаток по договору',825000],['Заезд бригады',1070000],['Монтаж каркаса',510000],['Монтаж кровли',190000]]),
+ contract(2,'Отделка','ОТД',[['Задаток за отделку',320000],['Начало отделочных работ',180000],['Приёмка работ',100000]]),
+ contract(7,'Инженерка','ИНЖ',[['Задаток при подписании',350000],['Перед началом работ',150000]])
 ]
-let mode=1,k=0,editing=false,lit=true,amount=0,bank=0,chosen=[[0],[0],[0]],rows=[]
+let mode=1,current=contractsConfig[0],editing=false,lit=true,amount=0,bank=0,rows=[]
+const chosen=new Map()
+$('contracts').onchange=()=>{
+ current=contractsConfig.find(c=>String(c.id)===$('contracts').value)
+ setup()
+}
+$('plan').onclick=()=>{
+ $('contractName').value=current.name
+ $('stages').replaceChildren(...current.payments.map((payment,j)=>{
+  const pair=document.createElement('div')
+  pair.className='pair'
+  pair.innerHTML='<label>Этап № '+(j+1)+'<input required maxlength="100"></label><label>Сумма, ₽<input required type="number" inputmode="numeric" min="1" max="99999999"></label>'
+  const [label,value]=pair.querySelectorAll('input')
+  label.value=payment.label;value.value=payment.amount
+  return pair
+ }))
+ $('editor').showModal()
+}
+$('cancel').onclick=()=>$('editor').close()
+$('config').oninput=e=>e.target.setCustomValidity('')
+$('config').onsubmit=e=>{
+ e.preventDefault()
+ for(const input of $('config').querySelectorAll('input')){
+  if(!input.value.trim()){input.setCustomValidity('Заполни поле');input.reportValidity();return}
+ }
+ current.name=$('contractName').value.trim()
+ current.payments=Array.from($('stages').children,pair=>{
+  const [label,value]=pair.querySelectorAll('input')
+  return {label:label.value.trim(),amount:value.valueAsNumber}
+ })
+ $('editor').close()
+ setup()
+ $('contracts').scrollIntoView({block:'center'})
+}
 function buttons(id,texts,current,fn){
  $(id).replaceChildren(...texts.map((text,j)=>{let b=document.createElement('button');b.textContent=text;b.setAttribute('aria-pressed',current===j);b.onclick=()=>fn(j);return b}))
 }
@@ -109,14 +164,15 @@ function setup(){
  $('panel').hidden=false
  buttons('modes',labels,mode,switchMode)
  buttons('types',['Счёт на оплату','Приходный ордер','Оба документа'],mode,switchMode)
- buttons('contracts',names,k,j=>{k=j;setup()})
+ $('contracts').replaceChildren(...contractsConfig.map(c=>new Option(c.name,c.id,false,c.id===current.id)))
+ if(!chosen.has(current.id)) chosen.set(current.id,[0])
  $('numI').hidden=mode===1;$('numC').hidden=mode===0
  $('selection').open=false
- $('choices').innerHTML=plans[k].map(([name,n],j)=>'<label><input type="checkbox" '+(chosen[k].includes(j)?'checked':'')+'><span>№ '+(j+1)+' · '+name+'</span><b>'+rub(n)+'</b></label>').join('')
+ $('choices').innerHTML=current.payments.map(({label:name,amount:n},j)=>'<label><input type="checkbox" '+(chosen.get(current.id).includes(j)?'checked':'')+'><span>№ '+(j+1)+' · '+escapeHtml(name)+'</span><b>'+rub(n)+'</b></label>').join('')
  reset()
 }
 function reset(){
- rows=chosen[k].map(j=>({no:j+1,label:plans[k][j][0],amount:plans[k][j][1]}))
+ rows=chosen.get(current.id).map(j=>({no:j+1,...current.payments[j]}))
  amount=rows.reduce((s,r)=>s+r.amount,0)
  bank=mode===0?amount:mode===1?0:rows.length>1?rows[0].amount:Math.round(amount*.7)
  $('summary').textContent=amount?'№ '+rows.map(r=>r.no).join(', ')+' — '+rub(amount):'Выбери этапы'
@@ -136,11 +192,11 @@ function render(field){
  $('notice').hidden=!err;$('notice').textContent=err;$('print').disabled=!!err
  const host=$('sheets');host.replaceChildren();host.hidden=!!err
  if(err)return
- const ref='45678934-'+['КАР','ОТД','ИНЖ'][k],client='Иванов Иван Иванович',contractDate='20.12.2026'
+ const ref='45678934-'+current.code,client='Иванов Иван Иванович',contractDate='20.12.2026'
  const portion=(value)=>{let s=0,last=0,base=rows.reduce((n,r)=>n+r.amount,0);return rows.map(r=>{s+=r.amount;let end=Math.round(value*s/base),v=end-last;last=end;return {...r,amount:v}})}
  const billed=portion(bank)
  if(bank) sheet(buildInvoiceHtml({bank:{name:'ООО «Пример»',inn:'0000000000',kpp:'000000000',account:'00000000000000000000',bankName:'Демо-банк',bic:'000000000',cor:'00000000000000000000'},number,date:date.split('-').reverse().join('.'),customer:client,basis:'Оплата по договору № '+ref+' от '+contractDate,total:fmt(bank)+',00',vat:(bank/21).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}),words:суммаПрописью(bank)+' '+формаСлова(bank,['рубль','рубля','рублей'])+' 00 копеек',rows:billed.filter(r=>r.amount).map(r=>({label:'Этап № '+r.no+' · '+r.label,amount:fmt(r.amount)+',00'})),qr:'data:image/gif;base64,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'}))
- if(cash) sheet(buildCashHtml({contractDate,contractNumKar:ref,clientFullName:client,kind:k===1?'otd':'kar',paymentRows:portion(amount).map((r,j)=>({...r,amount:r.amount-billed[j].amount})).filter(r=>r.amount)},{дата:date,номер:order}))
+ if(cash) sheet(buildCashHtml({contractDate,contractNumKar:ref,clientFullName:client,kind:current.code==='ОТД'?'otd':'kar',paymentRows:portion(amount).map((r,j)=>({...r,amount:r.amount-billed[j].amount})).filter(r=>r.amount)},{дата:date,номер:order}))
 }
 function sheet(html){
  const doc=new DOMParser().parseFromString(html,'text/html')
@@ -154,7 +210,7 @@ function sheet(html){
 }
 function fit(){for(const el of document.querySelectorAll('article'))el.shadowRoot.lastElementChild.style.zoom=Math.min(1,el.clientWidth/794)}
 window.addEventListener('resize',fit)
-$('choices').onchange=()=>{chosen[k]=[...$('choices').querySelectorAll('input')].flatMap((el,j)=>el.checked?[j]:[]);reset()}
+$('choices').onchange=()=>{chosen.set(current.id,[...$('choices').querySelectorAll('input')].flatMap((el,j)=>el.checked?[j]:[]));reset()}
 $('edit').onclick=()=>{if(editing)return reset();editing=true;render();$(mode?'c':'i').focus()}
 for(const id of ['i','c']){
  const input=$(id)
