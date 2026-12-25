@@ -33864,7 +33864,8 @@ function regroupSideNav() {
 // расходиться с разбивкой и платёжным планом им нечем.
 function updateSidePresetCode() {
   const badge = document.getElementById('snPresetCode');
-  if (!badge) return;
+  // При первом построении панели скрипт пресетов ещё не загружен.
+  if (!badge || typeof пресетКарточки !== 'function') return;
   const code = String(пресетКарточки()?.код || '').replace(/\D/g, '');
   const digits = /^\d{6}$/.test(code) ? code : '';
   if (badge.dataset.code === digits) return;
@@ -34289,8 +34290,8 @@ function buildSideNav() {
   });
 
   const навУзел = document.getElementById('sideNav');
-  if (навУзел) навУзел.addEventListener('dblclick', () => {
-    if (!isMobile()) closeSideNav();
+  if (навУзел) навУзел.addEventListener('dblclick', e => {
+    if (!isMobile() && !e.target.closest('#snPresetCode')) closeSideNav();
   });
 
   // Двойное нажатие в пустое поле у правого края: выше панели — показать или
