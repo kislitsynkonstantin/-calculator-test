@@ -29,7 +29,11 @@ SEED = """dark => {
     approval('314161',17,'Озёрный','Ждёт согласования','Илья'),
     approval('314162',34,'Сосны','Расчёт согласован','Михаил'),
     approval('314163',56,'Магдебург','Цена согласована','Ольга'),
-    approval('314164',1500,'Дортмунд-2','Чек-лист согласован','Илья')
+    approval('314164',1500,'Дортмунд-2','Чек-лист согласован','Илья'),
+    approval('314165',15*1440,'Берёзки','Ждёт согласования','Ольга'),
+    approval('314166',95*1440,'Речной','Цена согласована','Илья'),
+    approval('314167',250*1440,'Ясный','Расчёт согласован','Анна'),
+    approval('314168',440*1440,'Поляна','Чек-лист согласован','Михаил')
   ];
   _уведомленияСобраны=Date.now();
   обновитьТочкуКолокольчика();
@@ -59,6 +63,9 @@ def check(browser, url, width, dark):
     def activate(loc):
         loc.tap() if phone else loc.click()
 
+    def tab(index):
+        return menu.locator(f'nav [data-do="tab"][data-id="{index}"]')
+
     def shot(suffix):
         page.mouse.move(1, 1)
         page.wait_for_timeout(250)
@@ -76,6 +83,76 @@ def check(browser, url, width, dark):
     expect(menu.locator('[data-do="tab"]')).to_have_count(3)
     expect(items).to_have_count(5)
     shot("")
+    period = menu.locator("select#bellPeriod")
+    expect(period).to_be_hidden()
+    projects = ["Дортмунд-3", "Лесной", "Озёрный", "Сосны", "Магдебург",
+                "Дортмунд-2", "Берёзки", "Речной", "Ясный", "Поляна"]
+    names = items.locator(".meta > span")
+    expect(names).to_have_text(projects[:5])
+    activate(tab(1))
+    expect(period).to_be_hidden()
+    important = ["Лесной", "Озёрный", "Берёзки"]
+    expect(names).to_have_text(important)
+    activate(tab(2))
+    expect(period).to_have_value("month")
+    counts = {"week": 6, "month": 7, "half": 8, "year": 9, "all": 10}
+    assert set(period.locator("option").evaluate_all("xs=>xs.map(x=>x.value)")) == set(counts)
+    expect(names).to_have_text(projects[:counts["month"]])
+    if not dark and width in (390, 1440):
+        page.mouse.move(1, 1)
+        page.screenshot(path=f"/tmp/history-{width}.png", animations="disabled")
+    for value, count in counts.items():
+        period.select_option(value)
+        expect(period).to_have_value(value)
+        expect(names).to_have_text(projects[:count])
+        expect(dot).to_have_text("5")
+        expect(tab(0).locator(".count")).to_have_text("5")
+        expect(tab(1).locator(".count")).to_have_text("3")
+        assert menu.evaluate("""m=>[m,m.querySelector('.scroll'),m.querySelector('.bar')]
+          .every(x=>x.scrollWidth<=x.clientWidth+1)"""), (width, mode, value)
+        activate(tab(1))
+        expect(period).to_be_hidden()
+        expect(names).to_have_text(important)
+        activate(tab(0))
+        expect(period).to_be_hidden()
+        expect(names).to_have_text(projects[:5])
+        activate(tab(2))
+    # A short final page is available only beyond the one-year cutoff.
+    page.evaluate("""() => {
+      const at=days=>new Date(Date.now()-days*86400000).toISOString();
+      const older={вид:'согласование',согласование:true,чужая:true,своё:false,
+        код:'314169',когда:at(600),автор:'Ольга',текст:'Ждёт согласования: <b>Дальний</b>'};
+      window.bellRanges=[];
+      _архивКолокольчика={uid:_sbUser.id,events:[],sources:[]};
+      продолжениеЛенты(_архивКолокольчика,{
+        range:async (start,end)=>{bellRanges.push([start,end]);return {data:[older]}}
+      },[{at:at(250)},{at:at(440)}],2,'at',(events,rows)=>events.push(...rows));
+    }""")
+    more = menu.locator('[data-do="older"]')
+    period.select_option("year")
+    expect(more).to_have_count(0)
+    period.select_option("all")
+    expect(more).to_have_text("Показать ещё")
+    expect(names).to_have_text(projects)
+    activate(more)
+    expect(names).to_have_text(projects + ["Дальний"])
+    expect(more).to_have_count(0)
+    expect(items.last.locator(".new")).to_have_count(0)
+    assert page.evaluate("bellRanges") == [[2, 3]]
+    expect(dot).to_have_text("5")
+    expect(tab(0).locator(".count")).to_have_text("5")
+    expect(tab(1).locator(".count")).to_have_text("3")
+    activate(tab(0))
+    expect(names).to_have_text(projects[:5])
+    activate(tab(1))
+    expect(names).to_have_text(important)
+    activate(tab(2))
+    period.select_option("all")
+    expect(names).to_have_text(projects + ["Дальний"])
+    expect(more).to_have_count(0)
+    period.select_option("month")
+    expect(names).to_have_text(projects[:counts["month"]])
+    activate(tab(0))
     activate(menu.locator(".prefs").first)
     switches = menu.locator(".st-row input[data-type]")
     expect(switches).to_have_count(17)
@@ -114,9 +191,9 @@ def check(browser, url, width, dark):
     expect(dot).to_be_hidden()
     expect(items).to_have_count(0)
     activate(menu.locator('[data-do="tab"][data-id="1"]'))
-    expect(items).to_have_count(2)
+    expect(names).to_have_text(important)
     activate(menu.locator('[data-do="tab"][data-id="2"]'))
-    expect(items).to_have_count(6)
+    expect(names).to_have_text(projects[:counts["month"]])
     assert not errors, errors
     print(width, mode, "OK", flush=True)
     page.close()

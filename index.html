@@ -36604,11 +36604,27 @@ function scrollToSectionByNum(num) {
    задачи. Прочитанное помнится в аккаунте (appSettings.notifReadAt): отметка
    личная, но едет за человеком на любое устройство.
    ═══════════════════════════════════════════════════════════════════════════ */
+let _архивКолокольчика;
+function продолжениеЛенты(архив,запрос,данные,размер,дата,добавить){
+  if(!архив || данные?.length!==размер)return;
+  архив.sources.push({
+    oldest:Date.parse(данные[размер-1][дата]), offset:размер,
+    async next(){
+      const {data,error}=await запрос.range(this.offset,this.offset+размер-1);
+      if(error)throw error;
+      if(архив!==_архивКолокольчика || архив.uid!==_sbUser?.id)return;
+      добавить(архив.events,data);
+      this.offset+=data.length;
+      this.oldest=data.length===размер?Date.parse(data[размер-1][дата]):null;
+    }
+  });
+}
 let _уведомления = [], _получательУведомлений = '';
 function сверитьПолучателя(){
   const uid=_sbUser?.id||'';
   if (_получательУведомлений && _получательУведомлений!==uid) {
     _уведомления=[];
+    _архивКолокольчика=null;
     _уведомленияСобраны=0;
     закрытьОкноУведомлений();
     document.getElementById('bellMenu')?.replaceChildren();
@@ -36628,16 +36644,22 @@ function прочитаноДо() {
 // раз в фоне загружай. Каждый раз при открытии они долго грузятся»).
 async function собратьУведомления() {
   const uid=_sbUser?.id;
-  const сп = await собратьСписокУведомлений();
+  const архив={uid,events:[],sources:[]};
+  const сп = await собратьСписокУведомлений(архив);
   if (!uid || uid!==_sbUser?.id) return null;
   _уведомления = сп;
+  // Не сворачиваем загруженные страницы во время фонового обновления.
+  const прошлый=_архивКолокольчика;
+  if (!(прошлый?.uid===uid && (прошлый.busy||прошлый.events.length) && окноУведомленийОткрыто())) {
+    _архивКолокольчика=архив;
+  }
   return сп;
 }
-async function собратьСписокУведомлений() {
+async function собратьСписокУведомлений(архив) {
   const сп = [];
   if (!_sbUser) return сп;
   // Согласование расчёта — до ссылок: ссылок у человека может не быть вовсе.
-  try { await уведомленияСогласования(сп); } catch (e) { console.warn('[уведомления] согласование', e?.message); }
+  try { await уведомленияСогласования(сп,архив); } catch (e) { console.warn('[уведомления] согласование', e?.message); }
   try { await уведомленияУпоминаний(сп); } catch (e) { console.warn('[уведомления] отметки в чате', e?.message); }
   await Promise.allSettled([собратьЧатКолокольчика(сп),собратьИзмененияКолокольчика(сп),(async()=>{
     const {data}=await _sb.rpc('preset_chat_unread');
@@ -36661,11 +36683,12 @@ async function собратьСписокУведомлений() {
     if (е1) throw е1;
     if (!ссылки || !ссылки.length) return поВремени();
     const поКоду = {}; ссылки.forEach(с => { поКоду[с.code] = с; });
-    const { data: заходы, error: е2 } = await _sb.from('client_link_visits')
+    const посещения = _sb.from('client_link_visits')
       .select('code,seen_at,version_at').in('code', ссылки.map(с => с.code))
       .order('seen_at', { ascending: false }).limit(30);
+    const { data: заходы, error: е2 } = await посещения;
     if (е2) throw е2;
-    (заходы || []).forEach(з => {
+    const добавить=(сп,записи)=>записи.forEach(з => {
       const с = поКоду[з.code]; if (!с) return;
       const отстал = з.version_at && с.snapshot_at &&
         Math.abs(new Date(с.snapshot_at) - new Date(з.version_at)) > 1000;
@@ -36699,6 +36722,8 @@ async function собратьСписокУведомлений() {
                (отстал ? ' · <b>прежняя версия</b>' : ''),
       });
     });
+    добавить(сп,заходы||[]);
+    продолжениеЛенты(архив,посещения,заходы,30,'seen_at',добавить);
   } catch (e) { console.warn('[уведомления]', e?.message); }
   return поВремени();
 }
@@ -36868,8 +36893,8 @@ const panelTop=(title,back=false)=>'<div class="top">'+(back?action('back','На
 const link=t=>'<span class="link">'+t+icon('right')+'</span>'
 function list(){
  const a=lists(); shown=a[tab].map(r=>({...r,uid:_sbUser.id}));
- return panelTop('Уведомления')+'<nav>'+tabs.map((v,i)=>'<button data-do="tab" data-id="'+i+'" class="'+(i===1?'warn':'')+'" aria-pressed="'+(tab===i)+'">'+v+(i<2&&a[i].length?'<span class="count">'+a[i].length+'</span>':'')+'</button>').join('')+'</nav><div class="scroll"><div class="bar">'+['Непрочитанные','Ждут действия','За 30 дней'][tab]+(a[0].length?'<button data-do="read">'+icon('all')+'Прочитать все</button>':'')+'</div>'+
- (a[tab].map(row).join('')||'<div class="empty"><span class="symbol">'+icon('all')+'</span><b>'+(tab===2?'История пуста':tab?'Важных задач нет':'Всё прочитано')+'</b><button data-do="tab" data-id="2">Открыть историю '+icon('right')+'</button></div>')+'</div><div class="foot"><button data-do="prefs">'+icon('prefs')+'Настройки уведомлений</button></div>'
+ return panelTop('Уведомления')+'<nav>'+tabs.map((v,i)=>'<button data-do="tab" data-id="'+i+'" class="'+(i===1?'warn':'')+'" aria-pressed="'+(tab===i)+'">'+v+(i<2&&a[i].length?'<span class="count">'+a[i].length+'</span>':'')+'</button>').join('')+'</nav><div class="scroll"><div class="bar">'+(tab===2?periodSelector():['Непрочитанные','Ждут действия'][tab])+(a[0].length?'<button data-do="read">'+icon('all')+'Прочитать все</button>':'')+'</div>'+
+ (a[tab].map(row).join('')||(tab===2?(remaining(archive()).length?'':'<div class="empty"><b>За этот период уведомлений нет</b></div>'):'<div class="empty"><span class="symbol">'+icon('all')+'</span><b>'+(tab?'Важных задач нет':'Всё прочитано')+'</b><button data-do="tab" data-id="2">Открыть историю '+icon('right')+'</button></div>'))+(tab===2?moreButton():'')+'</div><div class="foot"><button data-do="prefs">'+icon('prefs')+'Настройки уведомлений</button></div>'
 }
 function settings(){
  return panelTop('Мои уведомления',true)+'<div class="scroll"><div class="note">'+icon('lock')+'<span>Сообщения с @упоминанием всегда приходят.</span></div><p>Выбери, какие события показывать во всплывающей карточке и колокольчике.</p>'+
@@ -36881,6 +36906,45 @@ const tabs=['Новые','Важные','История'];
 let tab=0, prefs=false, shown=[], owner='', scrollBefore=0;
 const esc=x=>escapeHtml(String(x??''));
 const month=30*86400000;
+const periods={week:'За неделю',month:'За 30 дней',half:'За 6 месяцев',year:'За год',all:'За всё время'};
+let period='month';
+function historyStart(now){
+ if(period==='all')return -Infinity;
+ if(period==='month'||period==='week')return now-(period==='week'?7:30)*86400000;
+ // При вычитании месяцев 31-е может не существовать. Берём последний день месяца.
+ const d=new Date(now), day=d.getDate();
+ d.setMonth(d.getMonth()-(period==='half'?6:12),1);
+ const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+ d.setDate(Math.min(day,last));
+ return d.getTime();
+}
+function archive(){
+ const a=_архивКолокольчика;
+ return a && a.uid===_sbUser?.id ? a : null;
+}
+function remaining(a){
+ const min=historyStart(Date.now());
+ return a?.sources.filter(s=>s.oldest!==null && s.oldest>=min)||[];
+}
+function moreButton(){
+ const a=archive();
+ if(!remaining(a).length)return '';
+ return '<div class="bar"><button data-do="older" '+(a.busy?'disabled':'')+'>'+(a.busy?'Загружаем…':a.failed?'Не удалось загрузить. Повторить':'Показать ещё')+'</button></div>';
+}
+async function loadOlder(){
+ const a=archive();
+ if(!a||a.busy)return;
+ a.busy=true;
+ render();
+ const results=await Promise.allSettled(remaining(a).map(s=>s.next()));
+ a.failed=results.some(r=>r.status==='rejected');
+ a.busy=false;
+ if(archive()===a && tab===2 && !prefs)render();
+}
+function periodSelector(){
+ const options=Object.entries(periods).map(([key,label])=>'<option value="'+key+'"'+(key===period?' selected':'')+'>'+label+'</option>').join('');
+ return '<label class="bell-period"><span aria-hidden="true">'+periods[period]+'</span><select id="bellPeriod" aria-label="Период истории уведомлений">'+options+'</select></label>';
+}
 const state=()=>appSettings.testBell?.uid===_sbUser?.id && appSettings.testBell || {uid:_sbUser?.id,off:[],seen:[],until:прочитаноДо()};
 function save(patch){
  if(!_sbUser)return;
@@ -36920,10 +36984,10 @@ function normalized(u){
  const important=type==='mention'?false:u.important??(type==='revise'||type==='review'||!!u.резюме);
  return {u,type,when,key,ic,title,project,desc,cta:u.резюме?'Написать резюме':cta,important,mandatory:u.mandatory||type==='mention'};
 }
-function rows(){
- const s=state(), seen=new Set(s.seen), cutoff=Date.parse(s.until)||0, min=Date.now()-month;
+function rows(min,extra=[]){
+ const s=state(), seen=new Set(s.seen), cutoff=Date.parse(s.until)||0;
  const groups=new Set(), keys=new Set(), out=[];
- const all=[..._уведомления,...localEvents()].map(normalized).filter(r=>r.when>=min).sort((a,b)=>b.when-a.when);
+ const all=[..._уведомления,...extra,...localEvents()].map(normalized).filter(r=>r.when>=min).sort((a,b)=>b.when-a.when);
  for(const r of all){
   if(keys.has(r.key))continue;
   keys.add(r.key);
@@ -36934,15 +36998,16 @@ function rows(){
   const previous=group && groups.has(group);
   if(group)groups.add(group);
   if(u.своё||!allowed(r))continue;
-  r.read=!!previous||seen.has(r.key)||r.when<=cutoff;
+  r.read=r.when<Date.now()-month||!!previous||seen.has(r.key)||r.when<=cutoff;
   r.important=!!r.important && !previous && (!u.local || !r.read);
   out.push(r);
  }
  return out;
 }
 function lists(){
- const a=rows();
- return [a.filter(r=>!r.read),a.filter(r=>r.important),a];
+ const now=Date.now(), a=rows(now-month);
+ const history=tab===2 ? rows(historyStart(now),archive()?.events) : [];
+ return [a.filter(r=>!r.read),a.filter(r=>r.important),history];
 }
 function badge(){
  const dot=document.getElementById('bellDot');if(!dot)return;
@@ -36953,7 +37018,7 @@ function badge(){
 }
 function date(t){
  const d=new Date(t);
- return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+ return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined});
 }
 function row(r,i){
  return '<button type="button" class="item '+(r.important?'warn':'')+'" data-do="open" data-id="'+i+'"><span class="symbol">'+icon(r.ic)+'</span><span class="info"><span class="meta">'+(!r.read?'<i class="new" aria-label="Новое"></i>':'')+'<span>'+esc(r.project)+'</span><time title="'+esc(new Date(r.when).toLocaleString('ru-RU'))+'">'+date(r.when)+'</time></span><strong>'+esc(r.title)+'</strong>'+(r.desc?'<span class="desc">'+esc(r.desc)+'</span>':'')+link(r.cta)+'</span></button>';
@@ -36977,14 +37042,26 @@ function render(reset=false){
  if(owner!==_sbUser.id)start();
  const y=reset?0:menu.querySelector('.scroll')?.scrollTop||0;
  if(!reset && prefs && menu.querySelector('.st-row'))return;
+ // Не закрываем системный список при фоновом обновлении.
+ if(!reset && document.activeElement?.id==='bellPeriod')return;
  menu.innerHTML=prefs?settings():list();
  menu.querySelector('.scroll').scrollTop=y;
 }
 function start(){
  tab=0;prefs=false;shown=[];owner=_sbUser?.id;scrollBefore=0;
+ const remembered=прочестьВсплывашки('bellPeriod','month');
+ period=Object.hasOwn(periods,remembered)?remembered:'month';
 }
 if(menu){
  menu.addEventListener('change',e=>{
+  if(e.target.id==='bellPeriod' && owner===_sbUser?.id && Object.hasOwn(periods,e.target.value)){
+   const keyboard=e.target.matches(':focus-visible');
+   period=e.target.value;
+   запомнитьВсплывашки('bellPeriod',period);
+   render(true);
+   if(keyboard)menu.querySelector('#bellPeriod')?.focus({preventScroll:true});
+   return;
+  }
   const t=e.target.dataset.type;
   if(!t||!Object.values(groups).flat().includes(t)||owner!==_sbUser?.id)return;
   const off=new Set(state().off);
@@ -36998,6 +37075,7 @@ if(menu){
   const {do:act,id}=b.dataset;
   if(act==='close'){закрытьОкноУведомлений();document.getElementById('bellBtn').focus();return}
   if(act==='open'){const r=shown[+id];if(r)open(r);return}
+  if(act==='older')return loadOlder();
   if(act==='tab')tab=+id;
   if(act==='prefs'){scrollBefore=menu.querySelector('.scroll').scrollTop;prefs=true}
   if(act==='back')prefs=false;
@@ -47954,7 +48032,7 @@ function журналаСогласованияНет(e) {
   const т = String((e && (e.code || '')) + ' ' + (e && e.message || ''));
   return /42P01|PGRST205|preset_approval_log/.test(т);
 }
-async function уведомленияСогласования(список) {
+async function уведомленияСогласования(список,архив) {
   const ревьюер = проверяющийЛи();
   let з = _sb.from('preset_approval_log')
     .select('id,code,event,slot,by_id,by_name,sent_by,preset_name,project_name,at')
@@ -47970,7 +48048,7 @@ async function уведомленияСогласования(список) {
   }
   // Журнал пуст — шагов ещё не было или их писали до журнала: строка на расчёт.
   if (!data || !data.length) return уведомленияСогласованияПоСтроке(список);
-  data.forEach(ш => {
+  const добавить=(список,записи)=>записи.forEach(ш => {
     const код = String(ш.code || '').replace(/\D/g, '');
     if (!код || !ш.at) return;
     const имя = escapeHtml(ш.preset_name || ш.project_name || кодКрасиво(код));
@@ -47988,6 +48066,8 @@ async function уведомленияСогласования(список) {
     список.push({ вид: 'согласование', когда: ш.at, код, согласование: true, чужая: !моё, своё: моё,
       автор: моё ? '' : String(ш.by_name || '').trim(), текст: текст + ': <b>' + имя + '</b>' });
   });
+  добавить(список,data);
+  продолжениеЛенты(архив,з,data,40,'at',добавить);
 }
 // Без журнала шагов: каждый шаг нынешнего круга — отдельной строкой
 // (Константин, 18.10.2026: «по одному пресету если проходит новое
@@ -58334,6 +58414,12 @@ body.dark #bellMenu{--nt-shade:0 10px 28px #0004;--nt-knob:var(--br-07)}
 #bellMenu .bar{min-height:48px;gap:5px;font-size:12px;color:var(--nt-hint)}
 #bellMenu .bar button{color:var(--nt-green);font-size:13px;padding:0;font-weight:500}
 #bellMenu .bar svg{width:16px}
+#bellMenu .bell-period{display:inline-flex;position:relative;align-items:center;gap:8px;min-height:44px;white-space:nowrap;font:inherit;color:var(--nt-hint);border-radius:8px;padding-right:5px}
+#bellMenu .bell-period::after{content:"";width:6px;height:6px;transform:translateY(-2px) rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0}
+#bellMenu .bell-period select{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;opacity:0;cursor:pointer;font-size:16px}
+#bellMenu .bell-period:focus-within{color:var(--nt-green)}
+#bellMenu .bell-period:has(:focus-visible){outline:2px solid var(--nt-green);outline-offset:1px}
+body.dark #bellPeriod{color-scheme:dark}
 #bellMenu .item{width:100%;align-items:flex-start;justify-content:start;gap:12px;border-radius:0;padding:16px 0;text-align:left;border-top:1px solid var(--nt-line)}
 #bellMenu .item:first-of-type{border-top:none;padding-top:8px}
 #bellMenu .symbol{height:38px;width:38px;border-radius:13px;background:var(--nt-soft);color:var(--nt-green)}
