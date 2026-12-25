@@ -18,7 +18,7 @@
     значок (Константин, 27.09.2026: «когда закрыт замок убери выделение»);
   • перед названием значка замка нет;
   • поле нажатия своей кнопки не меньше 32 px, до соседей не меньше 4 px;
-  • отзыв идёт через функцию `retract_preset`; ответ «не снято» возвращает
+  • отзыв идёт через функцию `admin_unpublish_preset`; ответ «не снято» возвращает
     пресет в общие и говорит об ошибке, а не «убрано».
 
     python3 check_shared_lock_btn.py
@@ -32,7 +32,7 @@ from playwright.sync_api import sync_playwright
 ДАННЫЕ = json.loads((ЗДЕСЬ / "kit_fixture.json").read_text(encoding="utf-8"))
 ТАБЛИЦЫ_JS = ("window.__ТАБЛИЦЫ = Object.assign(window.__ТАБЛИЦЫ || {}, "
               + json.dumps(ДАННЫЕ, ensure_ascii=False) + ");\n"
-              "window.__ТАБЛИЦЫ.profiles = [{ id: 'u-проба', role: 'admin', first_name: 'Проба', app_settings: {} }];")
+              "window.__ТАБЛИЦЫ.profiles = [{ id: 'u-проба', role: 'admin', is_active:true, first_name: 'Проба', app_settings: {} }];")
 НАХОДКИ = []
 
 
@@ -62,7 +62,7 @@ def сервер():
   const вызовы = [];
   window.__RPC.set_preset_lock = а => { вызовы.push(['lock', а.p_code, а.p_locked]); return true; };
   let ответОтзыва = false;
-  window.__RPC.retract_preset = а => { вызовы.push(['retract', а.p_code]); return ответОтзыва; };
+  window.__RPC.admin_unpublish_preset = а => { вызовы.push(['retract', а.p_code]); return ответОтзыва; };
   const тосты = []; const былТост = window.showToast; window.showToast = т => { тосты.push(String(т)); };
   const я = _sbUser && _sbUser.id;
   const с = (код, имя, свой, замок) => ({ short_code: код, name: имя, author_name: свой ? 'Проба' : 'Максим Григорьев',
@@ -176,7 +176,7 @@ def главная():
                         if ["lock", "222222", True] not in р["вызовы"]: плохо(н + ": свой замок не ушёл в базу")
                         if not после.get("222222", {}).get("закрыт"): плохо(н + ": после нажатия свой замок не закрылся")
                         if any(в[0] == "lock" and в[1] == "333333" for в in р["вызовыМенеджера"]): плохо(н + ": чужой замок нажался")
-                        if ["retract", "222222"] not in р["вызовы"]: плохо(н + ": отзыв идёт мимо функции retract_preset")
+                        if ["retract", "222222"] not in р["вызовы"]: плохо(н + ": отзыв идёт мимо функции admin_unpublish_preset")
                         if not р["неСнят"]["вОбщих"] or "Убрано" in р["неСнят"]["тост"]: плохо(н + f": база отказала, а отзыв показан успешным ({р['неСнят']})")
                         if р["снят"]["вОбщих"] or "Убрано" not in р["снят"]["тост"]: плохо(н + f": успешный отзыв не убрал пресет ({р['снят']})")
                         for о in [о for о in ошибки if "supabase.co" not in о][:3]:

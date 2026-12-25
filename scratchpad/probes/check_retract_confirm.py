@@ -10,7 +10,7 @@
   • обе кнопки «Отозвать» (карточки «Моих» и «Общих») ведут в retractPreset;
   • retractPreset открывает окно подтверждения поверх окна «Пресеты», с
     кнопкой «Отозвать», а базу не трогает;
-  • «Отмена» закрывает окно, и функция базы retract_preset не вызывается;
+  • «Отмена» закрывает окно, и функция базы admin_unpublish_preset не вызывается;
   • «Отозвать» вызывает её ровно один раз;
   • над «Отозвать» не корзина (пресет не удаляется), а окно удаления после
     этого снова предлагает «Удалить» с корзиной.
@@ -28,7 +28,7 @@ from playwright.sync_api import sync_playwright
 def main():
     исходник = open(os.path.join(КОРЕНЬ, 'index.html'), encoding='utf-8').read()
     кнопки = re.findall(r'<button class="(?:pcard-retract|btn-retract)"[^>]*onclick="([^"]*)"', исходник)
-    if len(кнопки) < 3 or not all('retractPreset(' in к for к in кнопки):
+    if len(кнопки) < 2 or not all('retractPreset(' in к for к in кнопки):
         НАХОДКИ.append(f"кнопки «Отозвать» ведут не в retractPreset: {кнопки}")
     с, порт = м.сервер()
     with sync_playwright() as pw:
@@ -39,10 +39,11 @@ def main():
                 стр = бр.new_page(viewport={'width': ш, 'height': в})
                 ош = []
                 стр.on('pageerror', lambda e: ош.append(str(e)))
-                стр.add_init_script(м.ЗАГЛУШКА); стр.add_init_script(м.ТАБЛИЦЫ_JS)
+                стр.add_init_script(м.ЗАГЛУШКА + "\n" + м.ТАБЛИЦЫ_JS + "\nObject.assign(window.__ТАБЛИЦЫ.profiles[0],{role:'admin',is_active:true});")
                 стр.add_init_script("window.__ОТОЗВАНО = 0; window.__RPC = window.__RPC || {};"
-                                    "window.__RPC.retract_preset = function () { window.__ОТОЗВАНО++; return true; };")
-                стр.goto(f"http://127.0.0.1:{порт}/index.html", wait_until='load'); стр.wait_for_timeout(2500)
+                                    "window.__RPC.admin_unpublish_preset = function () { window.__ОТОЗВАНО++; return true; };")
+                стр.route("**/*", lambda route: route.continue_() if route.request.url.startswith(f"http://127.0.0.1:{порт}/") else route.abort())
+                стр.goto(f"http://127.0.0.1:{порт}/index.html", wait_until='load'); стр.wait_for_function("window._sbProfile && !!_sbUser")
                 стр.evaluate("(н) => { const б = document.getElementById('pricingErrorScreen'); if (б) б.style.display = 'none';"
                              " document.body.classList.toggle('dark', н); openPresetPanel(); }", ночь)
                 стр.wait_for_timeout(300)

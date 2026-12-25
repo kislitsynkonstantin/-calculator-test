@@ -14,7 +14,7 @@
     одной строкой, с зазором от поля карточки, поле нажатия 44 px;
   • «Мои / Общие»: переход в обе стороны; открытие замка из «Моих» переводит
     пресет в «Общие», и «Мои» при открытом замке недоступны;
-  • «⋯» → «Снять с публикации» → подтверждение в карточке (без слов о клиенте,
+  • «⋯» → «Снять с публикации» → подтверждение в карточке (с пояснением о сохранении ссылки,
     фокус на «Отмене», Escape снимает по слою) → снятие; открытый в «Общих»
     пресет после снятия открывается в «Моих»;
   • «Журнал»: все действия этого пресета — и только его — листаются внутри;
@@ -135,13 +135,13 @@ def начать(бр, порт, ш, в, ночь):
     стр = бр.new_page(viewport={"width": ш, "height": в})
     ошибки = []
     стр.on("pageerror", lambda e: ошибки.append(str(e)))
-    стр.add_init_script(м.ЗАГЛУШКА); стр.add_init_script(м.ТАБЛИЦЫ_JS)
+    стр.add_init_script(м.ЗАГЛУШКА + "\n" + м.ТАБЛИЦЫ_JS + "\nObject.assign(window.__ТАБЛИЦЫ.profiles[0],{role:'admin',is_active:true});")
     стр.goto(f"http://127.0.0.1:{порт}/index.html", wait_until="load"); стр.wait_for_timeout(2500)
     стр.evaluate("""async (ночь) => { const б = document.getElementById('pricingErrorScreen'); if (б) б.style.display = 'none';
       applyUiStyle('blank', false); document.body.classList.toggle('dark', ночь);
       window.__тосты = []; const был = window.showToast; window.showToast = function (т) { window.__тосты.push(String(т)); return был.apply(this, arguments); };
       window.__RPC.set_preset_lock = () => new Promise(r => setTimeout(() => r(true), 300));
-      window.__RPC.retract_preset = () => new Promise(r => setTimeout(() => r(true), 300));
+      window.__RPC.admin_unpublish_preset = () => new Promise(r => setTimeout(() => r(true), 300));
       selectProjectOption(0); await new Promise(r => setTimeout(r, 900)); }""", ночь)
     стр.locator("#presetChip .pc-body").click(); стр.wait_for_timeout(300)
     стр.locator("#presetChipCard .pc-save").click(); стр.wait_for_timeout(300)
@@ -338,7 +338,7 @@ def полный(бр, порт, ш, в, ночь):
     стр.locator("#presetChipCard [data-act='unpub']").click(); стр.wait_for_timeout(250)
     пд = стр.evaluate("""() => { const к = document.getElementById('presetChipCard'), п = к.querySelector('.pc-conf');
       return п ? { текст: п.innerText, режим: !!к.querySelector('.pc-mode'), фокус: document.activeElement && document.activeElement.getAttribute('data-act') } : null; }""")
-    if not пд or "Снять с публикации?" not in пд["текст"] or "клиент" in пд["текст"].lower() or пд["режим"] or пд["фокус"] != "unpub-no":
+    if not пд or "Снять с публикации?" not in пд["текст"] or "ссылка для клиента сохранятся" not in пд["текст"].lower() or пд["режим"] or пд["фокус"] != "unpub-no":
         плохо(f"{н} подтверждение снятия: {пд}")
     вёрстка(стр, н, "подтверждение снятия")
     снимок(стр, f"confirm-{ш}{'-n' if ночь else ''}")

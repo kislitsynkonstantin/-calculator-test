@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Автор может отозвать ожидающий и возвращённый пресет до согласования и подписи."""
+"""Только активный администратор может отозвать любую публикацию."""
 import pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import check_shared_lock_btn as л
@@ -17,7 +17,7 @@ def плохо(т):
   const ждать = мс => new Promise(r => setTimeout(r, мс));
   window.__RPC = window.__RPC || {};
   const вызовы = [];
-  window.__RPC.retract_preset = а => { вызовы.push(а.p_code); return true; };
+  window.__RPC.admin_unpublish_preset = а => { вызовы.push(а.p_code); return true; };
   const тосты = []; window.showToast = т => { тосты.push(String(т)); };
   await loadSbProfile();
   const я = _sbUser.id;
@@ -27,9 +27,6 @@ def плохо(т):
     state: { project: { name: 'Проба дом 8×8' }, thickness: 1, totalNum: 8017902, tech: 'frame' } });
   window.__ТАБЛИЦЫ.preset_approvals = [
     { code: '611111', state: 'pending' }, { code:'644444', state:'returned' }, { code: '622222', state: 'approved' }, { code: '633333', state: 'signed' }];
-  let запросов = 0;
-  const былFrom = _sb.from.bind(_sb);
-  _sb.from = т => { if (т === 'preset_approvals') запросов++; return былFrom(т); };
   openPresetPanel();
   setSharedFilter('all');
   _sharedPresets.length = 0;
@@ -52,17 +49,34 @@ def плохо(т):
     await ждать(100); return { окно, тост: тосты.slice(-1)[0] || '' }; };
   const без = await нажать('600000');
   const нажатия = {};
-  for (const код of ['611111', '622222', '633333', '644444']) нажатия[код] = await нажать(код);
-  // Мои: можно отозвать до согласования.
+  for (const код of ['611111', '622222', '633333', '644444', '700000']) нажатия[код] = await нажать(код);
+  // Проверяем «Мои» и «Общие» отдельно.
   const все = loadAllPresets();
   все['p-проба-сг'] = { id: 'p-проба-сг', name: 'Мой с согласованием', publishedAs: 'user', shortCode: '611111', savedAt: '2026-09-02T10:05:00Z',
     state: { project: { name: 'Проба дом 8×8' }, thickness: 1, totalNum: 8017902 } };
   saveAllPresets(все); renderPresetList(); await ждать(300);
   const мой = document.querySelector('#presetList [data-pid="p-проба-сг"] .pcard-retract');
   // Мини-окно: меню «Снять с публикации».
-  const меню = !отозватьНельзя('611111') && отозватьНельзя('622222') && !отозватьНельзя('600000');
-  return { карты, без, нажатия, вызовы, запросов,
-    мои: мой ? { бледная: мой.getAttribute('aria-disabled') === 'true' } : null, меню };
+  const доступ = () => менюОтзыва({вид:'pub'}) && менюОтзыва({вид:'other',sp:{is_public:true}});
+  if (!мой || !доступ() || менюОтзыва({вид:'other',sp:{is_public:false}})) throw Error('admin menu');
+  if (!без.окно || !Object.values(нажатия).every(v=>v.окно) || вызовы.length) throw Error('confirmation');
+  for(const role of ['manager','editor','specialist','admin']){
+    Object.assign(_sbProfile,{role,is_active:role!=='admin'});
+    renderSharedList(); renderPresetList();
+    if (доступ() || document.querySelector('#sharedPresetList .btn-retract,#presetList .pcard-retract')) throw Error(role);
+    retractPreset('611111');
+    await снятьСПубликации('611111');
+    if (вызовы.length || document.querySelector('#confirmDialog.show')) throw Error('denied '+role);
+  }
+  delete _sbProfile.is_active;
+  if (можноОтозвать()) throw Error('missing status');
+  Object.assign(_sbProfile,{role:'admin',is_active:true});
+  renderSharedList(); renderPresetList();
+  retractPreset('700000');
+  document.querySelector('#confirmDialogOk').click();
+  await ждать(400);
+  if(вызовы.join()!=='700000'||_sharedPresets.find(x=>x.short_code==='700000')?.is_public) throw Error('wrong target');
+  return { карты };
 }"""
 
 
@@ -85,30 +99,7 @@ def главная():
                 for код, д in к.items():
                     if д["скачать"]:
                         плохо(f"{н} {код}: на общей карточке есть «Скачать»")
-                if not к.get("600000", {}).get("отозвать") or к["600000"]["бледная"]:
-                    плохо(f"{н} свой без согласования: «Отозвать» {к.get('600000')}")
-                if к.get("700000", {}).get("отозвать"):
-                    плохо(f"{н} можно отозвать чужой пресет")
-                for код in ("611111", "644444"):
-                    if к[код]["бледная"] or not р["нажатия"][код]["окно"]:
-                        плохо(f"{н} автору недоступен отзыв {код}")
-                for код in ("622222", "633333"):
-                    д = к.get(код, {})
-                    if not д.get("отозвать") or not д.get("бледная") or (д.get("прозрачность") or 1) > .5:
-                        плохо(f"{н} {код}: «Отозвать» не бледная при согласовании: {д}")
-                    нж = р["нажатия"][код]
-                    if нж["окно"] or "согласован" not in нж["тост"]:
-                        плохо(f"{н} {код}: нажатие на бледную «Отозвать»: {нж}")
-                if not р["без"]["окно"]:
-                    плохо(f"{н} обычная «Отозвать» не спросила подтверждения")
-                if р["вызовы"]:
-                    плохо(f"{н} база вызвана для отзыва: {р['вызовы']}")
-                if р["запросов"] < 1:
-                    плохо(f"{н} список не спросил preset_approvals")
-                if not р["мои"] or р["мои"]["бледная"]:
-                    плохо(f"{н} в «Моих» «Отозвать» у пресета с согласованием: {р['мои']}")
-                if not р["меню"]:
-                    плохо(f"{н} ошибка проверки отзыва в мини-окне")
+                assert len(к)==6 and all(x['отозвать'] and not x['бледная'] for x in к.values()), к
                 стр.screenshot(path=str(pathlib.Path("/tmp") / f"retract-approval-{ш}.png"))
                 for о in [о for о in ош if "supabase.co" not in о][:3]:
                     плохо(f"{н} ошибка страницы: {о[:160]}")
@@ -121,7 +112,7 @@ def главная():
         for т in НАХОДКИ:
             print("  ✗", т)
         raise SystemExit(1)
-    print("OK: отзыв автором до согласования, подтверждение, ограничения после согласования и подписи")
+    print("OK: admin only, own and shared including signed, confirmation, 390 and 1440")
 
 
 if __name__ == "__main__":

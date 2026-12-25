@@ -36492,7 +36492,7 @@ async function openStats() {
     sendToFrame(localEvents, localSource);
     if (!_sbUser || !_sb) return;
     if (!window._sbProfile) {
-      const { data } = await _sb.from('profiles').select('role').eq('id', _sbUser.id).single();
+      const { data } = await _sb.from('profiles').select('role,is_active').eq('id', _sbUser.id).single();
       window._sbProfile = data;
     }
     const isAdmin = _sbProfile?.role === 'admin' || _sbProfile?.role === 'editor';
@@ -40056,8 +40056,9 @@ function значокДействия(key) {
   return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${значкиДействий[key]}"/></svg>`;
 }
 function кнопкаПубликации(p, код) {
+  if (p.publishedAs && !можноОтозвать()) return '';
   return p.publishedAs
-    ? `<button class="pcard-retract" aria-label="Отозвать"${кнопкаОтозватьЗакрыта(код)} onclick="event.stopPropagation();retractPreset('${код}')">${значокДействия('close')}</button>`
+    ? `<button class="pcard-retract" aria-label="Отозвать" title="Отозвать" onclick="event.stopPropagation();retractPreset('${код}')">${значокДействия('close')}</button>`
     : `<button class="pcard-publish" title="Опубликовать" aria-label="Опубликовать" onclick="event.stopPropagation();openPublishMenu('${p.id}',this)">${значокДействия('pub')}</button>`;
 }
 
@@ -40487,7 +40488,6 @@ function renderPresetList() {
   // Опубликовали, отозвали, очередь ушла в базу — значок на кнопке «Пресеты»
   // и значок пресета в углу тоже.
   try { отрисоватьЗначокПресета(); } catch (e) {}
-  try { обновитьСогласованияСписка(); } catch (e) {}
   const list = document.getElementById('presetList');
   if (!list || (правкаИмени && list.contains(правкаИмени.form))) return;
   const presets = loadAllPresets();
@@ -41629,59 +41629,25 @@ async function publishPreset(presetId, visibility) {
   }
 }
 
-// До согласования автор может вернуть пресет в личные. Окончательное решение — за базой.
-const _кодыССогласованием = new Set();
-let _согласованияСписка = { коды: '', когда: 0, грузится: false };
-const ОТОЗВАТЬ_НЕЛЬЗЯ = 'Расчёт согласован или договор подписан — отозвать пресет нельзя';
-function блокируетОтзыв(а) {
-  return !!а && (!!а.signed_at || !['pending','returned'].includes(а.state));
+const ОТОЗВАТЬ_НЕЛЬЗЯ = 'Снять пресет с публикации может только администратор';
+function можноОтозвать() {
+  return !!_sbUser && window._sbProfile?.role === 'admin' && _sbProfile.is_active === true;
 }
-function отозватьНельзя(код) {
-  if (!код) return false;
-  const к = String(код), с = _согласование;
-  if (с?.код === к && с.строка) return блокируетОтзыв(с.строка);
-  return _кодыССогласованием.has(к);
+function менюОтзыва(о) {
+  return можноОтозвать() && (о?.вид === 'pub' || (о?.вид === 'other' && о.sp?.is_public === true));
 }
-function кнопкаОтозватьЗакрыта(код) {
-  return отозватьНельзя(код) ? ' aria-disabled="true" title="' + ОТОЗВАТЬ_НЕЛЬЗЯ + '"' : ' title="Отозвать"';
-}
-async function обновитьСогласованияСписка() {
-  if (!_sb || !_sbUser) return;
-  const коды = new Set();
-  Object.values(loadAllPresets()).forEach(p => { if (p.publishedAs && (p.shortCode || p.sharedId)) коды.add(String(p.shortCode || p.sharedId)); });
-  (_sharedPresets || []).forEach(sp => { if (sp.is_public && sp.author_id === _sbUser.id && sp.short_code) коды.add(String(sp.short_code)); });
-  const ключ = [...коды].sort().join(',');
-  const с = _согласованияСписка;
-  if (!ключ || с.грузится || (с.коды === ключ && Date.now() - с.когда < 60000)) return;
-  _согласованияСписка = { коды: ключ, когда: Date.now(), грузится: true };
-  try {
-    const { data, error } = await _sb.from('preset_approvals').select('code,state,signed_at').in('code', [...коды]);
-    if (error) throw error;
-    const было = [..._кодыССогласованием].sort().join(',');
-    коды.forEach(код => _кодыССогласованием.delete(код));
-    (data || []).filter(блокируетОтзыв).forEach(р => _кодыССогласованием.add(String(р.code)));
-    if ([..._кодыССогласованием].sort().join(',') !== было) { renderPresetList(); renderSharedList(); }
-  } catch (e) {}
-  _согласованияСписка.грузится = false;
-}
-
-// ── Retract (unpublish) preset — makes private, keeps code ──
-// «Отозвать» сначала спрашивает (Константин, 29.09.2026): снятый пресет
-// пропадает из «Общих» и у коллег, у которых он открыт. Ссылка клиенту от
-// публикации не зависит (client_link_get публикацию не читает) и продолжает
-// открываться. Текст — тот же, что в карточке пресета (макет preset-card-v6).
 function retractPreset(shortCode) {
   if (!_sb || !_sbUser || !shortCode) return;
-  if (отозватьНельзя(shortCode)) { showToast(ОТОЗВАТЬ_НЕЛЬЗЯ); return; }
-  showConfirmDialog('Отозвать публикацию?',
+  if (!можноОтозвать()) { showToast(ОТОЗВАТЬ_НЕЛЬЗЯ); return; }
+  showConfirmDialog('Отозвать публикацию пресета ' + кодКрасиво(shortCode) + '?',
     'Пресет пропадёт из «Общих» — и у коллег, у которых он сейчас открыт. '
-    + 'В «Моих» он останется, код сохранится — опубликовать снова можно в любой момент.',
+    + 'Пресет останется у автора. Код и ссылка для клиента сохранятся.',
     () => { снятьСПубликации(shortCode); }, 'Отозвать',
     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e05555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
     + '<circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4"/><path d="M12 2.8c2.4 2.5 3.7 5.6 3.7 9.2s-1.3 6.7-3.7 9.2c-2.4-2.5-3.7-5.6-3.7-9.2S9.6 5.3 12 2.8z"/><path d="M4 4l16 16"/></svg>');
 }
 async function снятьСПубликации(shortCode) {
-  if (!_sb || !_sbUser) return;
+  if (!_sb || !можноОтозвать() || !shortCode) return;
   // Прежние значения — чтобы вернуть их, если база отказала.
   const idx = _sharedPresets.findIndex(sp => sp.short_code === shortCode);
   const былоВОбщих = idx !== -1 ? _sharedPresets[idx].is_public : undefined;
@@ -41702,13 +41668,7 @@ async function снятьСПубликации(shortCode) {
     saveAllPresets(all);
     renderPresetList();
     if (_presetTab === 'shared') renderSharedList();
-    // Отзыв идёт через функцию базы, а не прямым обновлением строки: правило
-    // доступа не даёт менять запертую строку, и обновление запертого пресета
-    // проходило без ошибки, но ни одной строки не меняло. Страница говорила
-    // «убрано», а после перезагрузки пресет снова стоял в общих
-    // (Константин, 26.09.2026). Функция пускает только автора и отвечает,
-    // снят ли пресет на самом деле.
-    const { data, error } = await _sb.rpc('retract_preset', { p_code: shortCode });
+    const { data, error } = await _sb.rpc('admin_unpublish_preset', { p_code: shortCode });
     if (error) throw error;
     if (data !== true) { вернуть(); showToast('Не удалось убрать из общих'); return; }
     // Отзыв публикации — событие первого уровня: пресет пропадает из «Общих»
@@ -41721,10 +41681,6 @@ async function снятьСПубликации(shortCode) {
     showToast('Убрано из общих — ссылка и код сохранены');
   } catch(e) { вернуть(); showToast('Ошибка: ' + (e.message||'')); }
 }
-
-// Снятия чужого общего пресета из окна «Пресеты» больше нет — ни у кого,
-// включая администратора (Константин, 27.09.2026). Функция базы
-// admin_unpublish_preset осталась на месте: калькулятор её не зовёт.
 
 // ── Use (load) a shared preset ──
 // ════════════════════════════════════════════════════════
@@ -43083,7 +43039,7 @@ function панельПресетаБезПодписи(о) {
     // от публикации не зависит (Константин, 29.09.2026).
     h += '<div class="pc-conf" role="alertdialog" aria-labelledby="pcConfH"><div class="pc-conf-h" id="pcConfH">Снять с публикации?</div>'
       + '<p>Пресет пропадёт из «Общих» — и у коллег, у которых он сейчас открыт.</p>'
-      + '<p>В «Моих» он останется, код сохранится — опубликовать снова можно в любой момент.</p>'
+      + '<p>Пресет останется у автора. Код и ссылка для клиента сохранятся.</p>'
       + '<div class="pc-row"><button type="button" data-act="unpub-no">Отмена</button>'
       + '<button type="button" class="pc-danger" data-act="unpub-yes">Снять</button></div></div>';
   } else {
@@ -50557,7 +50513,7 @@ function заполнитьКарточкуЗначка() {
     // Другой пресет — карточка с первой вкладки и без начатого подтверждения.
     const ключ = (о.где === 'мои' ? 'м:' + о.id : 'о:' + о.код);
     if (ключ !== _пкПресет) { _пкПресет = ключ; _пкМеню = false; _пкПодтв = false; _пкЖурналОткрыт.clear(); }
-    if (о.вид !== 'pub') { _пкМеню = false; _пкПодтв = false; }
+    if (!менюОтзыва(о)) { _пкМеню = false; _пкПодтв = false; }
     const пр = проверкаПоЧекЛисту();
     // Число на вкладке — то же, что на значке: замечания вместе с подсказками.
     const активные = активнаяПроверка(пр);
@@ -50566,10 +50522,10 @@ function заполнитьКарточкуЗначка() {
     const вкладка = (в, имя, доп) => '<button class="pc-tab" role="tab" type="button" data-act="tab" data-tab="' + в + '" id="pcTab-' + в + '"'
       + ' aria-selected="' + (_пкВкладка === в) + '" aria-controls="pcPane-' + в + '"' + (_пкВкладка === в ? '' : ' tabindex="-1"') + '>' + имя + (доп || '') + '</button>';
     const панель = (в, содерж) => '<div class="pc-pane' + (_пкВкладка === в ? ' on' : '') + '" id="pcPane-' + в + '" role="tabpanel" aria-labelledby="pcTab-' + в + '">' + содерж + '</div>';
-    h = (о.вид === 'pub'
+    h = (менюОтзыва(о)
         ? '<button class="pc-more" type="button" data-act="more" aria-label="Ещё действия" aria-haspopup="menu" aria-expanded="' + _пкМеню + '">' + ЗНАЧОК_ЕЩЁ + '</button>'
           + (_пкМеню ? '<div class="pc-menu" role="menu"><button type="button" role="menuitem" data-act="unpub"'
-            + (отозватьНельзя(о.код) ? ' aria-disabled="true" title="' + ОТОЗВАТЬ_НЕЛЬЗЯ + '"' : '') + '>' + ЗНАЧОК_ГЛОБУС_НЕТ + 'Снять с публикации</button></div>' : '')
+            + '>' + ЗНАЧОК_ГЛОБУС_НЕТ + 'Снять с публикации</button></div>' : '')
         : '')
       + '<button class="pc-x" type="button" data-act="close" aria-label="Закрыть">' + ЗНАЧОК_КРЕСТ + '</button>'
       + (() => {
@@ -50756,7 +50712,12 @@ function нажатиеВКарточке(e) {
       { const п = к.querySelector(_пкМеню ? '[data-act="unpub"]' : '[data-act="more"]'); if (п) п.focus(); }
       break;
     case 'unpub':
-      if (о && отозватьНельзя(о.код)) { _пкМеню = false; заполнитьКарточкуЗначка(); showToast(ОТОЗВАТЬ_НЕЛЬЗЯ); break; }
+      if (!менюОтзыва(о)) { _пкМеню = false; заполнитьКарточкуЗначка(); showToast(ОТОЗВАТЬ_НЕЛЬЗЯ); break; }
+      if (о.вид === 'other') {
+        закрытьКарточкуЗначка();
+        retractPreset(о.код);
+        break;
+      }
       _пкМеню = false; _пкПодтв = true; _пкВкладка = 'p'; заполнитьКарточкуЗначка();
       { const н = к.querySelector('[data-act="unpub-no"]'); if (н) н.focus(); }
       break;
@@ -50950,7 +50911,7 @@ async function дописатьПравкуПресета() {
 // Снятие с публикации из карточки. Пресет был открыт в «Общих» — после
 // снятия он открывается в «Моих»: в «Общих» его больше нет.
 async function снятьСПубликацииИзКарточки(о) {
-  if (!о || !о.код) return;
+  if (!менюОтзыва(о) || !о.код) return;
   const код = о.код, вОбщих = о.где === 'общие', id = о.id;
   заполнитьКарточкуЗначка();
   await снятьСПубликации(код);
@@ -51327,11 +51288,11 @@ function карточкаОбщего(sp, поКоду) {
          порядком, что в «Моих» (Константин, 27.09.2026: «поменяй местами Замок и
          Скачать»). У неопубликованного
          замка нет: закрывать нечего, правки в него и так не идут. */ публ ? кнопкаЗамкаКарточки(sp) : ''}
-      ${isMine && публ ? `<button class="btn-retract" aria-label="Отозвать"${кнопкаОтозватьЗакрыта(sc)} onclick="retractPreset('${sc}')">${значокДействия('close')}</button>` : ''}
+      ${можноОтозвать() && публ ? `<button class="btn-retract" aria-label="Отозвать" title="Отозвать" onclick="retractPreset('${sc}')">${значокДействия('close')}</button>` : ''}
 
 
       ${/* Корзины на чужой карточке нет ни у кого, и у администратора тоже:
-         снимает с публикации и удаляет только автор — сначала «Отозвать»,
+         снимает с публикации администратор, удаляет только автор — сначала «Отозвать»,
          потом корзина в «Моих» (Константин, 27.09.2026: «убери у
          администратора тоже эту корзину в общих, чтобы случайно не удалить»). */ ''}
     </div>
@@ -51352,7 +51313,6 @@ function карточкаОбщего(sp, поКоду) {
 function renderSharedList() {
   const list = document.getElementById('sharedPresetList');
   if (!list) return;
-  try { обновитьСогласованияСписка(); } catch (e) {}
   if (правкаИмени && list.contains(правкаИмени.form)) return;
   const rawQuery = (document.getElementById('sharedSearchInput')?.value || '').trim();
   const query = rawQuery.toLowerCase();
@@ -58051,7 +58011,7 @@ window._sbProfile = null;
 async function loadSbProfile() {
   if (!_sbUser) return;
   try {
-    const { data } = await _sb.from('profiles').select('role,first_name,last_name,app_settings,avatar_url,updates_seen').eq('id', _sbUser.id).single();
+    const { data } = await _sb.from('profiles').select('role,is_active,first_name,last_name,app_settings,avatar_url,updates_seen').eq('id', _sbUser.id).single();
     if (data) data.full_name = [data.first_name, data.last_name].filter(Boolean).join(' ');
     window._sbProfile = data;
     // Роль «База знаний» калькулятор не открывает: вход тут же закроет
