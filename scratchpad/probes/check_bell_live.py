@@ -51,7 +51,7 @@ def check(browser, url, width, dark):
     page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(url) else r.abort())
     load_fonts(page)
     page.add_init_script(chip.ЗАГЛУШКА + "\n" + chip.ТАБЛИЦЫ_JS)
-    page.goto(url + "index.html")
+    page.goto(url + "index.html", timeout=30000)
     page.wait_for_function("window._sbProfile && !!_sbUser && !_уведомленияГрузятся")
     page.evaluate(SEED, dark)
     page.evaluate("document.fonts.ready")
@@ -72,6 +72,13 @@ def check(browser, url, width, dark):
         assert menu.evaluate("""m=>{
           const r=m.getBoundingClientRect();
           const sheet=document.querySelector('.page-wrap').getBoundingClientRect();
+          const bell=document.querySelector('#bellBtn').getBoundingClientRect();
+          const bar=document.querySelector('#headerBtns');
+          const right=bar.getBoundingClientRect().right-parseFloat(getComputedStyle(bar).paddingRight);
+          if(innerWidth>=900){
+            if(Math.abs(bell.right-right)>1 || Math.abs(r.right-bell.right)>1 ||
+               Math.abs(r.top-bell.bottom-8)>1) return false;
+          }else if(getComputedStyle(document.querySelector('#bellWrap')).order!=='0')return false;
           return r.left>=sheet.left && r.right<=sheet.right &&
             r.left>=12 && r.right<=document.documentElement.clientWidth-12 && r.top>=-1 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1 &&
             [m,...m.querySelectorAll('.scroll,nav,.st-row')].every(x=>x.scrollWidth<=x.clientWidth+1);
@@ -118,7 +125,12 @@ def check(browser, url, width, dark):
         shot("time")
     check_bounds("history")
     if width==1440:
-        for resized in (1920, 1140, 1024, 768, 1440):
+        page.evaluate("window.scrollTo(0,500)")
+        expect(page.locator("#headerBtns")).to_have_class("sticky")
+        check_bounds("sticky")
+        page.evaluate("window.scrollTo(0,0)")
+        check_bounds("unstuck")
+        for resized in (1920, 1140, 1024, 900, 899, 768, 1440):
             page.set_viewport_size({"width": resized, "height": 960})
             check_bounds(f"resize-{resized}")
     if not dark and width in (390, 1440):

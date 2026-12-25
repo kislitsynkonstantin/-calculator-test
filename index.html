@@ -1364,6 +1364,9 @@ body {
   #headerBtns:not(.sticky) { gap: 6px; }
   #headerBtns:not(.sticky) > .btn-hide-global.btn-icon { padding: 6px 8px; }
 }
+@media (min-width: 900px) {
+  #headerBtns > #bellWrap { order: 2; margin-left: auto; flex: none; }
+}
 #headerBtns.sticky {
   position: fixed;
   top: 0; left: 0; right: 0;
@@ -11031,9 +11034,7 @@ function входПоказатьКто() {
       <span id="komplDot" class="kompl-dot" style="display:none;position:absolute;top:-3px;right:-5px;width:5px;height:5px;border-radius:50%;"></span>
     </span>
   </button>
-  <!-- Колокольчик стоит перед «Пресетами», среди остальных кнопок шапки: со
-       временем сюда лягут не только отметки о прочтении, но и истекающая спец.
-       цена, правки общих расчётов, позже — оплаты и задачи. -->
+  <!-- На узком экране оставляем колокольчик в первом ряду иконок. -->
   <span id="bellWrap" style="position:relative;display:inline-flex;">
     <button class="btn-hide-global btn-icon" id="bellBtn" onclick="переключитьУведомления()" title="Уведомления" aria-label="Уведомления">
       <span style="position:relative;display:inline-flex;">
