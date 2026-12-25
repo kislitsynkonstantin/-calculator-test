@@ -33,7 +33,7 @@ SEED = """dark => {
     approval('314165',15*1440,'Берёзки','Ждёт согласования','Ольга'),
     approval('314166',95*1440,'Речной','Цена согласована','Илья'),
     approval('314167',250*1440,'Ясный','Расчёт согласован','Анна'),
-    approval('314168',440*1440,'Поляна','Чек-лист согласован','Михаил')
+    approval('314168',440*1440,'Поляна','Ждёт согласования','Михаил')
   ];
   _уведомленияСобраны=Date.now();
   обновитьТочкуКолокольчика();
@@ -91,7 +91,8 @@ def check(browser, url, width, dark):
     expect(names).to_have_text(projects[:5])
     activate(tab(1))
     expect(period).to_be_hidden()
-    important = ["Лесной", "Озёрный", "Берёзки"]
+    important = ["Дортмунд-3", "Лесной", "Озёрный", "Берёзки", "Поляна"]
+    shot("important")
     expect(names).to_have_text(important)
     activate(tab(2))
     expect(period).to_have_value("month")
@@ -107,7 +108,7 @@ def check(browser, url, width, dark):
         expect(names).to_have_text(projects[:count])
         expect(dot).to_have_text("5")
         expect(tab(0).locator(".count")).to_have_text("5")
-        expect(tab(1).locator(".count")).to_have_text("3")
+        expect(tab(1).locator(".count")).to_have_text("5")
         assert menu.evaluate("""m=>[m,m.querySelector('.scroll'),m.querySelector('.bar')]
           .every(x=>x.scrollWidth<=x.clientWidth+1)"""), (width, mode, value)
         activate(tab(1))
@@ -141,7 +142,7 @@ def check(browser, url, width, dark):
     assert page.evaluate("bellRanges") == [[2, 3]]
     expect(dot).to_have_text("5")
     expect(tab(0).locator(".count")).to_have_text("5")
-    expect(tab(1).locator(".count")).to_have_text("3")
+    expect(tab(1).locator(".count")).to_have_text("5")
     activate(tab(0))
     expect(names).to_have_text(projects[:5])
     activate(tab(1))
@@ -191,7 +192,7 @@ def check(browser, url, width, dark):
     expect(dot).to_be_hidden()
     expect(items).to_have_count(0)
     activate(menu.locator('[data-do="tab"][data-id="1"]'))
-    expect(names).to_have_text(important)
+    expect(names).to_have_text(important[1:])
     activate(menu.locator('[data-do="tab"][data-id="2"]'))
     expect(names).to_have_text(projects[:counts["month"]])
     assert not errors, errors

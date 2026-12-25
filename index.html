@@ -36981,7 +36981,7 @@ function normalized(u){
  const detail=u.описание || (type==='mention'?plain(u.текст?.split('</b>')[1]).replace(/^:\s*/,''):type==='visit'?plain(u.текст):u.резюме?'Напиши резюме или прикрепи файл.':'');
  const desc=[u.автор,detail].filter(Boolean).join(' · ');
  const key=[u.type==='task'?'mention':type,u.код,u.сообщение||u.eventId||'',when].join(':');
- const important=type==='mention'?false:u.important??(type==='revise'||type==='review'||!!u.резюме);
+ const important=type==='mention'?true:u.important??(type==='revise'||type==='review'||!!u.резюме);
  return {u,type,when,key,ic,title,project,desc,cta:u.резюме?'Написать резюме':cta,important,mandatory:u.mandatory||type==='mention'};
 }
 function rows(min,extra=[]){
@@ -36999,13 +36999,14 @@ function rows(min,extra=[]){
   if(group)groups.add(group);
   if(u.своё||!allowed(r))continue;
   r.read=r.when<Date.now()-month||!!previous||seen.has(r.key)||r.when<=cutoff;
-  r.important=!!r.important && !previous && (!u.local || !r.read);
+  r.important=!!r.important && !previous && (!u.local || !r.read)
+    && (r.type!=='mention' || !seen.has(r.key));
   out.push(r);
  }
  return out;
 }
 function lists(){
- const now=Date.now(), a=rows(now-month);
+ const now=Date.now(), a=rows(-Infinity);
  const history=tab===2 ? rows(historyStart(now),archive()?.events) : [];
  return [a.filter(r=>!r.read),a.filter(r=>r.important),history];
 }
@@ -37080,7 +37081,7 @@ if(menu){
   if(act==='prefs'){scrollBefore=menu.querySelector('.scroll').scrollTop;prefs=true}
   if(act==='back')prefs=false;
   if(act==='read'){
-   save({until:new Date().toISOString(),seen:[]});badge();
+   save({until:new Date().toISOString()});badge();
   }
   render(true);
   if(act==='back')menu.querySelector('.scroll').scrollTop=scrollBefore;
@@ -37136,8 +37137,18 @@ async function собратьЧатКолокольчика(сп) {
   const поля = 'id,code,author_id,created_at,body';
   const [мои,правки,готовые] = await Promise.all([
     список(() => сообщения(поля).eq('author_id',я).order('created_at',{ascending:false}).limit(80)),
-    список(() => сообщения(поля+',mentions,author_name,review_state').eq('review_state','open')
-      .contains('mentions',[я]).neq('author_id',я).order('created_at',{ascending:false}).limit(40)),
+    (async()=>{
+      const открытые=[];
+      while(доступ()){
+        const page=await список(() => сообщения(поля+',mentions,author_name,review_state').eq('review_state','open')
+          .contains('mentions',[я]).neq('author_id',я).order('created_at',{ascending:false}).order('id')
+          .range(открытые.length,открытые.length+99));
+        if(!page?.length)break;
+        открытые.push(...page);
+        if(page.length<100)break;
+      }
+      return открытые;
+    })(),
     список(() => сообщения(поля+',done_at,done_by,review_state').eq('author_id',я).eq('review_state','done')
       .neq('done_by',я).order('done_at',{ascending:false}).limit(30))
   ]);
@@ -48068,6 +48079,28 @@ async function уведомленияСогласования(список,ар�
   });
   добавить(список,data);
   продолжениеЛенты(архив,з,data,40,'at',добавить);
+  // За пределами первой страницы остаются и незакрытые запросы.
+  if(data.length===40){
+    const известные=new Set(data.map(row=>String(row.code)));
+    const uid=_sbUser.id;
+    for(let from=0; ;from+=100){
+      let q=_sb.from('preset_approvals')
+        .select('code,state,preset_name,project_name,sent_by,sent_name,sent_at,decided_by,decided_at,decided_name')
+        .in('state',['pending','returned']).order('code');
+      if(!ревьюер)q=q.eq('sent_by',uid);
+      const {data:page,error}=await q.range(from,from+99);
+      if(error)throw error;
+      if(_sbUser?.id!==uid||!page?.length)break;
+      for(const a of page){
+        if(известные.has(String(a.code)))continue;
+        const pending=a.state==='pending';
+        if(pending?(!ревьюер||a.sent_by===uid):a.sent_by!==uid)continue;
+        добавить(список,[{...a,event:pending?'sent':'returned',at:pending?a.sent_at:a.decided_at,
+          by_id:pending?a.sent_by:a.decided_by,by_name:pending?a.sent_name:a.decided_name}]);
+      }
+      if(page.length<100)break;
+    }
+  }
 }
 // Без журнала шагов: каждый шаг нынешнего круга — отдельной строкой
 // (Константин, 18.10.2026: «по одному пресету если проходит новое
@@ -57099,7 +57132,26 @@ async function загрузитьСправку() {
           const { data: черновик, error } = await _sb.from('app_docs').select('html')
             .eq('doc','manual-test').eq('part',версия).maybeSingle();
           if (error) throw error;
-          if (черновик?.html) глава.html = глава.html.replace('<div class="upd">', начало => черновик.html + начало);
+          if (черновик?.html) {
+            let html=черновик.html;
+            // Дополнения к тестовой карточке без записи в общую справку.
+            if (версия==='v2.5.23') {
+              const tpl=document.createElement('template');
+              tpl.innerHTML=html;
+              const root=tpl.content, list=root.querySelector('.upd-list') || root.querySelector('.upd-item')?.parentElement;
+              if(list){
+                const bell=`<div class="upd-item"><strong>Три вкладки в колокольчике.</strong> В «Новых» собраны непрочитанные события. Нажми на уведомление, чтобы перейти к сообщению или расчёту.<br><br>В «Важных» видны открытые правки и запросы согласования, даже если прошло больше 30 дней. Нажми на упоминание с @, чтобы перейти к сообщению и убрать его из «Важных». Кнопка «Прочитать все» оставит его в этой вкладке.<br><br>В «Истории» нажми «За 30 дней», чтобы выбрать неделю, 30 дней, 6 месяцев, год или всё время. Браузер запомнит твой выбор. Если есть более ранние записи о согласованиях или переходах по ссылкам, нажми «Показать ещё».</div>`;
+                const old=[...list.querySelectorAll('.upd-item')].find(el=>el.textContent.includes('Три вкладки в колокольчике'));
+                if(old)old.outerHTML=bell;
+                else if(!list.textContent.includes('Период истории уведомлений'))list.insertAdjacentHTML('beforeend',bell);
+                if(!list.textContent.includes('Договор на инженерку.'))list.insertAdjacentHTML('beforeend',`<div class="upd-group">Договоры</div>
+<div class="upd-item"><strong>Договор на инженерку.</strong> В платёжном плане оставь в отдельном договоре только раздел «Инженерные коммуникации». В меню печати после отделки появится «Договор на инженерку». К номеру добавится «-ИНЖ». Сумма и платежи берутся из плана этого договора.<br><br>По умолчанию срок составляет 50 рабочих дней. Измени его в поле «Срок». Пресет запомнит это значение отдельно от сроков основного договора и отделки.</div>
+<div class="upd-item"><strong>Инженерка в чате.</strong> Чтобы отправить договор отдельно, введи /инженерка или выбери «Инженерка» в команде /договор. Команды доступны, пока инженерные коммуникации выделены в отдельный договор.</div>`);
+                html=tpl.innerHTML;
+              }
+            }
+            глава.html = глава.html.replace('<div class="upd">', начало => html + начало);
+          }
         } catch (e) { console.warn('[журнал на тесте]', e.message); }
       }
     }
@@ -58409,7 +58461,8 @@ body.dark #bellMenu{--nt-shade:0 10px 28px #0004;--nt-knob:var(--br-07)}
 #bellMenu nav button{border-radius:0;padding:0 1px;gap:6px;color:var(--nt-hint);font-size:14px;border-bottom:3px solid transparent;margin-bottom:-1px;min-height:46px}
 #bellMenu nav button[aria-pressed=true]{border-color:var(--nt-lime);font-weight:600;color:var(--nt-ink)}
 #bellMenu .count{height:21px;min-width:21px;padding:0 5px;background:var(--nt-soft);color:var(--nt-green);border-radius:14px;font-size:12px;font-weight:600}
-#bellMenu .warn .count,#bellMenu .warn .symbol{background:var(--nt-amber);color:var(--nt-warm)}
+#bellMenu .warn .symbol{background:var(--nt-amber);color:var(--nt-warm)}
+#bellMenu nav .warn .count{background:#ffb357;color:#472300}
 #bellMenu .scroll{overflow:auto;overscroll-behavior:contain;padding:0 20px 18px;scrollbar-width:thin;scrollbar-color:var(--nt-line) transparent;flex:1 1 auto}
 #bellMenu .bar{min-height:48px;gap:5px;font-size:12px;color:var(--nt-hint)}
 #bellMenu .bar button{color:var(--nt-green);font-size:13px;padding:0;font-weight:500}
