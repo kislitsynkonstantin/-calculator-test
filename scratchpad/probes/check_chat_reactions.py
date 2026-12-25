@@ -101,6 +101,7 @@ def check(page, width, dark):
     def open_picker():
         activate(bubble.locator(".pc-chx"))
         expect(picker).to_have_count(6)
+        expect(page.locator(".pc-chmenu")).to_have_count(0)
         assert picker.evaluate_all("""buttons => buttons.every(b=>{
           const r=b.getBoundingClientRect();
           return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight
@@ -206,11 +207,12 @@ def check(page, width, dark):
     activate(grid.locator("button").first)
     expect(mine).to_have_count(0)
     bubble.dispatch_event("pointerdown", {"pointerType":"touch", "clientX":150, "clientY":450})
-    expect(grid).to_be_visible()
+    expect(message.locator(".pc-chmenu")).to_be_visible()
+    expect(page.locator(".pc-react-picker")).to_have_count(0)
     bubble.dispatch_event("pointerup", {"pointerType":"touch"})
     assert message.evaluate("""m=>{
       const list=m.closest('#pcChatList').getBoundingClientRect();
-      return m.querySelector('.pc-react-full').getBoundingClientRect().top>=list.top-1 &&
+      return m.querySelector('.pc-chmenu').getBoundingClientRect().top>=list.top-1 &&
         m.querySelector('.pc-chmenu').getBoundingClientRect().bottom<=list.bottom+1;
     }"""), "действия при удержании оказались за краем чата"
     page.keyboard.press("Escape")

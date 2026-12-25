@@ -122,10 +122,21 @@ def прогон(бр, порт, ш, в, полный):
     ч.открыть(стр); стр.wait_for_timeout(500)
     ч.вкладка(стр, "m"); стр.wait_for_timeout(700)
 
+    выбор = стр.locator(".pc-react-picker")
+    ещё = стр.locator(f".pc-chm[data-mid='{СВЕЖЕЕ}'] [data-act='ch-more']")
+    if ш == 1440:
+        assert ещё.is_visible()
+        ещё.click()
+        assert стр.evaluate(МЕНЮ, СВЕЖЕЕ) == ["Копировать", "Удалить"]
+        assert not выбор.count()
+        ещё.click()
+        assert стр.evaluate(МЕНЮ, СВЕЖЕЕ) is None
+
     # ── права в полоске ──
     правая(стр, СВЕЖЕЕ)
     if стр.evaluate(МЕНЮ, СВЕЖЕЕ) != ["Копировать", "Удалить"]:
         плохо(f"{н} своё свежее, правая кнопка: полоска {стр.evaluate(МЕНЮ, СВЕЖЕЕ)}")
+    assert not выбор.count()
     for т in стр.evaluate(ВИД):
         плохо(f"{н} полоска: {т}")
     стр.mouse.move(5, 5); стр.locator(f"#presetChipCard .pc-chm[data-mid='{СВЕЖЕЕ}']").scroll_into_view_if_needed()
@@ -146,7 +157,10 @@ def прогон(бр, порт, ш, в, полный):
     if полный:
         cdp = стр.context.new_cdp_session(стр)
         cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 1})
+        assert not ещё.is_visible()
         касание(стр, cdp, СВЕЖЕЕ)
+        assert not выбор.count()
+        стр.screenshot(path=str(СНИМКИ / f"chat-long-press-{ш}.png"))
         if стр.evaluate(МЕНЮ, СВЕЖЕЕ) != ["Копировать", "Удалить"]:
             плохо(f"{н} долгое касание не открыло полоску: {стр.evaluate(МЕНЮ, СВЕЖЕЕ)}")
         # Полоска сдвигает ленту, и палец отпускается над другой кнопкой; это
@@ -156,6 +170,13 @@ def прогон(бр, порт, ш, в, полный):
             плохо(f"{н} палец, отпущенный после долгого касания, нажал кнопку под собой: «В правки» нажато у {нажато}")
         стр.keyboard.press("Escape"); стр.wait_for_timeout(150)
         касание(стр, cdp, СВЕЖЕЕ, 200)
+        assert выбор.is_visible()
+        выбор.locator(".pc-react-icon").first.evaluate("""async icon => {
+          const img = new Image();
+          img.src = getComputedStyle(icon).backgroundImage.slice(5,-2);
+          await img.decode();
+        }""")
+        стр.screenshot(path=str(СНИМКИ / f"chat-short-tap-{ш}.png"))
         if стр.evaluate(МЕНЮ, СВЕЖЕЕ) is not None:
             плохо(f"{н} короткое касание открыло полоску")
         cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})

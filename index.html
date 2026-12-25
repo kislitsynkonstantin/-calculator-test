@@ -43542,10 +43542,13 @@ function лентаЧата(о) {
         : (отл.новое ? 'Отменить отправку в проверку' : 'Отменить снятие с проверки')) + '">Отменить</button>' : '';
     const уФлага = отл && отл.что !== 'done' ? отмена : '', уГалки = отл && отл.что === 'done' ? отмена : '';
     h += '<div class="pc-chm' + (мой ? ' me' : '') + (сделано ? ' done' : '') + '" id="pcChm-' + ид + '" data-mid="' + ид + '">'
-      + (_чатМеню === String(с.id) ? кнопкиРеакций(String(с.id),true) : '')
+      + (_толькоРеакции && _чатМеню === String(с.id) ? кнопкиРеакций(String(с.id),true) : '')
       + '<div class="pc-chb"' + (с.__шлётся || с.__сбой ? '' : ' tabindex="0" aria-label="Реакции на сообщение" data-react-id="' + ид + '"') + '><div class="pc-chw"><b>' + escapeHtml(ктоВЧате(с)) + '</b>'
       + (датаЕсть ? ' · ' + д.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '')
-      + (с.edited_at ? '<span class="pc-ched">изменено</span>' : '') + метки + '</div>'
+      + (с.edited_at ? '<span class="pc-ched">изменено</span>' : '') + метки
+      + (!с.__шлётся && !с.__сбой && естьДействияЧата(с)
+        ? '<button type="button" class="pc-chmore" data-act="ch-more" data-mid="' + ид + '" title="Действия с сообщением" aria-label="Действия с сообщением" aria-haspopup="menu" aria-expanded="'
+          + (!_толькоРеакции && _чатМеню === String(с.id)) + '">' + ЗНАЧОК_ЕЩЁ + '</button>' : '') + '</div>'
       + цитата
       + опцииЧатаHtml(с, (с.attachments || []).filter(в => в && в.opt))
       + (с.body ? '<div class="pc-chx">' + текстЧата(с.body, отмеченныеЧата(с)) + '</div>' : '')
@@ -43954,13 +43957,6 @@ function отрисоватьЧат(к) {
     const высотаДо = лента.scrollHeight;
     лента.dataset.h = h; лента.innerHTML = h;
     тесныеСтрокиЧата(лента);
-    // При удержании оставляем место для действий под сообщением.
-    const сетка = лента.querySelector('.pc-react-grid');
-    const строка = сетка?.closest('.pc-chm');
-    if (строка?.querySelector('.pc-chmenu') && лента.clientHeight) {
-      const доступно = лента.clientHeight - (строка.offsetHeight - сетка.offsetHeight) - 8;
-      сетка.style.maxHeight = Math.max(76, Math.min(207, доступно)) + 'px';
-    }
     if (_чатСверху) {
       // Ранние встали сверху — на экране остаётся то же сообщение, что было.
       _чатСверху = false;
@@ -44938,6 +44934,9 @@ async function убратьСтрокуЧата(ид) {
     if (код === _чат.код) showToast('Не удалось убрать строку из чата');
   }
 }
+function естьДействияЧата(с) {
+  return !!String(с.body || '').trim() || можноУдалитьВЧате(с);
+}
 function менюСообщенияЧата(с) {
   if (_толькоРеакции || !_чатМеню || String(_чатМеню) !== String(с.id)) return '';
   const ид = escapeHtml(String(с.id));
@@ -44952,22 +44951,18 @@ function открытьМенюЧата(ид, только = false) {
   if (!с || (с.kind || 'msg') !== 'msg' || с.__шлётся) return false;
   if (с.deleted_at && (только || !можноУбратьСтрокуЧата(с))) return false;
   if (с.__сбой) return false;
-  _категорияРеакций = только ? -1 : 0;
+  if (!только && !с.deleted_at && !естьДействияЧата(с)) return false;
+  _категорияРеакций = -1;
   _толькоРеакции = только;
   _чатМеню = String(ид);
   отрисоватьЧат();
   const л = document.getElementById('pcChatList'), п = л?.querySelector('.pc-react-picker');
-  const меню = л?.querySelector('.pc-chdel .pc-chmenu');
+  const меню = л?.querySelector('.pc-chmenu');
   if (меню) {
     const низ = меню.getBoundingClientRect().bottom - л.getBoundingClientRect().bottom;
     if (низ > 0) л.scrollTop += низ + 2;
   }
   if (п) {
-    const действия = п.closest('.pc-chm').querySelector('.pc-chmenu');
-    if (действия) {
-      const низ = действия.getBoundingClientRect().bottom - л.getBoundingClientRect().bottom;
-      if (низ > 0) л.scrollTop += низ + 2;
-    }
     const верх = п.getBoundingClientRect().top - л.getBoundingClientRect().top;
     if (верх < 0) л.scrollTop += верх - 3;
   }
@@ -47297,8 +47292,9 @@ document.addEventListener('pointerdown', function (e) {
   clearTimeout(_чатДолгое && _чатДолгое.т);
   _чатДолгое = { x, y, т: setTimeout(function () {
     _чатДолгое = null;
+    _чатГлушитьКлик = true;
     if (!_толькоРеакции && String(_чатМеню) === String(ид)) return;
-    if (открытьМенюЧата(ид)) { _чатГлушитьКлик = true; try { navigator.vibrate && navigator.vibrate(15); } catch (er) {} }
+    if (открытьМенюЧата(ид)) { try { navigator.vibrate && navigator.vibrate(15); } catch (er) {} }
   }, ДОЛГОЕ_НАЖАТИЕ_МС) };
 }, true);
 // Прокрутку пальцем браузер сам обрывает событием pointercancel; событие
@@ -47318,7 +47314,8 @@ document.addEventListener('contextmenu', function (e) {
   // отпущенный следом, иначе закрыл бы полоску как нажатие мимо. У мыши
   // правая кнопка нажатия следом не даёт — глушить нечего.
   const ид = м.getAttribute('data-mid'), касание = !!_чатДолгое;
-  if ((_толькоРеакции || String(_чатМеню) !== String(ид)) && открытьМенюЧата(ид) && касание) _чатГлушитьКлик = true;
+  if (касание) _чатГлушитьКлик = true;
+  if (_толькоРеакции || String(_чатМеню) !== String(ид)) открытьМенюЧата(ид);
 }, true);
 // Палец, отпущенный после долгого нажатия, — не нажатие. Полоска, вставшая
 // под пузырём, сдвигает ленту, и палец отпускается уже над другой кнопкой —
@@ -49965,6 +49962,11 @@ function нажатиеВКарточке(e) {
     }
     return;
   }
+  if (act === 'ch-more') {
+    if (!_толькоРеакции && _чатМеню === кн.dataset.mid) закрытьМенюЧата();
+    else if (открытьМенюЧата(кн.dataset.mid) && !e.detail) к.querySelector('.pc-chmenu button')?.focus();
+    return;
+  }
   if (act === 'ch-react-close') { закрытьМенюЧата(); return; }
   if (act === 'ch-react') {
     изменитьРеакцию(кн.closest('.pc-chm').dataset.mid,кн.dataset.reaction);
@@ -49972,7 +49974,7 @@ function нажатиеВКарточке(e) {
   }
   const пузырь = !act && e.target.closest('[data-react-id]');
   if (пузырь && !e.target.closest('a,button,input,textarea') && !window.getSelection()?.toString()) {
-    if (_чатМеню === пузырь.dataset.reactId) закрытьМенюЧата();
+    if (_толькоРеакции && _чатМеню === пузырь.dataset.reactId) закрытьМенюЧата();
     else показатьРеакции(пузырь.dataset.reactId,false);
     return;
   }
@@ -58506,6 +58508,11 @@ body.dark .pc-card .pc-react-chip[aria-pressed=true]{background:#ffffff25}
 .pc-card .pc-chm.pc-chm-flash .pc-chb{animation:pcChFlash 2.1s ease}
 @keyframes pcChFlash{0%,55%{box-shadow:0 0 0 2px var(--pc-acc)}100%{box-shadow:0 0 0 2px transparent}}
 .pc-card .pc-chw{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;font-size:.6rem;line-height:1.6;color:var(--pc-ink3)}
+.pc-card .pc-chw .pc-chmore{display:none}
+@media (any-pointer:fine){
+  .pc-card .pc-chw .pc-chmore{display:inline-flex;align-items:center;justify-content:center;margin:-4px -4px -4px auto;width:28px;height:24px;border:0;padding:0;border-radius:6px;background:none;color:var(--pc-ink2);cursor:pointer}
+  .pc-card .pc-chw .pc-chmore:is(:hover,:focus-visible,[aria-expanded="true"]){color:var(--pc-ink);background:var(--pc-rule)}
+}
 .pc-card .pc-chw b{font-weight:600;color:var(--pc-ink2)}
 .pc-card .pc-cht{margin-left:4px;padding:0 6px;border-radius:8px;background:var(--pc-warm-tint);color:var(--pc-warm-ink);font-size:.56rem;font-weight:600;line-height:15px}
 .pc-card .pc-cht.pc-cht-ok{background:var(--pc-bg);color:var(--pc-acc)}
