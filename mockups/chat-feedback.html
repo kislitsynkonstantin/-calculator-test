@@ -22,8 +22,6 @@ h2{font-size:15px;letter-spacing:-.01em;font-weight:600;margin:23px 0 9px}
 .controls button{background:var(--paper);border-radius:14px;min-height:58px;font-weight:500;font-size:14px;justify-content:flex-start;padding:6px 12px;gap:11px;box-shadow:0 1px 4px #142b1510}
 .controls button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--lime);color:var(--green)}
 .controls svg{color:var(--green)}
-#styles{grid-template-columns:repeat(3,1fr)}
-#styles button{flex-direction:column;gap:5px;padding:12px 0}
 .hint{min-height:2.9em;font-size:13px;line-height:1.45;margin:10px 0 0;color:var(--hint)}
 p{font-size:14px;color:var(--hint);margin:20px 0 0}
 .card{background:var(--paper);border-radius:24px;padding:19px;box-shadow:var(--shade);border:1px solid var(--line);font-size:14px;min-width:0}
@@ -36,22 +34,26 @@ nav>*{padding:9px 0}
 #news button svg{margin-left:auto;width:17px}
 #news i{width:20px}
 #news i+i{margin-left:-6px;margin-right:4px}
-#news.list{background:var(--paper);border:1px solid var(--line);padding:0 10px}
-#news.list button{justify-content:flex-start;padding:8px 0;text-align:left;gap:9px;border-radius:0}
-#news.list button+button{border-top:1px solid var(--line)}
-#news.list .detail{min-width:0;color:var(--ink)}
+#news button{min-height:44px;text-align:left}
+#news[data-bar="1"]{background:var(--chip)}
+#news .people{display:flex;align-items:center;margin-right:2px}
+#news .face{width:26px;height:26px;font-size:12px;border:2px solid var(--chip)}
+#news .face+.face{margin-left:-7px}
+#news .detail{min-width:0;flex:1;color:var(--ink)}
 .detail span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:400;color:var(--hint)}
-#news.list i{width:24px}
-#news.list .face{width:29px;height:29px;flex:none;font-size:13px}
-#chat{position:relative;display:flex;align-items:center;color:var(--ink);font-weight:600;gap:5px;border-bottom:2px solid var(--lime);border-radius:0;min-height:38px;padding:0}
-#chat:disabled{opacity:1;cursor:default}
+#news[data-bar="2"]{background:transparent;border-radius:0}
+#news[data-bar="2"] button{padding:5px 6px;gap:10px}
+#news[data-bar="2"] button:before{content:"";align-self:stretch;border-left:3px solid var(--lime);border-radius:5px}
+#news[data-bar="2"] i{width:26px}
+#news[data-bar="3"]{background:transparent;align-items:center}
+#news[data-bar="3"] button{width:auto;border-radius:24px;background:var(--soft);min-height:36px;padding:6px 14px}
+nav button{font-size:inherit;gap:4px;border-bottom:2px solid transparent;border-radius:0;color:var(--hint)}
+nav button[aria-pressed=true]{color:var(--ink);font-weight:600;border-color:var(--lime)}
+#other{padding:14px 0 30px;min-height:220px}
+#other p{padding:14px 0;margin:0;border-bottom:1px solid var(--line)}
 .badge{border-radius:12px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 5px;font-size:12px;background:#397521;color:white}
-#float{background:var(--paper);position:absolute;right:8px;bottom:9px;border-radius:50%;width:46px;height:46px;color:var(--green);box-shadow:0 3px 14px #16212233;border:1px solid var(--line);z-index:2}
-#float .badge{position:absolute;top:-5px;right:-4px}
-#float i{width:24px}
 .thread{position:relative}
 #feed{max-height:596px;overflow:auto;scrollbar-width:thin;padding:4px 3px 6px;scroll-padding:6px;overscroll-behavior:contain}
-#float:not([hidden])+#feed{padding-bottom:65px}
 .msg{border-radius:16px 16px 16px 4px;background:var(--chip);padding:10px 13px;max-width:90%;position:relative;margin:0 auto 10px 0;cursor:pointer;overflow-wrap:anywhere;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .msg.mine{background:var(--own);margin:0 0 10px auto;border-radius:16px 16px 4px 16px}
 .meta{color:var(--hint);font-size:12px;min-height:20px;margin-right:27px}
@@ -78,12 +80,7 @@ i.logo:before{content:'';display:block;background:#76a43e;height:2px;width:17px;
 .sample{position:relative;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;flex:none}
 .square{background:rgba(25,44,64,.12);border-radius:9px}
 .dark .square{background:rgba(255,255,255,.19)}
-.circle{background:var(--soft)}
-.tick{background:#8572da22;border-radius:13px}
-.tick svg{position:absolute;right:0;bottom:0;border-radius:50%;width:16px;height:16px;background:#7656ca;stroke:white;stroke-width:3.2;border:1.5px solid var(--paper)}
 .chip[aria-pressed=true]{background:#3787ed;color:white}
-[data-skin="1"] .chip[aria-pressed=true]{background:#559040}
-[data-skin="2"] .chip[aria-pressed=true]{background:#7656ca}
 .face.me{background:#d68652}
 .face.anna{background:#ae5f82}
 .chip .face+.face{margin-left:-9px}
@@ -94,111 +91,112 @@ i.logo:before{content:'';display:block;background:#76a43e;height:2px;width:17px;
 #status:not(:empty){padding:6px 0}
 .foot{padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--hint);text-align:center}
 [hidden]{display:none!important}
-@media(hover:hover){button:enabled:hover{background:var(--chip)}.grid button:hover,.tabs .brand:hover{background:transparent}.grid button:hover .sample:not(.square,.circle,.tick),.more:hover{background:var(--chip)}}
+@media(hover:hover){button:enabled:hover{background:var(--chip)}.grid button:hover,.tabs .brand:hover{background:transparent}.grid button:hover .sample:not(.square),.more:hover{background:var(--chip)}}
 @media(max-width:800px){
 header,main{max-width:480px;padding:0 12px}header{margin:5px auto;gap:0;font-size:12px}
 main{display:block;padding-bottom:20px}aside small,aside p{display:none}
 h1{font-size:20px;margin:3px 0 12px}
 h2{font-size:13px;margin:9px 2px 5px;color:var(--hint)}
-.controls,#styles{display:flex;gap:2px;padding:3px;background:var(--line);border-radius:14px}
-.controls button,#styles button{flex:1;justify-content:center;flex-direction:row;font-size:13px;min-height:41px;background:none;padding:0;box-shadow:none;border-radius:11px}
-.controls button[aria-pressed=true],#styles button[aria-pressed=true]{box-shadow:0 2px 4px #0001;background:var(--paper);color:var(--green)}
+.controls{display:flex;gap:2px;padding:3px;background:var(--line);border-radius:14px}
+.controls button{flex:1;justify-content:center;flex-direction:row;font-size:13px;min-height:41px;background:none;padding:0;box-shadow:none;border-radius:11px}
+.controls button[aria-pressed=true]{box-shadow:0 2px 4px #0001;background:var(--paper);color:var(--green)}
 .controls .sample,.controls button>svg{display:none}
 .card{margin-top:14px;padding:13px 11px;border-radius:20px}
 #feed{max-height:none;overflow:visible}.grid{max-height:136px}.grid button{min-height:44px}
-#float{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));right:max(30px,50% - 210px)}
-#float:not([hidden])+#feed{padding-bottom:53px}
 }
-@media(max-width:365px){.sample{width:37px;height:37px}.grid i{width:24px}.picker{padding-inline:4px}.title{font-size:14px}.tabs button{padding-inline:6px}#news button,.controls button,#styles button{font-size:12px}.actions{gap:0}.actions button{padding:0 6px}.file{font-size:11px}.card{font-size:13px}nav{font-size:12px}}
+@media(max-width:365px){.sample{width:37px;height:37px}.grid i{width:24px}.picker{padding-inline:4px}.title{font-size:14px}.tabs button{padding-inline:6px}#news button,.controls button{font-size:12px}.actions{gap:0}.actions button{padding:0 6px}.file{font-size:11px}.card{font-size:13px}nav{font-size:12px}}
 </style>
 <header><strong>БАНЯ МСК</strong><button id="reset">Сначала</button><button id="theme" aria-label="Сменить тему"></button></header>
 <main><aside><small>Баня МСК · Макет</small><h1>Реакции в чате</h1>
 <h2 id="nl">Новые реакции</h2>
 <div id="notices" class="controls" role="group" aria-labelledby="nl"></div>
 <p class="hint" id="explain"></p>
-<h2 id="sl">Выделение смайлов</h2>
-<div id="styles" class="controls" role="group" aria-labelledby="sl"></div>
-<p class="hint">Попробуй выбрать до трёх смайлов. Четвёртый заменит первый. Нажми ещё раз, чтобы снять реакцию.</p>
+<p class="hint">Выделение как в Telegram. Переключись на «Проверку», чтобы увидеть счётчик новых сообщений у вкладки «Чат».</p>
 </aside>
 <section class="card"><small>Общий пресет</small><div class="title">Лесной · 8 × 9 м <code>314 159</code></div>
-<nav><span>Пресет</span><span>Журнал</span><span>Проверка</span><button id="chat">Чат</button></nav>
+<nav><button data-pane="0">Пресет</button><button data-pane="1">Журнал</button><button data-pane="2">Проверка</button><button data-pane="3" id="chat">Чат</button></nav>
+<div id="other" hidden></div><div id="conversation">
 <div id="news"></div><div id="status" role="status"></div>
-<div class="thread"><button id="float" hidden></button><div id="feed"></div></div>
-<div class="foot">Нажми на сообщение, чтобы выбрать реакцию.<br>«Сначала» вернёт две новые реакции.</div></section></main>
+<div class="thread"><div id="feed"></div></div>
+<div class="foot">Открой «Проверку», чтобы увидеть счётчик сообщений. «Сначала» вернёт новые реакции.</div></div></section></main>
 <script>
 const $=s=>document.querySelector(s), feed=$('#feed'),statusBox=$('#status'),news=$('#news')
 const svg=d=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg>'
 const cross=svg('M6 6l12 12m0-12L6 18'),check=svg('M5 12l5 5L20 7')
 const names=["ОК", "Поддерживаю", "Готово", "Дальше", "Вопрос", "Внимание", "Согласовано", "Отклонено", "Важно", "Проверить", "В ожидании", "Дата", "Заметка", "Подписать", "Вложение", "Фото", "Позвонить", "Запомнить", "Чертёж", "Размеры", "Работы", "Кладка", "Древесина", "Стройка", "Объект", "Ключи", "Оплата", "Идея", "Цель", "Срок", "Баня МСК"]
 const icon=n=>n===30?'<i class="logo">БАНЯ<br>МСК</i>':`<i style="background-position:${n%6*20}% ${Math.floor(n/6)*25}%"></i>`
-const styles=['square','circle','tick']
-const options=['Полоса','Список','Вкладка','Кнопка']
-const hints=['Нажимай на полосу над сообщениями, чтобы перейти к каждой новой реакции по очереди.','Сразу видно, кто отреагировал и на какой текст. Выбери нужную строку.','Нажми на счётчик у вкладки «Чат», чтобы открыть список новых реакций.','Кнопка со счётчиком внизу чата ведёт к следующему сообщению с новой реакцией.']
+const options=['Фон','Имена','Цитата','Капсула']
+const hints=['Исходная полоса со смайлами и числом новых реакций.','На одной строке видно, кто отреагировал и какие смайлы выбрал.','Под именем виден текст сообщения. Нажми, чтобы перейти к нему.','Компактная кнопка по центру чата. Нажимай, чтобы просмотреть реакции по очереди.']
 const glyphs=['M3 6h18v12H3zM7 12h5m3-2 2 2-2 2','M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h12','M3 6h10v5h8v9H3zM17 5h4M5 15h5','M16 5a9 9 0 1 0 3 3M8 12h8m-4-4 4 4-4 4M19 2v4m-2-2h4']
 const arrow=svg('M5 12h14m-6-6 6 6-6 6')
-const chat=$('#chat'),floating=$('#float')
-let variant=0, expanded=false
+const chat=$('#chat')
+let variant=0,pane=3,incoming=0
+function renderPane(){
+ document.querySelectorAll('[data-pane]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pane===pane))
+ chat.innerHTML='Чат'+(incoming?'<span class="badge">2</span>':'')
+ chat.setAttribute('aria-label',incoming?'Чат, 2 непрочитанных сообщения':'Чат')
+ $('#conversation').hidden=pane!==3
+ $('#other').hidden=pane===3
+ $('#other').innerHTML=['<b>Лесной · 8 × 9 м</b><p>Каркасный дом · 1 этаж</p><p>Площадь дома · 72 м²</p>','<b>Сегодня</b><p>14:38 · Изменена планировка</p><p>14:35 · Добавлен комплект документов</p>','<b>Автоматическая проверка</b><p>Ошибок не найдено</p><p>Планировка ждёт согласования</p>',''][pane]
+}
 function participants(r){return '<span class="face '+(r.id===1?'anna':'')+'">'+r.who[0]+'</span>'}
 function renderNews(){
- const n=unread.length, badge='<span class="badge">'+n+'</span>'
- const label=n===2?'2 новые реакции':'1 новая реакция'
- chat.disabled=variant!==2||!n
- chat.innerHTML='Чат'+(chat.disabled?'':badge)
- chat.setAttribute('aria-label',chat.disabled?'Чат':'Чат, '+label)
- if(chat.disabled)chat.removeAttribute('aria-expanded')
- else chat.setAttribute('aria-expanded',expanded)
- floating.hidden=variant!==3||!n
- floating.innerHTML=n?icon(unread[0].n)+badge:''
- floating.setAttribute('aria-label','Перейти к сообщению · '+label)
- news.hidden=!n||variant===3||(variant===2&&!expanded)
- news.classList.toggle('list',variant!==0)
- news.innerHTML=variant===0?'<button data-go="0">'+unread.map(r=>icon(r.n)).join('')+label+arrow+'</button>':
-  unread.map((r,i)=>`<button data-go="${i}">${participants(r)}<span class="detail">${r.who}<span>${msgs[r.id][2]}</span></span>${icon(r.n)}${arrow}</button>`).join('')
+ const n=unread.length
+ news.hidden=!n;news.dataset.bar=variant
+ if(!n){news.innerHTML='';return}
+ const label=n===2?'2 новые реакции':'1 новая реакция', first=unread[0]
+ const icons=unread.map(r=>icon(r.n)).join('')
+ const bars=[
+  icons+label,
+  '<span class="people">'+unread.map(participants).join('')+'</span>'+unread.map(r=>r.who).join(' и ')+icons,
+  icon(first.n)+'<span class="detail">'+first.who+(n>1?' · ещё 1 реакция':'')+'<span>'+msgs[first.id][2]+'</span></span>',
+  label+icons
+ ]
+ news.innerHTML='<button data-go="0" aria-label="'+label+'. Перейти к сообщению">'+bars[variant]+arrow+'</button>'
 }
-
-const sample=(n,s)=>`<span class="sample ${s||''}">${icon(n)}${s==='tick'?check:''}</span>`
+const sample=(n,on)=>`<span class="sample ${on?'square':''}">${icon(n)}</span>`
 const msgs=[
  ['Анна','14:31','Проверь, пожалуйста, планировку.'],
  ['Вы','14:35','Отправил комплект без ТЗ.'],
  ['Вы','14:38','Перенёс вход на террасу. Так оставляем?']
 ]
 const received=[{id:1,who:'Анна',n:1},{id:2,who:'Илья',n:2}]
-let style=0,active,mode,tab,selected,unread,focusId,recent,removed
+let active,mode,tab,selected,unread,focusId,recent,removed
 function reset(){
- active=0;mode='list';tab=0;expanded=false;selected=[[1,2],[],[]];unread=received.slice();focusId=-1;removed=[];recent=[1,2,5,9,6,25];statusBox.textContent='';render()
+ msgs.length=3;
+ active=0;mode='list';tab=0;pane=3;incoming=0;selected=[[1,2],[],[]];unread=received.slice();focusId=-1;removed=[];recent=[1,2,5,9,6,25];statusBox.textContent='';render()
 }
 function option(id,n){
  let on=selected[id].includes(n)
- return `<button class="${n===30?'brand':''}" aria-label="${names[n]}" title="${names[n]}" aria-pressed="${on}" data-n="${n}" data-id="${id}">${sample(n,on?styles[style]:'')}</button>`
+ return `<button class="${n===30?'brand':''}" aria-label="${names[n]}" title="${names[n]}" aria-pressed="${on}" data-n="${n}" data-id="${id}">${sample(n,on)}</button>`
 }
 function panel(id){
  if(active!==id)return ''
- if(mode==='actions')return `<div class="actions"><button data-action="copy">${svg('M9 8h11v13H9zM5 16H3V3h11v2')}Копировать</button>${id?'<button class="danger" data-action="delete">'+svg('M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7')+'Удалить</button>':''}<button class="close" aria-label="Закрыть" data-action="close">${cross}</button></div>`
+ if(mode==='actions')return `<div class="actions"><button data-action="copy">${svg('M9 8h11v13H9zM5 16H3V3h11v2')}Копировать</button>${id===1||id===2?'<button class="danger" data-action="delete">'+svg('M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7')+'Удалить</button>':''}<button class="close" aria-label="Закрыть" data-action="close">${cross}</button></div>`
  let list=tab?recent:names.slice(0,30).map((_,i)=>i)
  return `<div class="picker"><div class="tabs" role="tablist">${['Все','Недавние'].map((v,i)=>`<button role="tab" data-tab="${i}" aria-selected="${i===tab}">${v}</button>`).join('')}${option(id,30)}<button class="close" data-action="close" aria-label="Закрыть">${cross}</button></div><div class="grid">${list.map(n=>option(id,n)).join('')}</div></div>`
 }
 function render(){
  const url=new URL(location.href)
- url.searchParams.set('news',variant);url.searchParams.set('style',style)
+ url.searchParams.set('news',variant);url.searchParams.delete('style')
  if(location.protocol.startsWith('http'))history.replaceState(null,'',url)
 
- document.body.dataset.skin=style
+ renderPane()
  $('#notices').innerHTML=options.map((v,i)=>`<button data-notice="${i}" aria-pressed="${variant===i}">${svg(glyphs[i])}${v}</button>`).join('')
  $('#explain').textContent=hints[variant]
- $('#styles').innerHTML=['Telegram','Круг','Галочка'].map((v,i)=>`<button data-style="${i}" aria-pressed="${style===i}">${sample(1,styles[i])}${v}</button>`).join('')
  renderNews()
  feed.innerHTML=msgs.map(([who,time,text],id)=>{
   if(removed.includes(id))return ''
   const other=received.find(r=>r.id===id)
   const chips=[...new Set([...selected[id],...(other?[other.n]:[])])].map(n=>`<button class="chip" data-id="${id}" data-n="${n}" aria-label="${names[n]}" aria-pressed="${selected[id].includes(n)}">${icon(n)}${other?.n===n?participants(other):''}${selected[id].includes(n)?'<span class="face me" title="Вы">В</span>':''}</button>`).join('')
-  return panel(id)+`<article class="msg ${id?'mine':''} ${focusId===id?'focused':''}" data-msg="${id}" tabindex="0"><div class="meta">${who} · ${time}</div><button class="more" aria-label="Действия с сообщением" data-more="${id}">${svg('M5 12h.4m6.5 0h.4m6.5 0h.4').replace('viewBox','style="stroke-width:3.5" viewBox')}</button>${text}${id===1?'<div class="file">'+svg('M5 3h9l5 5v13H5zM14 3v6h5')+'Вид и план.pdf<span>497 КБ</span></div>':''}${chips?'<div class="chips">'+chips+'</div>':''}</article>`
+  return panel(id)+`<article class="msg ${id===1||id===2?'mine':''} ${focusId===id?'focused':''}" data-msg="${id}" tabindex="0"><div class="meta">${who} · ${time}</div><button class="more" aria-label="Действия с сообщением" data-more="${id}">${svg('M5 12h.4m6.5 0h.4m6.5 0h.4').replace('viewBox','style="stroke-width:3.5" viewBox')}</button>${text}${id===1?'<div class="file">'+svg('M5 3h9l5 5v13H5zM14 3v6h5')+'Вид и план.pdf<span>497 КБ</span></div>':''}${chips?'<div class="chips">'+chips+'</div>':''}</article>`
  }).join('')
 }
 function openPanel(id,actions){
  active=id;focusId=-1;mode=actions?'actions':'list';tab=0;statusBox.textContent='';render()
  const p=$('.picker,.actions'); p.scrollIntoView({block:'nearest'})
 }
-function closePanel(){expanded=false;active=-1;focusId=-1;statusBox.textContent='';render()}
+function closePanel(){active=-1;focusId=-1;statusBox.textContent='';render()}
 let hold,start,blocked=0
 function cancel(){clearTimeout(hold);start=null}
 feed.onpointerdown=e=>{
@@ -223,23 +221,32 @@ document.addEventListener('click',async e=>{
  const d=b.dataset
  if(b.id==='reset'){reset();return}
  if(b.id==='theme'){document.body.classList.toggle('dark');themeIcon();const u=new URL(location.href);u.searchParams.set('theme',document.body.classList.contains('dark')?'dark':'light');if(location.protocol.startsWith('http'))history.replaceState(null,'',u);return}
- if(b===chat){expanded=!expanded;renderNews();return}
- if(b===floating||d.go!=null){
+ if(d.pane!=null){
+  pane=+d.pane
+  if(pane!==3&&msgs.length===3)incoming=2
+  else if(incoming){
+   incoming=0;active=-1;focusId=-1
+   if(msgs.length===3)msgs.push(['Анна','14:40','Да, вход оставляем на террасе.'],['Илья','14:41','Планировку согласовал.'])
+   selected[3]??=[];selected[4]??=[]
+   statusBox.textContent='';render();$('[data-msg="3"]')?.scrollIntoView({block:'nearest'});return
+  }
+  renderPane();return
+ }
+ if(d.go!=null){
   const [r]=unread.splice(Number(d.go||0),1)
   if(!r)return
-  active=-1;focusId=r.id;expanded=false
+  active=-1;focusId=r.id
   statusBox.textContent=r.who+' '+(r.who==='Анна'?'поставила':'поставил')+' реакцию «'+names[r.n]+'»'
   render()
   $('.focused').scrollIntoView({block:'nearest'});$('.focused').focus({preventScroll:true});return
  }
  if(d.notice!=null){
-  variant=+d.notice;expanded=false;removed=[];unread=received.slice();focusId=-1;statusBox.textContent=''
+  pane=3;incoming=0;msgs.length=3;variant=+d.notice;removed=[];unread=received.slice();focusId=-1;statusBox.textContent=''
   active=0;mode='list';tab=0;render()
   if(!e.detail)$(`[data-notice="${variant}"]`).focus()
   return
  }
  if(d.more!=null){openPanel(+d.more,true);if(!e.detail)$('.actions button').focus();return}
- if(d.style!=null){style=+d.style;active=0;mode='list';tab=0;focusId=-1;statusBox.textContent='';if(!selected[0].length)selected[0]=[1,2]}
  if(d.tab!=null)tab=+d.tab
  let y=$('.grid')?.scrollTop||0
  if(d.n!=null){
@@ -253,15 +260,14 @@ document.addEventListener('click',async e=>{
   try{await navigator.clipboard.writeText(text);statusBox.textContent='Скопировано'}catch{statusBox.textContent=text}
   return
  }
- if(d.action==='delete'&&active>0){removed.push(active);unread=unread.filter(r=>r.id!==active);closePanel();statusBox.textContent='Сообщение удалено из макета';return}
+ if(d.action==='delete'&&(active===1||active===2)){removed.push(active);unread=unread.filter(r=>r.id!==active);closePanel();statusBox.textContent='Сообщение удалено из макета';return}
  render()
  if($('.grid')&&d.n!=null)$('.grid').scrollTop=y
- if(!e.detail){const selector=d.tab!=null?'[data-tab="'+tab+'"]':d.style!=null?'[data-style="'+style+'"]':'[data-n="'+d.n+'"]';$(selector)?.focus()}
+ if(!e.detail){const selector=d.tab!=null?'[data-tab="'+tab+'"]':'[data-n="'+d.n+'"]';$(selector)?.focus()}
 })
 function themeIcon(){$('#theme').innerHTML=document.body.classList.contains('dark')?svg('M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0'):svg('M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z')}
 const params=new URLSearchParams(location.search)
 if(['0','1','2','3'].includes(params.get('news')))variant=+params.get('news')
-if(['0','1','2'].includes(params.get('style')))style=+params.get('style')
 document.body.classList.toggle('dark',params.get('theme')==='dark'||(!params.has('theme')&&matchMedia('(prefers-color-scheme: dark)').matches))
 themeIcon();reset()
 </script></html>
