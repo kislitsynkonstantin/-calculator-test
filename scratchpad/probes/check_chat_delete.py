@@ -153,6 +153,22 @@ def прогон(бр, порт, ш, в, полный):
         if стр.evaluate(МЕНЮ, ид) is not None:
             плохо(f"{н} Escape не закрыл полоску")
 
+    # У чужого файла без текста и прав удаления удержание закрывает выбор реакций.
+    assert стр.evaluate("""id => {
+        const msg = сообщениеЧата(id), body = msg.body, attachments = msg.attachments;
+        try {
+            msg.body = '';
+            msg.attachments = сообщениеЧата('55555555-5555-4555-8555-555555555555').attachments;
+            открытьМенюЧата(id, true);
+            if (!document.querySelector('.pc-react-picker')) return false;
+            открытьМенюЧата(id);
+            return !document.querySelector('.pc-react-picker, .pc-chmenu');
+        } finally {
+            Object.assign(msg, {body, attachments});
+            отрисоватьЧат();
+        }
+    }""", ЧУЖОЕ)
+
     # ── долгое касание пальцем ──
     if полный:
         cdp = стр.context.new_cdp_session(стр)
