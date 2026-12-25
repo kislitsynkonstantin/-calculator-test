@@ -25173,6 +25173,10 @@ const PP_ПОКРАСКА = [
   { label: 'Задаток по договору покраски', sub: '', pct: 0 },
   { label: 'Финальный платёж', sub: '', pct: 0, finalFixed: 50000 },
 ];
+const PP_ENGINEERING = [
+  {...PP_DEFAULT_PAYMENT_FALLBACK[0],pct:70,engineeringDefault:true},
+  {...PP_DEFAULT_PAYMENT_FALLBACK[1]},
+];
 // Состав определяет шаблон. Номер пользовательского договора меняется от пресета к пресету.
 function идИнженерки() {
   if (currentTech === 'steam') return null;
@@ -25184,7 +25188,7 @@ function договорПокраски(c) { return !!c && (c.code === 'ПОК' 
 // правила нет, и план делится общим образцом.
 function платежиПоУмолчанию(c) {
   if (!c) return null;
-  if (c.id === идИнженерки()) return PP_DEFAULT_PAYMENT_FALLBACK;
+  if (c.id === идИнженерки()) return PP_ENGINEERING;
   if (договорПокраски(c)) return PP_ПОКРАСКА;
   if (typeof currentTech !== 'undefined' && currentTech === 'steam') return PP_DEFAULT_PAYMENTS_STEAM[c.id] || null;
   const брус = typeof currentTech !== 'undefined' && currentTech === 'glulam';
@@ -25193,6 +25197,20 @@ function платежиПоУмолчанию(c) {
 
 function getPPContracts() {
   return contractsConfig.map(c => {
+    // Пустой договор уже получил общий график до переноса раздела.
+    // Меняем только стандартную пару, сохраняя пользовательские этапы и суммы.
+    const st = ppState[c.id];
+    if (c.payments?.length === 2 && c.payments[1].final && !c.payments.some(p=>p.custom)
+        && !st?.руками && !st?.отложен && !st?.сброшен) {
+      const first = c.payments[0];
+      if (c.id === идИнженерки() && first.pct === 50 && (!st || st.база === 0)) {
+        first.pct = PP_ENGINEERING[0].pct;
+        first.engineeringDefault = true;
+      } else if (first.engineeringDefault && c.id !== идИнженерки()) {
+        first.pct = PP_DEFAULT_PAYMENT_FALLBACK[0].pct;
+        delete first.engineeringDefault;
+      }
+    }
     // Lazily init payments on the config object so mutations persist
     if (!c.payments) {
       c.payments = (платежиПоУмолчанию(c) || PP_DEFAULT_PAYMENT_FALLBACK).map(p => ({...p}));
@@ -25318,6 +25336,7 @@ function ppInitContractТело(contract, итогЗадан) {
     // платежа 435 000 ₽ при смете 430 500 ₽: «Этап за фундамент в платежном
     // плане ставь кратно 5 тыс., но с округлением вниз… А на финальный платёж
     // ставь остатки также»).
+    if (p.engineeringDefault && contract.id === идИнженерки()) return Math.round(total * p.pct / 100);
     if (p.foundationFixed) return ppRoundВниз(foundationAmt);
     if (p.roofAdjusted) return ppRound(total * p.pct / 100); // fixed % only, no foundation subtraction
     return ppRound(total * p.pct / 100);
@@ -57194,7 +57213,7 @@ async function загрузитьСправку() {
                 if(old)old.outerHTML=bell;
                 else if(!list.textContent.includes('Период истории уведомлений'))list.insertAdjacentHTML('beforeend',bell);
                 if(!list.textContent.includes('Договор на инженерку.'))list.insertAdjacentHTML('beforeend',`<div class="upd-group">Договоры</div>
-<div class="upd-item"><strong>Договор на инженерку.</strong> В платёжном плане оставь в отдельном договоре только раздел «Инженерные коммуникации». В меню печати после отделки появится «Договор на инженерку». К номеру добавится «-ИНЖ». Сумма и платежи берутся из плана этого договора.<br><br>По умолчанию срок составляет 50 рабочих дней. Измени его в поле «Срок». Пресет запомнит это значение отдельно от сроков основного договора и отделки.</div>
+<div class="upd-item"><strong>Договор на инженерку.</strong> В платёжном плане оставь в отдельном договоре только раздел «Инженерные коммуникации». В меню печати после отделки появится «Договор на инженерку». К номеру добавится «-ИНЖ». По умолчанию первый платёж — 70 %, второй — 30 %. Суммы можно изменить в платёжном плане.<br><br>По умолчанию срок составляет 50 рабочих дней. Измени его в поле «Срок». Пресет запомнит это значение отдельно от сроков основного договора и отделки.</div>
 <div class="upd-item"><strong>Инженерка в чате.</strong> Чтобы отправить договор отдельно, введи /инженерка или выбери «Инженерка» в команде /договор. Команды доступны, пока инженерные коммуникации выделены в отдельный договор.</div>`);
                 html=tpl.innerHTML;
               }

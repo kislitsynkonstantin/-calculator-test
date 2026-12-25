@@ -22,9 +22,23 @@ SEED = """async () => {
   if (идИнженерки()!==null) throw Error('Section 12 still belongs to the main contract');
   contractsConfig.forEach(c=>c.sections=c.sections.filter(k=>k!=='engineering'));
   contractsConfig.push({id:7,name:'Договор 3',
-    color:'#137788',sections:['engineering']});
+    color:'#137788',sections:[]});
+  const empty=getPPContracts().find(c=>c.id===7);
+  ppInitContract(empty,0);
+  if(empty.payments[0].pct!==50)throw Error('Generic default changed');
+  contractsConfig.find(c=>c.id===7).sections.push('engineering');
   contractsNextId=8;
   calc();
+  const eng=getPPContracts().find(c=>c.id===7);
+  ppInitContract(eng);
+  const amounts=()=>getContractVarsKar(7).paymentRows.map(r=>r.amount).join(',');
+  if(amounts()!=='86419,37037')throw Error('Default: '+amounts());
+  ppState[7].amounts=[70000]; ppState[7].finalAmt=53456;
+  ppПравкаРуками(7);
+  if(amounts()!=='70000,53456')throw Error('Manual: '+amounts());
+  delete contractsConfig.find(c=>c.id===7).payments;
+  ppInitContract(getPPContracts().find(c=>c.id===7));
+  if(amounts()!=='86419,37037')throw Error('Reset: '+amounts());
   const state=collectState();
   // Older presets do not have an explicit engineering term.
   delete state.contractData.termDays.eng;
