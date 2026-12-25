@@ -12,7 +12,7 @@
     все с галочкой; спецификация — строкой на каждый договор платёжного плана
     («Спецификация · Основной договор»), в ней разделы своего договора и его
     номер с кодом, выбор разделов в окне печати после сборки прежний; снятая галочка снимается и помнится, число на кнопке
-    «Печать» меняется, без единой галочки печать выключена;
+    «Скачать отдельными PDF» меняется, без единой галочки обе кнопки выключены;
   • менеджеру до согласования договорные документы в списке приглушены, без
     галочки и со словами «После согласования спецификации»;
   • комплект — один документ: Chromium печатает его в PDF ровно на столько
@@ -25,7 +25,7 @@
     заголовка, не вплотную, тише строк, поле нажатия не меньше 38 px;
   • вёрстка на 390 и 1440: «Печать / PDF» и «Печатать всё» в одном ряду,
     на 1440 весь ряд кнопок — одной строкой; список в экране, строки списка
-    и кнопка печати не ниже 44 px по полю нажатия.
+    и обе кнопки PDF не ниже 44 px по полю нажатия.
 
     python3 check_print_all.py
 """
@@ -53,8 +53,8 @@ def плохо(т):
   const м = document.getElementById('printAllMenu'), мр = м.getBoundingClientRect();
   if (мр.left < 0 || мр.right > W + .5) н.push('список за краем экрана: ' + Math.round(мр.left) + '/' + Math.round(мр.right));
   if (м.scrollWidth > м.clientWidth + 1) н.push('список шире себя');
-  м.querySelectorAll('.pa-i, .pa-go').forEach(б => { const р = б.getBoundingClientRect();
-    if (р.height < 37.5) н.push('поле нажатия ' + б.className + ' по высоте ' + Math.round(р.height)); });
+  м.querySelectorAll('.pa-i, .pa-f button').forEach(б => { const р = б.getBoundingClientRect();
+    if (р.height < 43.5) н.push('поле нажатия ' + б.className + ' по высоте ' + Math.round(р.height)); });
   if (document.documentElement.scrollWidth > W + 1) н.push('страница шире экрана');
   return н; }"""
 
@@ -145,9 +145,11 @@ def прогон(бр, порт, ш, полный):
     стр.screenshot(path=str(СНИМКИ / f"print-all-{ш}.png"))
     # Галочка снимается, число на кнопке меняется, без галочек печать выключена.
     стр.locator("#printAllMenu .pa-i", has_text="Согласие").click(); стр.wait_for_timeout(200)
-    кн = стр.evaluate("() => ({ т: document.querySelector('#printAllMenu .pa-go').textContent.trim(), выкл: document.querySelector('#printAllMenu .pa-go').disabled })")
+    кн = стр.locator('#printAllMenu .pa-split b').inner_text()
+    if стр.locator('#printAllMenu .pa-go').inner_text().strip() != 'Скачать одним PDF':
+        плохо(f"{н} неверная подпись единого PDF")
     с = стр.evaluate(СПИСОК)
-    if кн["т"] != "Печать · 7" or [х["да"] for х in с][-1]:
+    if кн != "7" or [х["да"] for х in с][-1]:
         плохо(f"{н} снятая галочка: {кн}, {с[-1]}")
     # Список не закрывается от галочки — их ставят по одной (Константин,
     # 18.10.2026: «чтобы можно было галочки по одной нажимать и окно не
@@ -157,8 +159,8 @@ def прогон(бр, порт, ш, полный):
         плохо(f"{н} список «Печатать всё» закрылся после галочки")
     else:
         стр.locator("#printAllMenu .pa-i", has_text="Правила").click(); стр.wait_for_timeout(200)
-        кн2 = стр.evaluate("() => document.querySelector('#printAllMenu .pa-go').textContent.trim()")
-        if not стр.evaluate(открыт) or кн2 != "Печать · 6":
+        кн2 = стр.evaluate("() => document.querySelector('#printAllMenu .pa-split b').textContent.trim()")
+        if not стр.evaluate(открыт) or кн2 != "6":
             плохо(f"{н} вторая галочка подряд: список открыт {стр.evaluate(открыт)}, кнопка «{кн2}»")
         стр.locator("#printAllMenu .pa-i", has_text="Правила").click(); стр.wait_for_timeout(200)
     стр.evaluate("() => { закрытьКомплект(); }"); стр.locator("#printAllBtn").click(); стр.wait_for_timeout(200)
@@ -173,10 +175,10 @@ def прогон(бр, порт, ш, полный):
           return б ? б.textContent.trim() : null; }""")
     if все() != "Выбрать все":
         плохо(f"{н} одна галочка снята, а переключатель «{все()}», ждём «Выбрать все»")
-    for ждём_да, ждём_кн, ждём_надпись in ((True, "Печать · 8", "Снять все"), (False, "Печать", "Выбрать все"), (True, "Печать · 8", "Снять все")):
+    for ждём_да, ждём_кн, ждём_надпись in ((True, "8", "Снять все"), (False, "0", "Выбрать все"), (True, "8", "Снять все")):
         стр.locator("#printAllMenu .pa-all").click(); стр.wait_for_timeout(200)
         с_ = стр.evaluate(СПИСОК)
-        кн_ = стр.evaluate("() => document.querySelector('#printAllMenu .pa-go').textContent.trim()")
+        кн_ = стр.evaluate("() => document.querySelector('#printAllMenu .pa-split b').textContent.trim()")
         if not стр.evaluate(открыт):
             плохо(f"{н} список закрылся после «{ждём_надпись if not ждём_да else 'Выбрать все'}»"); break
         if any(х["да"] != ждём_да for х in с_) or кн_ != ждём_кн or все() != ждём_надпись:
@@ -197,8 +199,8 @@ def прогон(бр, порт, ш, полный):
         return н; }"""):
         плохо(f"{н} {т}")
     стр.evaluate("() => { документыКомплекта().forEach(х => _комплектСнято.add(х.к)); отрисоватьКомплект(); }")
-    if not стр.evaluate("() => document.querySelector('#printAllMenu .pa-go').disabled"):
-        плохо(f"{н} без единой галочки печать не выключена")
+    if not стр.evaluate("() => document.querySelectorAll('#printAllMenu .pa-f button:disabled').length === 2"):
+        плохо(f"{н} при пустом выборе остались активные кнопки PDF")
     стр.evaluate("() => { _комплектСнято.clear(); отрисоватьКомплект(); }")
     # Ордер помнится в расчёте и в комплект идёт таким, каким его выставили
     # (Константин 18.10.2026: «Приходник заранее выставляем платёж и дату,
@@ -269,8 +271,8 @@ def менеджер(бр, порт):
     закр = [х for х in с if х["выкл"]]
     if откр != ["Спецификация · Основной договор", "Спецификация · Договор на отделку", "Вид и план"] or not закр or any(х["да"] or х["почему"] != "После согласования спецификации" for х in закр):
         плохо(f"[менеджер] список до согласования: {с}")
-    if стр.evaluate("() => document.querySelector('#printAllMenu .pa-go').textContent.trim()") != "Печать · 3":
-        плохо("[менеджер] на кнопке печати не три документа")
+    if стр.evaluate("() => document.querySelector('#printAllMenu .pa-split b').textContent.trim()") != "3":
+        плохо("[менеджер] на кнопке отдельных PDF не три документа")
     # Переключатель всех не трогает закрытые документы.
     стр.locator("#printAllMenu .pa-all").click(); стр.wait_for_timeout(150)
     стр.locator("#printAllMenu .pa-all").click(); стр.wait_for_timeout(150)

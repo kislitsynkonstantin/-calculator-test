@@ -45,28 +45,68 @@ def check(browser, url, width):
       Object.defineProperty(navigator,'canShare',{value:({files})=>files.length>0});
       Object.defineProperty(navigator,'share',{value:async({files})=>window.shared=files.map(f=>f.name)});
     }""")
+    if width>500:
+        page.evaluate("""()=>{
+          document.getElementById('cashDiscountCheck').checked=false;
+          calc();
+          обновитьМенюДокумента();
+        }""")
+        page.locator('#previewEntityBtn').click()
+        page.locator('[data-entity="invoice"]').click()
+        page.locator('#invoiceContract').select_option('7')
+        page.locator('#invoiceNumber').fill('55')
+        page.locator('.inv-row input').nth(1).check()
+        assert page.evaluate("""()=>{
+          const m=invoiceModel();
+          return m.total===123456 && m.number==='55' && m.rows.length===2 &&
+            collectState().invoice.id===7 && invoiceHtml().includes('5 878,86') &&
+            документыКомплекта({закрыт:true}).some(x=>x.к==='invoice' && !x.можно);
+        }""")
+        page.locator('.inv-select button').click()
+        expect(page.locator('#printDocBtn')).to_be_disabled()
+        page.locator('.inv-select button').click()
+        page.evaluate("setPreviewEntity('spec')")
+    for kind in ['invoice','cash']:
+        expected=(kind=='invoice')==(width>500)
+        assert page.evaluate("""k=>доступнаКомандаПресета(командыПресета.find(x=>x[2]===k)) &&
+                              документыКомплекта().some(x=>x.к===k)""",kind)==expected
     menu=page.locator('#printAllMenu')
     go=menu.locator('.pa-go')
+    split=menu.locator('.pa-split')
     page.locator('#printAllBtn').click()
-    expect(go).to_have_text('Печать · 10')
+    expect(menu.locator('.pa-mode')).to_have_count(0)
+    expect(go).to_have_text('Скачать одним PDF')
+    expect(split).to_have_text('Скачать отдельными PDF 10')
+    expect(split).to_be_enabled()
     go.click()
     page.wait_for_function('printJobs.length===1')
     assert page.evaluate("printJobs[0].title.startsWith('Комплект_') && printJobs[0].html.includes('71452')")
+    assert page.evaluate("printJobs[0].html.includes('inv-paper')")== (width>500)
     assert not downloads
     page.locator('#printAllBtn').click()
-    menu.locator('.pa-mode').click()
-    expect(go).to_have_text('Скачать PDF · 10')
     menu.locator('.pa-all').click()
     expect(go).to_be_disabled()
+    expect(split).to_be_disabled()
+    expect(split.locator('b')).to_have_text('0')
     menu.locator('.pa-all').click()
+    expect(go).to_be_enabled()
+    expect(split).to_be_enabled()
+    expect(split.locator('b')).to_have_text('10')
     page.mouse.move(0,0)
     page.wait_for_timeout(300)
     print(width,verify_fonts(page,menu),menu.bounding_box())
+    assert menu.evaluate("""m=>{
+        const [one,many]=m.querySelectorAll('.pa-f button');
+        const a=one.getBoundingClientRect(), b=many.getBoundingClientRect();
+        return m.scrollWidth<=m.clientWidth+1 && m.getBoundingClientRect().right<=innerWidth &&
+          a.height>=44 && b.height>=47 && a.bottom<b.top && b.bottom<=innerHeight &&
+          [one,many].every(el=>el.scrollWidth<=el.clientWidth+1)
+    }""")
     page.screenshot(path=Path(os.getenv('BM_SHOTS','/tmp'))/f'split-{width}.png')
     if width>500:
         menu.locator('.pa-i',has_text='Согласие').click()
-        expect(go).to_have_text('Скачать PDF · 9')
-    go.click()
+        expect(split.locator('b')).to_have_text('9')
+    split.click()
     page.wait_for_function('!сборкаPDF', timeout=170000)
     page.wait_for_timeout(600)
     print(page.locator('#pdfBatch').inner_text()[:650],len(downloads))
@@ -80,8 +120,9 @@ def check(browser, url, width):
     assert page.evaluate('window.shared')==[d.suggested_filename for d in downloads]
     page.locator('#pdfBatch button:last-child').click()
     page.locator('#printAllBtn').click()
-    menu.locator('.pa-mode').click()
-    expect(go).to_have_text('Печать · '+str(len(downloads)))
+    expect(go).to_have_text('Скачать одним PDF')
+    expect(split.locator('b')).to_have_text(str(len(downloads)))
+    assert page.evaluate('printJobs.length')==1
     page.close()
 
 

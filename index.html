@@ -20,6 +20,7 @@
 <link rel="icon" type="image/png" sizes="180x180" href="bmsk-touch-v2.png">
 <link rel="apple-touch-icon" sizes="180x180" href="bmsk-touch-v2.png">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;600;800&family=Geologica:wght@300;400;500;600&family=Unbounded:wght@700;800&display=swap" rel="stylesheet">
+<script src="assets/vendor/qrcode-1.4.4.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ── Авто-обновление: проверяем свежесть HTML при каждой загрузке ──
@@ -10008,15 +10009,21 @@ body:not(.ui-blank) #printStyleDropMenu button.active {
 #printAllMenu .pa-why { font-size: .66rem; opacity: .75; }
 #printAllMenu .pa-off { cursor: default; }
 #printAllMenu .pa-off .pa-box, #printAllMenu .pa-off .pa-n > span:first-child { opacity: .45; }
-#printAllMenu .pa-f { margin-top: 4px; padding: 10px 12px 12px; border-top: 1px solid rgba(255,255,255,.15); }
-#printAllMenu .pa-go { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 100%; height: 38px;
-  border: 0; border-radius: 8px; background: #fff; color: var(--green-dark); font-family: 'Geologica', sans-serif; font-size: .8rem; font-weight: 600; cursor: pointer; }
-#printAllMenu .pa-go:disabled { opacity: .45; cursor: default; }
-#printAllMenu { max-height:calc(100vh - 32px); max-height:min(calc(100dvh - 32px),var(--pa-room,100dvh)); overflow-y:auto; }
-#printAllMenu .pa-f { padding-top:0; }
-#printToolbar #printAllMenu .pa-mode { background:transparent!important;border:0!important;color:inherit!important;display:flex;align-items:center;gap:11px;width:100%;padding:0 2px;min-height:44px;cursor:pointer;font:500 .8rem Geologica,sans-serif; }
-#printAllMenu .pa-mode[aria-checked=true] .pa-box { background:white;color:var(--green-dark);opacity:1; }
-body.ui-blank #printAllMenu .pa-mode[aria-checked=true] .pa-box { background:var(--bl-fill);border-color:var(--bl-fill);color:var(--bl-on-acc,#fff); }
+#printAllMenu { max-height:calc(100vh - 32px); max-height:min(calc(100dvh - 32px),var(--pa-room,100dvh)); overflow-y:auto; scroll-padding-bottom:124px; }
+#printAllMenu .pa-f { position:sticky; bottom:0; display:grid; gap:8px; margin-top:4px; padding:12px; background:inherit; border-top:1px solid rgba(255,255,255,.15); }
+#printToolbar #printAllMenu .pa-f button { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; height:44px; padding:0 4px; border-radius:9px!important; font:550 13px Geologica,sans-serif!important; white-space:nowrap; cursor:pointer; }
+#printToolbar #printAllMenu .pa-f .pa-go { background:transparent!important; border:1px solid var(--bl-rule2,currentColor)!important; color:inherit!important; font-weight:450!important; }
+#printToolbar #printAllMenu .pa-f .pa-split { height:47px; background:#fff; color:var(--green-dark); border:0; }
+#printAllMenu .pa-split b { background:rgba(255,255,255,.23); padding:2px 6px; border-radius:6px; font:650 12px Geologica,sans-serif; }
+body.dark #printAllMenu .pa-split b { background:rgba(15,36,12,.12); }
+#printToolbar #printAllMenu .pa-f button:disabled { opacity:.45; cursor:default; }
+@media (max-width:360px) {
+  #printAllMenu .pa-top { gap:3px; }
+  #printAllMenu .pa-h { letter-spacing:.04em; padding-inline:10px 2px; }
+  #printAllMenu .pa-i { padding-inline:10px; gap:8px; }
+  #printAllMenu .pa-n { white-space:normal; }
+  #printToolbar #printAllMenu .pa-f button { font-size:12px!important; gap:5px; padding:0 4px!important; }
+}
 #pdfBatch { box-sizing:border-box;width:min(420px,94vw);max-height:85vh;margin:auto;padding:20px;border:1px solid var(--border);border-radius:18px;background:var(--bl-sheet,#fff);color:var(--bl-ink,#202820);font:14px/1.5 Geologica,sans-serif; }
 #pdfBatch::backdrop { background:#0007; }
 #pdfBatch h2 { font:600 17px Unbounded,sans-serif;margin:0 0 14px; }
@@ -10042,9 +10049,9 @@ body.ui-blank #printAllMenu .pa-box { border-color: var(--bl-rule2); opacity: 1;
 body.ui-blank #printAllMenu .pa-i[aria-checked="true"] .pa-box { background: var(--bl-fill); border-color: var(--bl-fill); color: var(--bl-on-acc, #fff); }
 body.ui-blank #printAllMenu .pa-why { color: var(--bl-ink3); opacity: 1; }
 body.ui-blank #printAllMenu .pa-f { border-top-color: var(--bl-rule); }
-body.ui-blank #printToolbar #printAllMenu .pa-go { background: var(--bl-acc) !important; border: 0 !important; color: var(--bl-sheet) !important; }
-body.ui-blank.dark #printToolbar #printAllMenu .pa-go { color: var(--br-07) !important; }
-@media (hover: hover) { body.ui-blank #printToolbar #printAllMenu .pa-go:not(:disabled):hover { background: var(--bl-acc2) !important; } }
+body.ui-blank #printToolbar #printAllMenu .pa-split { background: var(--bl-acc) !important; border: 0 !important; color: var(--bl-sheet) !important; }
+body.ui-blank.dark #printToolbar #printAllMenu .pa-split { color: var(--br-07) !important; }
+@media (hover: hover) { body.ui-blank #printToolbar #printAllMenu .pa-split:not(:disabled):hover { background: var(--bl-acc2) !important; } }
 body.ui-blank .entity-check,
 body.ui-blank #printParamsParamsCheck,
 body.ui-blank #printParamsHideTotalsCheck { color: var(--bl-acc) !important; }
@@ -10184,6 +10191,23 @@ body.dark { --пр-акц: var(--bl-acc); --пр-тёпл: #e8a964; }
 @media (hover: hover) { .пр-править:hover { border-color: var(--bl-acc2); color: var(--пр-акц); } }
 .пр-полоса[hidden] { display: none; }
 /* Приходный ордер: над листом — договор, номер, дата и платежи. */
+#invoicePanel { background:var(--bl-tint);color:var(--bl-ink);padding:14px 16px;font:400 13px/1.45 Geologica,sans-serif; }
+#invoicePanel .inv-controls {display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;}
+#invoicePanel .inv-controls label {min-width:0;font-size:12px;color:var(--bl-ink2)}
+#invoicePanel .inv-controls :is(input,select) {display:block;box-sizing:border-box;width:100%;min-width:0;border:1px solid var(--bl-rule2);border-radius:8px;padding:0 8px;background:var(--bl-sheet);color:var(--bl-ink);height:40px;font:400 14px Geologica,sans-serif;margin-top:4px}
+#invoicePanel .inv-select {display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+#invoicePanel button {background:none;color:var(--bl-acc);border:0;font:inherit;font-weight:550;padding:10px 0;cursor:pointer}
+#invoicePanel .inv-row {display:grid;grid-template-columns:20px auto max-content;align-items:center;gap:10px;border-top:1px solid var(--bl-rule);min-height:44px;padding:7px 0;cursor:pointer}
+#invoicePanel .inv-row span {overflow-wrap:anywhere}
+#invoicePanel .inv-row strong {white-space:nowrap;font-weight:550}
+#invoicePanel input[type=checkbox] {margin:0;accent-color:var(--bl-fill);width:19px;height:19px}
+#invoicePanel .inv-total {padding-top:10px;border-top:1px solid var(--bl-rule2);font-weight:600;text-align:right;font-size:15px}
+@media(max-width:640px){
+ #invoicePanel .inv-controls {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #invoicePanel .inv-controls label:first-child {grid-column:1/-1}
+ #invoicePanel .inv-controls :is(input,select){font-size:16px}
+}
+
 .ко-панель { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; background: var(--bl-tint); border-bottom: 1px solid var(--bl-rule); font-family: 'Geologica', sans-serif; font-size: .78rem; color: var(--bl-ink); }
 .ко-панель[hidden] { display: none; }
 .ко-ряд { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
@@ -12197,6 +12221,11 @@ function входПоказатьКто() {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/></svg>
             <span class="ent-name"><span>Приходный ордер</span><small class="ent-lock">После согласования спецификации</small></span>
             <span class="entity-check" data-for="cash" style="margin-left:auto;opacity:0;"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="1em" height="1em" style="vertical-align:-.14em" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span>
+          </button>
+          <button onclick="setPreviewEntity('invoice')" data-entity="invoice" data-contract="invoice" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;background:none;border:none;color:#fff;font-family:'Geologica',sans-serif;font-size:0.78rem;cursor:pointer;text-align:left;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/></svg>
+            <span class="ent-name"><span>Счёт на оплату</span><small class="ent-lock">После согласования спецификации</small></span>
+            <span class="entity-check" data-for="invoice" style="margin-left:auto;opacity:0;"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="1em" height="1em" style="vertical-align:-.14em" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span>
           </button>
           <!-- Правила эксплуатации — Приложение № 3 к обоим договорам (Константин,
                03.10.2026). Пункт есть, пока в расчёте есть хоть один договор. -->
@@ -23648,6 +23677,7 @@ function printFromPreview() {
   // Приходный ордер печатается своим листом. Без этой ветки кнопка «Печать»
   // уходила к спецификации ниже (Константин, 18.10.2026: «когда нажимаю
   // печать, печатает договор»).
+  if (previewEntity === 'invoice') return printContractKar();
   if (typeof previewEntity !== 'undefined' && previewEntity === 'cash') {
     if (!договорДоступен()) return;
     try { logEvent('contract_printed', logDetails(selectedProject ? selectedProject[0] : null,
@@ -27822,6 +27852,200 @@ function документСогласие() { return typeof previewEntity !== 'u
 // кредит 62.02, финальный платёж договора на отделку — 62.01; главный
 // бухгалтер — подписант договоров, кассир — менеджер из реквизитов; «В том
 // числе НДС 5 %» — как в цене договора, с копейками от суммы ордера.
+// Счёт относится к одному договору. Выбор привязываем к составу этапов,
+// чтобы после перестановки платежей случайно не выставить другой этап.
+let invoiceState = {id:null, byContract:{}};
+const invoiceBank = Object.freeze({
+  name:'ООО «ПСК ВЕГА»', inn:'9702058720', kpp:'770201001',
+  account:'40702810538000516571', bankName:'ПАО Сбербанк', bic:'044525225', cor:'30101810400000000225'
+});
+function invoiceContracts() {
+  return getPPContracts().filter(c => c.sections.length && ppGetTotal(c)>0);
+}
+function invoiceAvailable() {
+  return !document.getElementById('cashDiscountCheck')?.checked && invoiceContracts().length>0;
+}
+function invoiceToday() {
+  const now = new Date();
+  return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+}
+function invoiceModel() {
+  const contracts = invoiceContracts();
+  const contract = contracts.find(c => c.id===invoiceState.id) || contracts[0];
+  if (!contract) return null;
+  const vars = getContractVarsKar(contract.id);
+  const plan = vars.paymentRows.filter(r=>r.amount>0);
+  const custom = !видДоговора(contract.id);
+  const base = document.getElementById('contractNumber').value.trim();
+  const ref = custom ? [base,кодСоставаПечати_поДоговору(contract)].filter(Boolean).join('-') : vars.contractNumKar;
+  const key = JSON.stringify(plan.map(r=>r.term));
+  const saved = invoiceState.byContract[contract.id];
+  const current = saved?.key===key ? saved : null;
+  const selected = Array.isArray(current?.selected) ? current.selected : plan.slice(0,1).map(r=>r.no);
+  const rows = plan.filter(r=>selected.includes(r.no));
+  const total = rows.reduce((sum,r)=>sum+Math.round(r.amount),0);
+  const auto = [ref || _активныйПресетКод() || contract.id, rows.map(r=>r.no).join('.')].filter(Boolean).join('/');
+  const number = String(current?.number || auto).slice(0,40);
+  const date = /^\d{4}-\d\d-\d\d$/.test(current?.date) ? current.date : invoiceToday();
+  return {contracts,contract,plan,vars,ref,rows,total,number,date,auto,settings:{key,selected,date,number:current?.number || ''}};
+}
+function invoiceQR(number,date,ref,contractDate,amount,vat,nos) {
+  const b = invoiceBank;
+  const clean = s=>String(s).replace(/[|\x00-\x1f]/g,' ').trim();
+  const purpose = 'Счёт № '+clean(number)+' от '+date+(ref?', договор № '+clean(ref):'')
+    +(contractDate?' от '+contractDate:'')+', этапы '+nos.join(', ')+'. В т.ч. НДС 5% '+vat+' руб.';
+  const data=['ST00012','Name='+b.name,'PersonalAcc='+b.account,'BankName='+b.bankName,
+    'BIC='+b.bic,'CorrespAcc='+b.cor,'PayeeINN='+b.inn,'KPP='+b.kpp,'Sum='+amount,'Purpose='+purpose].join('|');
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+  const qr=qrcode(0,'M');
+  qr.addData(data); qr.make();
+  const n=qr.getModuleCount(), size=6;
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=(n+8)*size;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='white'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='black';
+  for(let y=0;y<n;y++) for(let x=0;x<n;x++) {
+    if(qr.isDark(y,x)) ctx.fillRect((x+4)*size,(y+4)*size,size,size);
+  }
+  return canvas.toDataURL();
+}
+function invoiceMoney(kopecks) {
+  return (kopecks/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function invoiceHtml() {
+  if (!invoiceAvailable()) return '';
+  const m=invoiceModel();
+  if (!m?.total) return '';
+  const date=m.date.split('-').reverse().join('.');
+  const amount=m.total*100, vat=Math.round(amount*5/105);
+  const basis='Оплата по договору № '+(m.ref || '________')+(m.vars.contractDate?' от '+m.vars.contractDate:'');
+  return buildInvoiceHtml({
+    number:m.number, date, basis, bank:invoiceBank, customer:m.vars.clientFullName || '________________',
+    rows:m.rows.map(r=>({label:r.term,amount:invoiceMoney(Math.round(r.amount)*100)})),
+    total:invoiceMoney(amount), vat:invoiceMoney(vat),
+    words:суммаПрописью(m.total)+' '+формаСлова(m.total,['рубль','рубля','рублей'])+' 00 копеек',
+    qr:invoiceQR(m.number,date,m.ref,m.vars.contractDate,amount,(vat/100).toFixed(2),m.rows.map(r=>r.no))
+  });
+}
+function renderInvoiceControls(host) {
+  let panel=host.querySelector('#invoicePanel');
+  if (previewEntity!=='invoice') { panel?.remove(); return; }
+  if(!panel) {
+    panel=document.createElement('div');
+    panel.id='invoicePanel';
+    host.prepend(panel);
+  }
+  const m=invoiceModel();
+  const print=document.getElementById('printDocBtn');
+  print.disabled=!m?.total;
+  if (!m) { panel.textContent='Нет доступных платежей';return; }
+  const e=escapeHtml;
+  panel.innerHTML='<div class="inv-controls"><label>Договор<select id="invoiceContract">'+
+    m.contracts.map(c=>'<option value="'+Number(c.id)+'"'+(m.contract.id===c.id?' selected':'')+'>'+e(c.name)+'</option>').join('')+
+    '</select></label><label>№ счёта<input id="invoiceNumber" maxlength="40" value="'+e(m.number)+'"></label>'+
+    '<label>Дата<input type="date" id="invoiceDate" value="'+e(m.date)+'"></label></div>'+
+    '<div class="inv-select"><b>Платежи</b><button type="button">'+(m.rows.length===m.plan.length?'Снять все':'Выбрать все')+'</button></div>'+
+    m.plan.map(r=>'<label class="inv-row"><input type="checkbox" value="'+r.no+'"'+(m.rows.includes(r)?' checked':'')+'>'+
+      '<span>'+r.no+'. '+e(r.term)+'</span><strong>'+r.amount.toLocaleString('ru-RU')+' ₽</strong></label>').join('')+
+    '<div class="inv-total">'+(m.total?'Итого к оплате · '+m.total.toLocaleString('ru-RU')+' ₽':'Выберите хотя бы один платёж')+'</div>';
+  const save=(patch,field)=>{
+    invoiceState.id=m.contract.id;
+    Object.assign(m.settings,patch);
+    invoiceState.byContract[m.contract.id]={...m.settings};
+    if (field) field.value=field.id==='invoiceDate' ? m.settings.date : m.settings.number || m.auto;
+    пометитьПресетГрязным();
+    renderContractPreviewKarDom(!!field);
+  };
+  panel.querySelector('button').onclick=()=>save({selected:m.rows.length===m.plan.length?[]:m.plan.map(r=>r.no)});
+  panel.onchange=({target:t})=>{
+    if (t.id==='invoiceContract') {
+      invoiceState.id=Number(t.value);
+      пометитьПресетГрязным();
+      renderContractPreviewKarDom();
+    } else if(t.id==='invoiceDate') save({date:t.value||m.settings.date},t);
+    else if(t.id==='invoiceNumber') save({number:t.value.replace(/\|/g,'').trim()},t);
+    else if(t.type==='checkbox') save({selected:[...panel.querySelectorAll(':checked[type=checkbox]')].map(x=>Number(x.value))});
+  };
+}
+function buildInvoiceHtml(v) {
+  const e = escapeHtml;
+  const b = v.bank;
+  const logo = (_картинкиТонов && _картинкиТонов.bmsk && _картинкиТонов.bmsk.dark) || _LOGO_DARK;
+  const account = s => e(String(s).replace(/^(\d{5})(\d{3})(\d)(\d{4})(\d{7})$/, '$1 $2 $3 $4 $5'));
+  const months = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ');
+  const date = v.date.replace(/^(\d{2})\.(0[1-9]|1[012])\.(\d{4})$/, (_, d, m, y) => +d + ' ' + months[+m-1] + ' ' + y + ' г.');
+  const total = e(v.total) + ' ₽', vat = e(v.vat) + ' ₽';
+  const rows = v.rows.map((r,i) => `<tr><td>${i+1}</td><td>${e(r.label)}</td><td>1,00</td><td>шт.</td><td>5 %</td><td>${e(r.amount)}</td><td><b>${e(r.amount)}</b></td></tr>`).join('');
+  const compact = v.rows.length > 2 ? ' inv-compact' : '';
+  return локальныеШрифтыPDF(`<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<title>Счёт на оплату № ${e(v.number)} от ${e(v.date)}</title>
+<style>
+@page{size:A4;margin:13mm 13mm 11mm}
+html,body{margin:0;padding:0;background:white;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.inv-paper,.inv-paper *{box-sizing:border-box}
+.inv-paper{--g:#507e2d;--l:#84b84b;--bg:#eff5e9;--line:#cbd3c8;--gray:#616c61;font:13px/1.45 Geologica,sans-serif;color:#1d241f;font-variant-numeric:tabular-nums;print-color-adjust:exact;-webkit-print-color-adjust:exact;overflow-wrap:anywhere}
+@media screen{.inv-paper{width:210mm;margin:auto;padding:13mm 13mm 11mm}}
+.inv-paper .inv-head,.inv-paper .inv-pay,.inv-paper .inv-pair{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.inv-paper .inv-head{border-bottom:2px solid var(--l);padding-bottom:18px}
+.inv-paper .inv-logo{width:153px;display:block}
+.inv-paper .inv-cap{font-size:10px;text-transform:uppercase;font-weight:600;letter-spacing:.11em;color:var(--g)}
+.inv-paper h1,.inv-paper .inv-big{font:600 28px/1.3 Unbounded,sans-serif;letter-spacing:-.04em;margin:24px 0 0}
+.inv-paper h1 em{color:var(--g);font-style:normal}
+.inv-paper .inv-gray,.inv-paper .inv-party span{color:var(--gray)}
+.inv-paper .inv-pay{margin:22px 0 24px;background:var(--bg);border-radius:13px;padding:14px 18px 14px 24px}
+.inv-paper .inv-big{font-size:30px;margin:6px 0 12px}
+.inv-paper .inv-qr{width:140px;text-align:center;flex:none}
+.inv-paper .inv-qr img{display:block;width:100%;height:auto;border-radius:6px;background:white}
+.inv-paper .inv-qr span{font-size:10px;color:var(--gray)}
+.inv-paper table{width:100%;border-collapse:collapse;font-size:12.3px}
+.inv-paper .inv-bank td{border:1px solid var(--line);padding:6px 10px}
+.inv-paper small{color:var(--gray);font-size:10.5px}
+.inv-paper .inv-bank small{display:block;margin-top:5px}
+.inv-paper .inv-bank td:nth-last-child(2){width:90px}
+.inv-paper .inv-bank td:last-child{width:194px;white-space:nowrap}
+.inv-paper .inv-bank tr:first-child td:first-child,.inv-paper .inv-bank tr:last-child td:first-child{width:auto;white-space:normal}
+.inv-paper .inv-party{display:grid;grid-template-columns:118px 1fr;gap:8px 10px;margin:16px 0 24px}
+.inv-paper .inv-items th,.inv-paper .inv-items td{text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);padding:12px 6px}
+.inv-paper .inv-items th{font-weight:550;font-size:11px;color:var(--gray);padding:8px 6px}
+.inv-paper .inv-items tr>:first-child{text-align:center}
+.inv-paper .inv-items tr>:nth-child(2){text-align:left;white-space:normal;width:100%}
+.inv-paper .inv-totals{display:grid;grid-template-columns:1fr 305px;gap:30px;margin-top:18px;line-height:1.55}
+.inv-paper .inv-words{font-size:12.5px}
+.inv-paper .inv-words strong{display:block;margin-top:7px;font-weight:550}
+.inv-paper .inv-pair{margin-bottom:6px}
+.inv-paper .inv-pair b{white-space:nowrap}
+.inv-paper .inv-pair:last-child{font-weight:650;font-size:14px;border-top:1.5px solid var(--l);padding-top:10px;margin-top:10px}
+.inv-paper .inv-sigs{margin-top:30px;display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:27px 26px;align-items:end;font-size:12px}
+.inv-paper .inv-sigs span{text-align:center;border-top:1px solid #7b857a;color:var(--gray);font-size:10px;padding-top:3px}
+.inv-paper .inv-stamp{margin:12px 68px 0 auto;text-align:right;font-weight:500;font-size:11px}
+.inv-paper .inv-end,.inv-paper .inv-party,.inv-paper .inv-bank,.inv-paper .inv-pay,.inv-paper tr{break-inside:avoid}
+.inv-paper thead{display:table-header-group}
+.inv-paper .inv-items tbody tr:last-child{break-after:avoid}
+.inv-paper.inv-compact .inv-items td{padding:6px}
+.inv-paper.inv-compact .inv-pay,.inv-paper.inv-compact .inv-party{margin:12px 0}
+.inv-paper.inv-compact h1,.inv-paper.inv-compact .inv-sigs{margin-top:14px}
+</style></head><body><div class="inv-paper${compact}">
+<div class="inv-head"><img class="inv-logo" src="${e(logo)}" alt="Баня МСК"><div class="inv-cap">${e(b.name)}</div></div>
+<h1>Счёт на оплату <em>№ ${e(v.number)}</em></h1><div class="inv-gray">от ${e(date)}</div>
+<div class="inv-pay"><div><div class="inv-cap">К оплате</div><div class="inv-big">${total}</div><b>${e(v.basis)}</b><br>В том числе НДС 5 % — ${vat}</div>
+<div class="inv-qr"><img src="${e(v.qr)}" alt="QR-код для оплаты"><span>QR-код для оплаты</span></div></div>
+<table class="inv-bank"><tbody>
+<tr><td rowspan="2" colspan="2"><b>${e(b.bankName)}</b><small>Банк получателя</small></td><td>БИК</td><td>${e(b.bic)}</td></tr>
+<tr><td>Корр. счёт</td><td>${account(b.cor)}</td></tr>
+<tr><td>ИНН ${e(b.inn)}</td><td>КПП ${e(b.kpp)}</td><td rowspan="2">Счёт №</td><td rowspan="2">${account(b.account)}</td></tr>
+<tr><td colspan="2"><b>${e(b.name)}</b><small>Получатель</small></td></tr></tbody></table>
+<div class="inv-party"><span>Поставщик</span><div><b>${e(b.name)}</b>, ИНН ${e(b.inn)}, КПП ${e(b.kpp)}</div>
+<span>Покупатель</span><div>${e(v.customer)}</div><span>Основание</span><div>${e(v.basis)}</div></div>
+<table class="inv-items"><thead><tr><th>№</th><th>Товары (работы, услуги)</th><th>Кол-во</th><th>Ед. изм.</th><th>НДС</th><th>Цена за ед., ₽</th><th>Сумма, ₽</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="inv-end"><div class="inv-totals"><div class="inv-words"><span class="inv-gray">Всего наименований — ${v.rows.length}</span><strong>${e(v.words)}</strong></div><div>
+<div class="inv-pair">Итого <b>${total}</b></div><div class="inv-pair">В том числе НДС 5 % <b>${vat}</b></div><div class="inv-pair">Итого к оплате <b>${total}</b></div></div></div>
+<div class="inv-sigs"><div>Руководитель организации<br><small>или иное уполномоченное лицо</small></div><span>Подпись</span><span>ФИО</span>
+<div>Главный бухгалтер<br><small>или иное уполномоченное лицо</small></div><span>Подпись</span><span>ФИО</span></div><div class="inv-stamp">М. П.</div></div>
+</div></body></html>`);
+}
+
 let _ордер = { договор: 1, номер: '', выдан: false, дата: '', днём: '', номера: {}, отмечены: {}, суммы: {}, список: false };
 // Сумма платежа в ордере правится (Константин, 19.10.2026: «В приходника
 // сделай, чтобы можно было менять сумму. Такой же режим правок сделай, как в
@@ -28806,7 +29030,7 @@ function стильПравкиДоговора(вПравке) {
 }
 
 // Документы окна печати, собранные шаблоном договора, и закрытые менеджеру.
-const ДОКУМЕНТЫ_ДОГОВОРА = ['contract', 'consent', 'rules', 'cash'];
+const ДОКУМЕНТЫ_ДОГОВОРА = ['contract', 'consent', 'rules', 'cash', 'invoice'];
 // Договоры и правила эксплуатации у клеёного бруса будут свои, а шаблоны
 // каркаса к нему не подходят: пока своих нет, вместо них стоит заглушка, и ни
 // печать, ни Google Диск их не выдают (Константин, 09.10.2026: «В брусе
@@ -28839,8 +29063,9 @@ function заполнитьЗаглушкуДокумента(e) {
 }
 function естьДоговор(ид) { return (contractsConfig || []).some(c => c.id === ид); }
 function документДоговора(e) { return ДОКУМЕНТЫ_ДОГОВОРА.includes(e); }
-function документПриложения() { return previewEntity === 'consent' || previewEntity === 'rules' || previewEntity === 'cash' ? previewEntity : null; }
+function документПриложения() { return previewEntity === 'consent' || previewEntity === 'rules' || previewEntity === 'cash' || previewEntity === 'invoice' ? previewEntity : null; }
 function htmlОткрытогоДокумента() {
+  if (previewEntity === 'invoice') return invoiceHtml();
   const док = документПриложения();
   if (док === 'cash') return buildCashHtml(getContractVarsKar(_ордер.договор), _ордер);
   if (док === 'consent') return buildConsentHtml(getContractVarsKar(1));
@@ -28860,6 +29085,11 @@ function printContractKar() {
   const док = документПриложения();
   if (док === 'cash' && !платежиОрдера().length) { showToast('Выберите хотя бы один платёж — без него ордер не печатается'); return; }
   const html = htmlОткрытогоДокумента();
+  if (док === 'invoice') {
+    if (!html) return showToast('Выберите хотя бы один платёж');
+    напечататьВКадре(сПалитрой(html), 'Счёт_' + invoiceModel().number.replace(/[^а-яёa-z0-9.-]/gi,'_'));
+    return;
+  }
 
   // Set print filename via document title
   const vars = getContractVarsKar(док === 'consent' ? 1 : док === 'rules' ? (естьДоговор(2) ? 2 : 1) : док === 'cash' ? _ордер.договор : undefined);
@@ -28947,7 +29177,7 @@ function напечататьВКадре(html, заголовок) {
 // шестой. Номер листа «Вида и плана» остаётся строкой в самом листе.
 const _комплектСнято = new Set();
 const ИМЕНА_КОМПЛЕКТА = { spec: 'Спецификация', appx: 'Вид и план', 'contract-1': 'Основной договор', 'contract-2': 'Договор на отделку', 'contract-3': 'Договор на покраску',
-  'contract-eng': 'Договор на инженерку', cash: 'Приходный ордер', rules: 'Правила эксплуатации', consent: 'Согласие на обработку данных' };
+  'contract-eng': 'Договор на инженерку', cash: 'Приходный ордер', invoice: 'Счёт на оплату', rules: 'Правила эксплуатации', consent: 'Согласие на обработку данных' };
 function требуетСогласования(ключ) {
   return ключ !== 'appx' && ключ !== 'spec' && !ключ.startsWith('spec-');
 }
@@ -28961,6 +29191,7 @@ function документыКомплекта({закрыт = !договорД�
   const есть = к => к === 'contract-eng' ? инж !== null
     : инж !== null && к === 'contract-' + инж ? false
     : к === 'contract-1' ? естьДоговор(1) : к === 'contract-2' ? естьДоговор(2) : к === 'contract-3' ? видДоговора(3) === 'pok' : к === 'cash' ? ордерНужен()
+    : к === 'invoice' ? invoiceAvailable()
     : к === 'rules' ? (естьДоговор(1) || естьДоговор(2)) : true;
   // Порядок — как в меню документа.
   const ключи = [...document.querySelectorAll('#previewEntityMenu [data-entity]')]
@@ -28980,7 +29211,8 @@ function документыКомплекта({закрыт = !договорД�
   return все.map(к => {
     const договорный = требуетСогласования(к);
     const готовится = документГотовится(к.startsWith('contract') ? 'contract' : к);
-    const почему = готовится ? 'Готовится' : договорный && закрыт ? 'После согласования спецификации' : '';
+    const почему = готовится ? 'Готовится' : договорный && закрыт ? 'После согласования спецификации'
+      : к==='invoice' && !invoiceModel()?.total ? 'Выберите платежи в счёте' : '';
     const с = к.startsWith('spec-') ? поДоговорам.find(х => 'spec-' + х.id === к) : null;
     return { к, ...(к === 'contract-eng' ? { идИнж: инж } : {}), имя: с ? 'Спецификация · ' + с.name : к === 'contract-1' ? имяДоговораОкна(1) : ИМЕНА_КОМПЛЕКТА[к], можно: !почему, почему };
   });
@@ -29007,6 +29239,8 @@ function htmlСпецификацииДоговора(ид) {
   }
 }
 async function htmlДокументаКомплекта(к, идИнж) {
+  if (к === 'invoice') return invoiceHtml();
+  if (к === 'cash' && !ордерНужен()) return '';
   if (к === 'contract-eng') {
     const ид = инженеркаКомплекта();
     if (ид === null || (идИнж !== undefined && идИнж !== ид)) return '';
@@ -29128,14 +29362,7 @@ function htmlКомплекта(части) {
 }
 
 const ГАЛКА_КОМПЛЕКТА = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-let отдельныеPDF = false;
 let сборкаPDF = false;
-function переключитьОтдельныеPDF(кнопка) {
-  отдельныеPDF = !отдельныеPDF;
-  кнопка.setAttribute('aria-checked', String(отдельныеPDF));
-  кнопка.querySelector('.pa-box').innerHTML = отдельныеPDF ? ГАЛКА_КОМПЛЕКТА : '';
-  обновитьКомплектНаМесте();
-}
 
 // В браузере нет подтверждения сохранения файлов. Оставляем ссылки до закрытия
 // окна, чтобы при блокировке скачиваний не собирать документы второй раз.
@@ -29252,12 +29479,10 @@ function отрисоватьКомплект() {
         + '<span class="pa-box">' + (да ? галка : '') + '</span><span class="pa-n"><span>' + escapeHtml(х.имя) + '</span>'
         + (х.почему ? '<span class="pa-why">' + escapeHtml(х.почему) + '</span>' : '') + '</span></button>';
     }).join('')
-    + '<div class="pa-f"><button type="button" class="pa-mode" role="menuitemcheckbox" aria-checked="' + отдельныеPDF + '"'
-    + ' onclick="переключитьОтдельныеPDF(this)">'
-    + '<span class="pa-box">' + (отдельныеPDF ? галка : '') + '</span>Скачать отдельными PDF</button>'
-    + '<button type="button" class="pa-go" onclick="печататьКомплект()"' + (выбрано ? '' : ' disabled') + '>'
-    + '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>'
-    + 'Печать' + (выбрано ? ' · ' + выбрано : '') + '</button></div>';
+    + '<div class="pa-f"><button type="button" class="pa-go" onclick="печататьКомплект()" title="Сохранить как PDF в окне печати">'
+    + '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M5 2h9l5 5v15H5z M14 2v6h5M9 12h6m-6 4h6"/></svg>Скачать одним PDF</button>'
+    + '<button type="button" class="pa-split" onclick="печататьКомплект(true)">'
+    + '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 16v4h18v-4"/></svg>Скачать отдельными PDF <b></b></button></div>';
   обновитьКомплектНаМесте();
 }
 // Галочка ставится на месте, без перерисовки списка: перерисованный список
@@ -29294,13 +29519,9 @@ function обновитьКомплектНаМесте() {
   });
   const можно = д.filter(х => х.можно).length;
   const выбрано = д.filter(х => х.можно && !_комплектСнято.has(х.к)).length;
-  const пуск = м.querySelector('.pa-go');
-  if (пуск) {
-    пуск.disabled = !выбрано;
-    const т = [...пуск.childNodes].find(у => у.nodeType === 3);
-    пуск.querySelector('svg').style.display = отдельныеPDF ? 'none' : '';
-    if (т) т.textContent = (отдельныеPDF ? 'Скачать PDF' : 'Печать') + (выбрано ? ' · ' + выбрано : '');
-  }
+  м.querySelectorAll('.pa-f button').forEach(б => { б.disabled = !выбрано; });
+  const счётчик = м.querySelector('.pa-split b');
+  if (счётчик) счётчик.textContent = String(выбрано);
   const все = м.querySelector('.pa-all');
   if (все) все.textContent = выбрано === можно ? 'Снять все' : 'Выбрать все';
 }
@@ -29329,7 +29550,7 @@ function закрытьКомплект() {
   const с = document.getElementById('printAllArrow');
   if (с) с.style.transform = '';
 }
-async function печататьКомплект() {
+async function печататьКомплект(отдельныеPDF = false) {
   const выбр = документыКомплекта().filter(х => х.можно && !_комплектСнято.has(х.к));
   if (!выбр.length) { showToast('Отметьте хотя бы один документ'); return; }
   if (сборкаPDF) return;
@@ -29399,6 +29620,7 @@ function setPreviewEntity(entity) {
   // Правила эксплуатации — приложение к договорам комплекта: нет ни одного — нет и их.
   if (entity === 'rules' && !естьДоговор(1) && !естьДоговор(2)) entity = 'spec';
   if (entity === 'cash' && !ордерНужен()) entity = 'spec';
+  if (entity === 'invoice' && !invoiceAvailable()) entity = 'spec';
   previewEntity = entity;
   // Close dropdown
   const m = document.getElementById('previewEntityMenu');
@@ -29410,7 +29632,7 @@ function setPreviewEntity(entity) {
   // Update preview mode CSS class
   const overlay = document.getElementById('printOverlay');
   if (overlay) overlay.classList.toggle('preview-mode-contract', документДоговора(entity));
-  if (overlay) overlay.classList.toggle('preview-mode-consent', entity === 'consent' || entity === 'rules' || entity === 'cash');
+  if (overlay) overlay.classList.toggle('preview-mode-consent', entity === 'consent' || entity === 'rules' || entity === 'cash' || entity === 'invoice');
   if (overlay) overlay.classList.toggle('preview-mode-appx', entity === 'appx');
   const заглушка = документГотовится(entity);
   if (overlay) overlay.classList.toggle('preview-mode-stub', заглушка);
@@ -29418,7 +29640,7 @@ function setPreviewEntity(entity) {
   if (печать) печать.disabled = заглушка;
   // Show/hide placeholder toggle button
   const hlBtn = document.getElementById('contractHlToggleBtn');
-  if (hlBtn) hlBtn.style.display = документДоговора(entity) && !заглушка ? 'inline-flex' : 'none';
+  if (hlBtn) hlBtn.style.display = entity !== 'invoice' && документДоговора(entity) && !заглушка ? 'inline-flex' : 'none';
   обновитьКнопкуПолей();
   обновитьКнопкуПравкиДоговора();
   const дискBtn = document.getElementById('contractDriveBtn');
@@ -29447,7 +29669,7 @@ function обновитьМенюДокумента() {
   const ent = typeof previewEntity !== 'undefined' ? previewEntity : 'spec';
   const ид = договорОкна();
   const lbl = document.getElementById('previewEntityLabel');
-  if (lbl) lbl.textContent = ent === 'spec' ? 'Спецификация' : ent === 'appx' ? 'Вид и план' : ent === 'consent' ? 'Согласие на обработку данных' : ent === 'rules' ? 'Правила эксплуатации' : ent === 'cash' ? 'Приходный ордер' : имяДоговораОкна(ид);
+  if (lbl) lbl.textContent = ent === 'spec' ? 'Спецификация' : ent === 'appx' ? 'Вид и план' : ent === 'consent' ? 'Согласие на обработку данных' : ent === 'rules' ? 'Правила эксплуатации' : ent === 'invoice' ? 'Счёт на оплату' : ent === 'cash' ? 'Приходный ордер' : имяДоговораОкна(ид);
   const ключ = ent === 'contract' ? 'contract-' + (видДоговора(ид)==='eng' ? 'eng' : ид) : ent;
   document.querySelectorAll('#previewEntityMenu .entity-check').forEach(el => { el.style.opacity = el.dataset.for === ключ ? '1' : '0'; });
   // Первый договор в парной — единственный: «Договор подряда».
@@ -29465,6 +29687,7 @@ function обновитьМенюДокумента() {
   if (пунктПравил) пунктПравил.style.display = естьДоговор(1) || естьДоговор(2) ? 'flex' : 'none';
   const пунктОрдера = document.querySelector('#previewEntityMenu [data-contract="cash"]');
   if (пунктОрдера) пунктОрдера.style.display = ордерНужен() ? 'flex' : 'none';
+  document.querySelector('#previewEntityMenu [data-contract="invoice"]').style.display = invoiceAvailable() ? 'flex' : 'none';
   const закрыт = !договорДоступен();
   // Открыт согласованием — подпись под пунктом говорит, когда согласован.
   const поСогласованию = !закрыт && !РОЛИ_ДОГОВОРА.includes(window._sbProfile?.role);
@@ -29567,13 +29790,15 @@ function refreshContractPreview() {
   }
 }
 
-function renderContractPreviewKarDom() {
+function renderContractPreviewKarDom(keepInvoiceControls = false) {
   const host = document.getElementById('contractPreviewDoc');
   if (!host) return;
 
   // Режим правки текста — только в окне печати: печать и PDF берут лист без инструментов.
   const вПравке = typeof previewEntity !== 'undefined' && previewEntity === 'contract' && _правкаДоговора && можноПравитьДоговор();
   let html = вПравке ? buildContractHtmlKar(Object.assign(getContractVarsKar(), { правкаТекста: true })) : htmlОткрытогоДокумента();
+  const emptyInvoice = previewEntity==='invoice' && !html;
+  if (emptyInvoice) html='<!DOCTYPE html><html><head></head><body></body></html>';
 
   // Apply hl-off class state via body-level class injection into the iframe HTML
   if (!поляПодсвечены()) {
@@ -29608,6 +29833,8 @@ function renderContractPreviewKarDom() {
     host.appendChild(frame);
   }
 
+  frame.style.display = emptyInvoice ? 'none' : 'block';
+  frame.style.minHeight = previewEntity==='invoice' ? '0' : '600px';
   // Write fresh HTML and auto-resize iframe to fit content
   const doc = frame.contentDocument || frame.contentWindow.document;
   doc.open();
@@ -29620,6 +29847,12 @@ function renderContractPreviewKarDom() {
       const docBody = doc.body;
       const docHtml = doc.documentElement;
       if (!docBody) return;
+      const paper = doc.querySelector('.inv-paper');
+      if (paper) {
+        paper.style.zoom = Math.min(1,frame.clientWidth/(210*96/25.4));
+        frame.style.height = Math.ceil(paper.getBoundingClientRect().height+3)+'px';
+        return;
+      }
       const h = Math.max(docBody.scrollHeight, docHtml ? docHtml.scrollHeight : 0);
       if (h > 0) frame.style.height = (h + 24) + 'px';
     } catch (e) {}
@@ -29633,6 +29866,7 @@ function renderContractPreviewKarDom() {
   }
   полосаПравокДоговора(host);
   панельОрдера(host);
+  if (keepInvoiceControls !== true) renderInvoiceControls(host);
   навеситьПравкуДоговора(вПравке ? doc : null, host);
 }
 
@@ -31169,6 +31403,7 @@ function составПоУмолчанию() {
 // Возврат к стандартному плану без перерисовки закрытого окна: при смене
 // проекта окно договоров обычно закрыто, и рисовать в него незачем.
 function сбросПлатёжногоПлана() {
+  invoiceState = {id:null,byContract:{}};
   contractsConfig = составПоУмолчанию();
   contractsNextId = contractsConfig.length + 1;
   ppState = {};
@@ -35208,6 +35443,7 @@ function collectState() {
     // Правки текста договоров — у каждого свои (правка текста договора, 17.10.2026).
     contractTextEdits: JSON.parse(JSON.stringify(_правкиДоговора)),
     cashOrder: ордерДляСохранения(),
+    invoice: JSON.parse(JSON.stringify(invoiceState)),
     // Payment plan
     contractsConfig: contractsConfig.map(c => ({...c, payments: c.payments ? c.payments.map(p=>({...p})) : undefined})),
     ppState: JSON.parse(JSON.stringify(ppState)),
@@ -35746,6 +35982,7 @@ function разложитьРасчёт(state) {
   { const п = state.contractTextEdits; _правкиДоговора = { eng: (п && typeof п.eng === 'object' && п.eng) || {}, kar: (п && typeof п.kar === 'object' && п.kar) || {}, otd: (п && typeof п.otd === 'object' && п.otd) || {}, pok: (п && typeof п.pok === 'object' && п.pok) || {}, par: (п && typeof п.par === 'object' && п.par) || {} }; }
   // Приходный ордер — как его выставили в этом расчёте; в расчёте без ордера — заново.
   ордерИзСохранённого(state.cashOrder);
+  invoiceState = state.invoice?.byContract && typeof state.invoice.byContract==='object' ? JSON.parse(JSON.stringify(state.invoice)) : {id:null,byContract:{}};
   _правитсяПункт = '';
 
   // Restore project in dropdown
@@ -44398,7 +44635,8 @@ const разделыКоманд = [
     ['документы','Список документов'], ['спецификация','По договорам','spec'],
     ['договор','Договоры','contract'], ['инженерка','Договор на инженерку','contract-eng'], ['план','Вид и план','appx'],
     ['правила','Правила эксплуатации','rules'], ['согласие','Обработка данных','consent'],
-    ['ордер','Приходный ордер','cash'], ['заключение','О согласовании']
+    ['ордер','Приходный ордер','cash'],
+    ['счёт','Счёт на оплату','invoice'], ['заключение','О согласовании']
   ]],
   ['Расчёт', [
     ['стоимость','Итог и скидка'], ['скидка','Размер и сумма'], ['платежи','Платёжный план'],
@@ -44411,6 +44649,8 @@ const разделыКоманд = [
   ['Контроль', [['проверка','Замечания и вопросы'], ['статус','Согласование и подписание']]]
 ];
 function доступнаКомандаПресета([,,тип]) {
+  if (тип==='invoice') return invoiceAvailable();
+  if (тип==='cash') return ордерНужен();
   return тип !== 'contract-eng' || инженеркаКомплекта() !== null;
 }
 const параметрыКоманд = [
@@ -44426,7 +44666,7 @@ function естьПараметрыКоманды(к) {
 function выборКоманды(поле) {
   const меню = document.getElementById('pcCommands');
   if (!меню) return;
-  const запрос = поле.value.toLowerCase().slice(1).replace(/ +/g,' ').trim();
+  const запрос = поле.value.toLowerCase().slice(1).replace(/ +/g,' ').trim().replace(/^сче/,'счё');
   const показать = поле.value.startsWith('/') && !поле.value.startsWith('//') && !поле.disabled && !_чатИзменение;
   const стрелка='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
   const кнопка=([к,т])=>'<button type="button" data-cmd="'+к+'"><b>/'+к+'</b><span>'+т+'</span>'+(естьПараметрыКоманды(к)?стрелка:'')+'</button>';
@@ -44534,7 +44774,7 @@ async function проверитьДопускЧата(код,допуск) {
     throw Error(запретДоговораВЧате);
 }
 async function результатКоманды(текст,о,проверить,этап) {
-  const запрос=текст.slice(1).trim().toLowerCase().replace(/\s+/g,' ');
+  const запрос=текст.slice(1).trim().toLowerCase().replace(/\s+/g,' ').replace(/^сче/,'счё');
   const код=String(о.код), второй=/^сравнить (\d{3}) ?(\d{3})$/.exec(запрос);
   const команда=командыПресета.find(([к])=>к===(второй?'сравнить':запрос));
   if(!команда||!доступнаКомандаПресета(команда)) throw Error('Выбери команду и параметры из списка /');
@@ -57340,7 +57580,7 @@ async function загрузитьСправку() {
 <div class="upd-item"><strong>Договор на инженерку.</strong> В платёжном плане оставь в отдельном договоре только раздел «Инженерные коммуникации». В меню печати после отделки появится «Договор на инженерку». К номеру добавится «-ИНЖ». По умолчанию первый платёж — 70 %, второй — 30 %. Суммы можно изменить в платёжном плане.<br><br>По умолчанию срок составляет 50 рабочих дней. Измени его в поле «Срок». Пресет запомнит это значение отдельно от сроков основного договора и отделки.</div>
 <div class="upd-item"><strong>Инженерка в чате.</strong> Чтобы отправить договор отдельно, введи /инженерка или выбери «Инженерка» в команде /договор. Команды доступны, пока инженерные коммуникации выделены в отдельный договор.</div>`);
                 if(!list.textContent.includes('Скачать отдельными PDF')) {
-                  list.insertAdjacentHTML('beforeend','<div class="upd-item"><strong>Комплект отдельными файлами.</strong> В «Печатать всё» отметь «Скачать отдельными PDF». Для каждого выбранного документа создаётся свой файл. На устройствах с поддержкой отправки нескольких файлов доступна кнопка «Поделиться».</div>');
+                  list.insertAdjacentHTML('beforeend','<div class="upd-item"><strong>Счёт на оплату с QR-кодом.</strong> Снимите отметку «за наличные» и откройте «Счёт на оплату» в меню печати. Выберите договор и один или несколько этапов. Сумма и QR-код обновятся автоматически. В чате пресета используйте /счёт.</div><div class="upd-item"><strong>Скачивание комплекта.</strong> В «Печатать всё» кнопка «Скачать отдельными PDF» создаёт файл для каждого выбранного документа. Кнопка «Скачать одним PDF» открывает печать всего комплекта для сохранения в один файл.</div>');
                 }
                 html=tpl.innerHTML;
               }
