@@ -1,0 +1,42 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Счёт и приходник · Макет</title>
+<style>
+@font-face{font-family:G;src:url(../assets/fonts/geologica.woff2)}
+@font-face{font-family:U;src:url(../assets/fonts/unbounded.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#101512;color:#f3f5f2;font:14px G,sans-serif;--a:#add580;--l:#384239;--m:#abb6ab;color-scheme:dark}main{margin:14px auto;width:min(94%,490px);border-radius:18px;overflow:hidden;border:1px solid var(--l);background:#1c211e;box-shadow:0 12px 34px #0003}header,footer,section{padding:16px;border-bottom:1px solid var(--l)}header,.line,label,.doc,summary{display:flex;align-items:center;justify-content:space-between;gap:10px}button,input,select{font:inherit;color:inherit;cursor:pointer}button{background:transparent;border:0;color:var(--a);padding:0}header button,footer button{background:var(--a);color:#14200e;border-radius:10px;padding:12px 15px;font-weight:600;display:flex;align-items:center;gap:15px}header{padding:13px 16px}small{color:var(--m);font-size:12px}h2{margin:0 0 12px;font:550 16px U}select,input[type=text]{background:#161b18;border:1px solid #56684b;border-radius:9px;padding:10px;width:100%}select{margin:6px 0 17px}input[type=checkbox]{appearance:none;margin:0;width:20px;height:20px;border:1px solid #74856c;border-radius:5px;flex:none;display:grid;place-items:center}input:checked{background:#8ac750;border-color:#8ac750}input:checked:after{content:'';width:9px;height:5px;border:solid white;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}label{cursor:pointer;min-height:45px}label span{flex:1}strong,b{font-weight:550;white-space:nowrap}label small{display:block;margin-top:4px}.line h2{margin:0}.line{margin-bottom:7px}.total{border-top:1px solid var(--l);padding-top:13px;margin:7px 0 0}.total strong{font:550 16px U;color:var(--a)}.method{display:grid;grid-template-columns:1fr 38%;align-items:center;gap:8px;margin-top:12px}.money{position:relative}.money:after{content:'₽';position:absolute;right:11px;top:11px;color:var(--m)}.money input[type=text]{text-align:right;padding-right:30px;font-size:16px;cursor:text}input:disabled{opacity:.45}.note{font-size:12px;color:var(--m);line-height:1.5;margin:13px 0 0}.doc{padding:9px 0;font-size:13px}.doc span{flex:1}.icon{color:var(--a);width:18px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}footer{border:0;padding-top:7px}footer button{width:100%;justify-content:center;font-size:15px}button:disabled{opacity:.5}summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary:after,header button:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.7px 1.7px 0;transform:rotate(45deg);margin:-4px 3px 0 0}details[open] summary:after{transform:rotate(225deg)}summary h2{margin:0}details{padding:16px 16px 7px}details div:first-of-type{margin-top:6px}dialog{background:#222b22;color:white;border:1px solid var(--l);border-radius:16px;width:min(90%,400px)}dialog::backdrop{background:#000a}dialog button{padding:12px 0}p{line-height:1.5} [hidden]{display:none!important}@media(max-width:360px){body{font-size:13px}section{padding:13px}.money input[type=text]{font-size:14px;padding-left:4px}.doc{font-size:12px}}
+</style>
+<main><header><button id="toggle" aria-expanded="true">Счёт и приходник</button><small>Макет</small></header>
+<div id="block"><section><small>Договор</small><select id="contract" aria-label="Договор"><option>Договор на инженерку</option><option>Основной договор</option></select>
+<div class="line"><h2>Этапы оплаты</h2><button id="all">Снять все</button></div>
+<div id="rows"></div><div class="line total">К оплате<strong id="sum"></strong></div></section>
+<section><h2>Способ оплаты</h2>
+<div class="method"><label><input id="bank" type="checkbox" checked><span>Безналичные<small>Счёт с QR-кодом</small></span></label><div class="money"><input id="a" type="text" inputmode="numeric" aria-label="Безналичными"></div></div>
+<div class="method"><label><input id="cash" type="checkbox" checked><span>Наличные<small>Приходный ордер</small></span></label><div class="money"><input id="b" type="text" inputmode="numeric" aria-label="Наличными"></div></div>
+<p class="note" id="hint"></p></section>
+<details open><summary><h2 id="title">Документы</h2></summary><div id="files"></div></details>
+<footer><button id="go">Предпросмотр</button></footer></div></main>
+<dialog id="modal"><h2>Предпросмотр</h2><small id="caption"></small><div id="view"></div><p>Это макет. Документы не создаются.</p><button onclick="modal.close()">Закрыть</button></dialog>
+<script>
+const plans=[[['Задаток при подписании',350000],['Перед началом работ',150000]],[['Задаток',500000],['Заезд бригады',750000],['Завершение работ',250000]]]
+const fmt=x=>x.toLocaleString('ru-RU'), rub=x=>fmt(x)+' ₽'
+let total=0,x=350000
+function init(){rows.innerHTML=plans[contract.selectedIndex].map(([n,v])=>'<label><input type="checkbox" checked value="'+v+'"><span>'+n+'</span><b>'+rub(v)+'</b></label>').join('');x=plans[contract.selectedIndex][0][1];update()}
+function update(event){
+const list=[...rows.querySelectorAll('input:checked')];total=list.reduce((s,i)=>s+Number(i.value),0);sum.textContent=rub(total);all.textContent=list.length===rows.children.length?'Снять все':'Выбрать все'
+const both=bank.checked&&cash.checked,field=event?.target
+if(field===a||field===b){const v=Math.min(total,Number(field.value.replace(/\D/g,'')));x=field===a?v:total-v;if(v!==Number(field.value.replace(/\D/g,'')))field.value=v}
+if(x>=total||x<=0){if(!field&&total)x=Math.round(total*.7)}
+const va=bank.checked?(both?x:total):0,vb=cash.checked?total-va:0
+a.disabled=b.disabled=!both||!total
+if(field!==a)a.value=fmt(va);if(field!==b)b.value=fmt(vb)
+const err=!total?'Выберите этапы оплаты.':!bank.checked&&!cash.checked?'Выберите способ оплаты.':both&&(!va||!vb)?'Укажите ненулевые суммы для обоих способов.':''
+hint.textContent=err||(both?'Измени одну сумму, вторая пересчитается автоматически.':'Вся сумма войдёт в один документ.');hint.style.color=err?'#f9b66e':''
+const docs=[['Счёт на оплату',va],['Приходный ордер',vb]].filter(d=>d[1])
+files.innerHTML=docs.map(([n,v])=>'<div class="doc"><svg class="icon" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h6"/></svg><span>'+n+'</span><b>'+rub(v)+'</b></div>').join('')
+document.getElementById('title').textContent='Документы · '+docs.length;go.disabled=!!err;go.textContent=docs.length===2?'Предпросмотр двух документов':vb?'Предпросмотр ордера':'Предпросмотр счёта'
+}
+toggle.onclick=()=>{block.hidden=!block.hidden;toggle.setAttribute('aria-expanded',!block.hidden)}
+all.onclick=()=>{const on=all.textContent==='Выбрать все';rows.querySelectorAll('input').forEach(i=>i.checked=on);update()}
+contract.onchange=init;rows.onchange=bank.onchange=cash.onchange=()=>update()
+for(const i of [a,b]){i.oninput=update;i.onfocus=()=>{i.value=i.value.replace(/\D/g,'');i.select()};i.onblur=()=>update({})}
+go.onclick=()=>{caption.textContent=contract.value;view.innerHTML=files.innerHTML;modal.showModal()};init()
+</script></html>
