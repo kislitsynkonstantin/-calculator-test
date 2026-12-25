@@ -27070,7 +27070,21 @@ function запомнитьСрокДоговора() {
   if (!Number.isInteger(дни) || дни < 1 || дни > 999 || _срокДоговора[ключ] === дни) return;
   _срокДоговора[ключ] = дни;
   if (_activeSharedCode) collabSectionChanged('req');
-  else пометитьПресетГрязным();
+  else if (activePresetId && _идётВосстановление) {
+    // Явный ввод во время раскладки: меняем только срок в сохранённом снимке.
+    // Собирать весь расчёт из ещё загружающихся полей здесь нельзя.
+    const все = loadAllPresets();
+    const свой = все[activePresetId];
+    if (!свой?.state || typeof свой.state !== 'object') return;
+    const данные = свой.state.contractData || {};
+    const обновлён = { ...свой, savedAt: new Date().toISOString(), state: { ...свой.state,
+      contractData: { ...данные, termDays: { ...данные.termDays, [ключ]: дни } } } };
+    все[activePresetId] = обновлён;
+    saveAllPresets(все);
+    setTimeout(() => {
+      if (loadAllPresets()[обновлён.id] === обновлён) sbSavePreset(обновлён);
+    }, 350);
+  } else пометитьПресетГрязным();
 }
 function имяДоговораОкна(ид) { const в = видДоговора(ид); return в === 'par' ? 'Договор подряда' : в === 'otd' ? 'Договор на отделку' : в === 'pok' ? 'Договор на покраску' : 'Основной договор'; }
 function журналСрокаДоговора(поле) {
@@ -50205,7 +50219,24 @@ async function сохранитьДанныеОбщего(code, section, state) 
       if (result.error) throw result.error;
       if (result.data === false) continue;
       if (result.data !== true) throw Error('Нет подтверждения сохранения');
-      if (section === 'req' && data.name) обновитьИмяНаДоске(code, имяПриСохраненииНомера(data, state.contractNumber));
+      // Собственное событие Realtime может не прийти до повторного открытия.
+      // Берём подтверждённые реквизиты из базы, а не из старой карточки.
+      if (section === 'req') {
+        const { data: saved, error: readError } = await _sb.from('preset_links')
+          .select('*').eq('short_code', code).single();
+        if (readError || !saved) throw Error('Не удалось проверить запись реквизитов');
+        const expected = state.contractData?.termDays || {};
+        const actual = saved.requisites?.contractData?.termDays;
+        if (Object.keys(expected).some(key => actual?.[key] !== expected[key]))
+          throw Error('База не подтвердила срок договора');
+        const cached = _sharedPresets.find(row => row.short_code === code);
+        if (cached && !(Date.parse(cached.updated_at) > Date.parse(saved.updated_at)))
+          Object.assign(cached, saved);
+        if (saved.name) обновитьИмяНаДоске(code, saved.name);
+        if (saved.author_id === _sbUser.id && saved.preset_id)
+          await подтянутьИзОбщего(saved.preset_id, saved);
+        return;
+      }
       if (section === 'canvas') запланироватьУборкуСнимков();
       if (data.author_id === _sbUser.id && data.preset_id) await подтянутьИзОбщего(data.preset_id);
       return;
@@ -50259,7 +50290,7 @@ async function collabWriteSection(section) {
     очередьДанныхОбщего = очередьДанныхОбщего.then(() => сохранитьДанныеОбщего(code, section, state))
       .catch(error => {
         console.warn('[общий пресет]', error.message);
-        showToast('Правка не сохранена. Проверьте замок и соединение');
+        showToast(section === 'req' ? 'Сохранение реквизитов и сроков не подтверждено. Проверьте соединение и повторите ввод' : 'Правка не сохранена. Проверьте замок и соединение');
       });
     return очередьДанныхОбщего;
   }
