@@ -23,7 +23,6 @@
 import os, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import check_preset_chip as м
-import check_approval_report as з
 from playwright.sync_api import sync_playwright
 
 СНИМКИ = pathlib.Path(os.environ.get("BM_SHOTS") or "/tmp")
@@ -45,7 +44,18 @@ def плохо(т):
 
 def прогон(бр, порт, ш, в):
     н = f"[{ш}]"
-    стр, ошибки = з.начать(бр, порт, ш, в)
+    стр = бр.new_page(viewport={"width": ш, "height": в}, service_workers="block")
+    ошибки = []
+    стр.on("pageerror", lambda e: ошибки.append(str(e)))
+    адрес = f"http://127.0.0.1:{порт}/"
+    стр.route("**/*", lambda r: r.continue_() if r.request.url.startswith(адрес) else r.abort())
+    css = "".join(f"@font-face{{font-family:{f};font-weight:100 900;src:url({адрес}assets/fonts/{f.lower()}.woff2)}}" for f in ("Geologica", "Unbounded"))
+    стр.route("https://fonts.googleapis.com/**", lambda r: r.fulfill(content_type="text/css", body=css))
+    стр.add_init_script(м.ЗАГЛУШКА + "\n" + м.ТАБЛИЦЫ_JS)
+    стр.goto(адрес + "index.html")
+    стр.wait_for_function("window._sbProfile && !!_sbUser")
+    стр.evaluate("async()=>{await loadSbProfile(); applyUiStyle('blank',false); selectProjectOption(0)}")
+    стр.wait_for_timeout(800)
     стр.evaluate("() => openContractDataModal()"); стр.wait_for_timeout(500)
     поле = стр.evaluate("""() => { const э = document.getElementById('cdPlotCoords'); if (!э) return null;
       const п = э.closest('.field'), подпись = п && п.querySelector('label'), кад = document.getElementById('cdCadastral').closest('.field');
@@ -64,6 +74,7 @@ def прогон(бр, порт, ш, в):
     if not поле["внутри"] or поле["обрезана"]:
         плохо(f"{н} поле координат за краем окна или подпись обрезана: {поле}")
     стр.locator("#cdPlotCoords").scroll_into_view_if_needed()
+    стр.evaluate("document.fonts.ready")
     стр.screenshot(path=str(СНИМКИ / f"plot-coords-{ш}.png"))
 
     стр.evaluate(ЗАПОЛНИТЬ); стр.wait_for_timeout(300)
