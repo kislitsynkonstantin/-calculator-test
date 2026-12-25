@@ -15555,8 +15555,18 @@ function pinIncludedOptsToTop() {
 // выбранные опции, ниже — остальные; внутри группы порядок списка.
 // Переезд плавный, когда галочку поставили руками (`плавно`); при открытии
 // расчёта и при reduce-motion строки встают на место сразу.
+function группировкаВключена() {
+  const выбор = appSettings.gatherChoice;
+  return !!_sbUser?.id && выбор?.owner === _sbUser.id && выбор.enabled === true;
+}
+function выбратьГруппировку(включить) {
+  if (!_sbUser?.id) return;
+  appSettings.gatherChoice = { owner: _sbUser.id, enabled: включить };
+  saveSettings();
+  собратьВыбранные(true);
+}
 function собратьВыбранные(плавно) {
-  const вкл = !!appSettings.gatherChecked;
+  const вкл = группировкаВключена();
   const тихо = !плавно || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   document.querySelectorAll('.opts-list').forEach(список => {
     const строки = [...список.children].filter(э => э.classList.contains('opt-item'));
@@ -24276,11 +24286,8 @@ const appSettings = {
   contractorName: 'ООО «ПСК Вега»',
   showDisclaimer: true,
   showAutoToasts: true,
-  // Выбранные опции раздела встают вместе под базовыми строками (Константин,
-  // 12.10.2026). По умолчанию включено (Константин, 12.10.2026: «эту настройку
-  // поставь включённой по умолчанию. Круто работает»); в первой сборке было
-  // выключено.
-  gatherChecked: true,
+  // До v2.5.23 gatherChecked сохранялось включённым и без участия пользователя.
+  // Только ручной выбор после обновления действует в аккаунте на всех устройствах.
   // Число замечаний по чек-листу на значке мини-окна. Настройка аккаунта:
   // включив или выключив его однажды, менеджер получает то же на любом
   // устройстве. По умолчанию включено (Константин, 09.10.2026: «по умолчанию
@@ -24419,6 +24426,8 @@ function loadSettings() {
     const s = JSON.parse(localStorage.getItem('appSettings_v1') || '{}');
     // Локальный кэш общий для браузера. Фильтр берём только из вошедшего профиля.
     delete s.alEventTypes;
+    delete s.gatherChecked;
+    delete s.gatherChoice;
     Object.assign(appSettings, s);
     // Migration: old default was 3%, new default is 0% — reset silently
     if (s.defaultDiscount === 3) { appSettings.defaultDiscount = 0; saveSettings(); }
@@ -31827,7 +31836,7 @@ function renderSettingsBody() {
       </div>
       <div class="st-row">
         <div><div class="st-label">Собирать выбранные опции</div><div class="st-sub">В каждом разделе выбранные опции встают вместе под базовыми строками, остальные — ниже</div></div>
-        <label class="st-toggle"><input type="checkbox" aria-label="Собирать выбранные опции" ${appSettings.gatherChecked?'checked':''} onchange="appSettings.gatherChecked=this.checked;saveSettings();собратьВыбранные(true)"><span class="st-toggle-slider"></span></label>
+        <label class="st-toggle"><input type="checkbox" aria-label="Собирать выбранные опции" ${группировкаВключена()?'checked':''} onchange="выбратьГруппировку(this.checked)"><span class="st-toggle-slider"></span></label>
       </div>
       <div class="st-section-title">Настройка кнопки «глаз»</div>
       <div class="st-row" style="border-bottom:none;">
@@ -31973,6 +31982,8 @@ function слитьНастройкиИзПрофиля(изОблака) {
   const тронуты = [];
   if (!изОблака || typeof изОблака !== 'object') return тронуты;
   Object.keys(изОблака).forEach(ключ => {
+    if (ключ === 'gatherChecked') return;
+    if (ключ === 'gatherChoice' && изОблака[ключ]?.owner !== _sbUser?.id) return;
     let сейчас, наСтарте;
     try {
       сейчас = JSON.stringify(appSettings[ключ]);
@@ -58018,8 +58029,10 @@ function updateKomplBtn() {
 window._sbProfile = null;
 async function loadSbProfile() {
   if (!_sbUser) return;
+  const uid = _sbUser.id;
   try {
-    const { data } = await _sb.from('profiles').select('role,is_active,first_name,last_name,app_settings,avatar_url,updates_seen').eq('id', _sbUser.id).single();
+    const { data } = await _sb.from('profiles').select('role,is_active,first_name,last_name,app_settings,avatar_url,updates_seen').eq('id', uid).single();
+    if (_sbUser?.id !== uid) return;
     if (data) data.full_name = [data.first_name, data.last_name].filter(Boolean).join(' ');
     window._sbProfile = data;
     // Роль «База знаний» калькулятор не открывает: вход тут же закроет
@@ -58032,6 +58045,10 @@ async function loadSbProfile() {
     if (appSettings.testBell?.uid !== _sbUser.id) {
       delete appSettings.testBell;
       delete _настройкиПриСтарте.testBell;
+    }
+    if (appSettings.gatherChoice?.owner !== uid) {
+      delete appSettings.gatherChoice;
+      delete _настройкиПриСтарте.gatherChoice;
     }
     if (appSettings.alEventTypes?.owner !== _sbUser.id) {
       appSettings.alEventTypes = null;
@@ -58107,6 +58124,7 @@ async function loadSbProfile() {
         }
       } catch (e) {}
     }
+    собратьВыбранные(false);
     updateKomplBtn();
     updateStatsBtn();
     updateVersionBadge();

@@ -8,7 +8,7 @@
 
 Проба держит, каркас, раздел «Кровля» (в нём больше всего свободных опций у
 заглушки), 1440 px:
-  • по умолчанию включено; выключенное — строки стоят в порядке разметки;
+  • по умолчанию выключено; выключенное — строки стоят в порядке разметки;
   • включили — на экране сверху базовые строки, за ними выбранные опции,
     ниже остальные; внутри группы порядок разметки;
   • поставили галочку руками — строка переезжает плавно (transform с
@@ -41,13 +41,16 @@ def прогон(бр, порт, тихо=False):
     стр = к.new_page()
     ошибки = []
     стр.on("pageerror", lambda e: ошибки.append(str(e)))
-    стр.add_init_script(м.ЗАГЛУШКА); стр.add_init_script(м.ТАБЛИЦЫ_JS)
-    стр.goto(f"http://127.0.0.1:{порт}/index.html", wait_until="load"); стр.wait_for_timeout(2500)
+    стр.route("**/*", lambda r: r.continue_() if r.request.url.startswith(f"http://127.0.0.1:{порт}/") else r.abort())
+    стр.add_init_script(м.ЗАГЛУШКА + "\n" + м.ТАБЛИЦЫ_JS + "\nif(window===top && location.protocol==='http:') window.__ТАБЛИЦЫ.profiles[0].app_settings=JSON.parse(sessionStorage.getItem('mockSettings') || 'null') || {gatherChecked:true};")
+    стр.add_init_script("""if(window === top && location.protocol === "http:") localStorage.setItem('appSettings_v1', JSON.stringify({gatherChecked:true,
+      gatherChoice:{owner:'чужой',enabled:true}}))""")
+    стр.goto(f"http://127.0.0.1:{порт}/index.html", wait_until="load"); стр.wait_for_function("window._sbProfile && !!_sbUser")
     стр.evaluate("""async () => { const б = document.getElementById('pricingErrorScreen'); if (б) б.style.display = 'none';
       selectProjectOption(0); await new Promise(r => setTimeout(r, 900)); }""")
     раздел = "roof"
     if тихо:
-        стр.evaluate("() => { appSettings.gatherChecked = true; собратьВыбранные(false); }")
+        стр.evaluate("() => { выбратьГруппировку(true); }")
         цель = стр.evaluate("() => (OPTIONS.find(o => o.section === 'roof' && !o.included && !checkedOptions[o.id] && isOptionVisible(o) && !document.getElementById('por_' + o.id) && document.getElementById('lbl_' + o.id).dataset.blocked !== '1') || {}).id")
         стр.evaluate(f"() => toggleOpt('{цель}')")
         п = стр.evaluate(f"() => document.getElementById('lbl_{цель}').style.transition")
@@ -55,11 +58,12 @@ def прогон(бр, порт, тихо=False):
             НАХОДКИ.append(f"reduced-motion: строка всё равно едет с анимацией ({п})")
         к.close()
         return
-    if (appdef := стр.evaluate("() => appSettings.gatherChecked")) is not True:
-        НАХОДКИ.append(f"по умолчанию настройка выключена: {appdef}")
+    стр.evaluate("() => слитьНастройкиИзПрофиля({gatherChecked:true})")
+    if (appdef := стр.evaluate("() => группировкаВключена()")) is not False:
+        НАХОДКИ.append(f"группировка включилась без выбора: {appdef}")
     # Дальше проба идёт от выключенного состояния: так видно и «выключили —
     # порядок разметки», и переезд при включении.
-    стр.evaluate("() => { appSettings.gatherChecked = false; собратьВыбранные(false); }")
+    стр.evaluate("() => { собратьВыбранные(false); }")
     с = стр.evaluate(ВИД, раздел)
     if с["экран"] != с["разметка"]:
         НАХОДКИ.append("выключено, а экранный порядок не совпадает с разметкой")
@@ -73,7 +77,7 @@ def прогон(бр, порт, тихо=False):
     последняя = цели[-1]
     стр.evaluate(f"() => {{ toggleOpt('{последняя}'); }}")
     стр.wait_for_timeout(200)
-    стр.evaluate("() => { appSettings.gatherChecked = true; собратьВыбранные(true); }")
+    стр.evaluate("() => { выбратьГруппировку(true); }")
     стр.wait_for_timeout(600)
     с = стр.evaluate(ВИД, раздел)
     if с["группы"] != sorted(с["группы"]):
@@ -102,7 +106,7 @@ def прогон(бр, порт, тихо=False):
     стр.wait_for_timeout(300)
     стр.screenshot(path=str(м.СНИМКИ / "gather_1440.png"))
     # Выключили
-    стр.evaluate("() => { appSettings.gatherChecked = false; собратьВыбранные(true); }")
+    стр.evaluate("() => { выбратьГруппировку(false); }")
     стр.wait_for_timeout(600)
     с = стр.evaluate(ВИД, раздел)
     if с["экран"] != с["разметка"]:
@@ -111,6 +115,31 @@ def прогон(бр, порт, тихо=False):
     есть = стр.evaluate("() => { try { openSettings(); } catch (e) {} const и = document.querySelector('input[aria-label=\"Собирать выбранные опции\"]'); return !!и; }")
     if not есть:
         НАХОДКИ.append("в «Настройках» нет переключателя «Собирать выбранные опции»")
+    assert стр.evaluate("""async () => {
+      const toggle = document.querySelector('input[aria-label="Собирать выбранные опции"]');
+      if (toggle.checked) return false;
+      toggle.click();
+      await settingsWrite;
+      const saved = structuredClone(__ТАБЛИЦЫ.profiles[0].app_settings.gatherChoice);
+      if (!группировкаВключена() || saved.owner !== _sbUser.id) return false;
+      sessionStorage.setItem('mockSettings', JSON.stringify({gatherChoice:saved}));
+      const user = _sbUser;
+      _sbUser = {id:'другой'};
+      if (группировкаВключена()) return false;
+      _sbUser = user;
+      return true;
+    }""")
+    for включено in (True, False):
+        стр.reload()
+        стр.wait_for_function("window._sbProfile && !!_sbUser")
+        assert стр.evaluate("группировкаВключена()") is включено
+        if включено:
+            стр.evaluate("""async () => {
+              openSettings();
+              document.querySelector('input[aria-label="Собирать выбранные опции"]').click();
+              await settingsWrite;
+              sessionStorage.setItem('mockSettings',JSON.stringify(__ТАБЛИЦЫ.profiles[0].app_settings));
+            }""")
     for о in [о for о in ошибки if "supabase.co" not in о][:3]:
         НАХОДКИ.append(f"ошибка страницы: {о[:160]}")
     к.close()
@@ -131,7 +160,7 @@ def главная():
         for н in НАХОДКИ:
             print("  ✗", н)
         raise SystemExit(1)
-    print("Чисто: «Собирать выбранные опции» включено по умолчанию; включённое ставит на экране базу, выбранные "
+    print("Чисто: «Собирать выбранные опции» выключено по умолчанию; включённое ставит на экране базу, выбранные "
           "и остальные по группам, галочка руками переезжает плавно, порядок разметки и перетаскивания не тронут, "
           "выключение возвращает прежний вид; при reduced-motion без анимации; переключатель в «Настройках».")
 
