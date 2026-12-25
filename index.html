@@ -10012,6 +10012,23 @@ body:not(.ui-blank) #printStyleDropMenu button.active {
 #printAllMenu .pa-go { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 100%; height: 38px;
   border: 0; border-radius: 8px; background: #fff; color: var(--green-dark); font-family: 'Geologica', sans-serif; font-size: .8rem; font-weight: 600; cursor: pointer; }
 #printAllMenu .pa-go:disabled { opacity: .45; cursor: default; }
+#printAllMenu { max-height:calc(100vh - 32px); max-height:min(calc(100dvh - 32px),var(--pa-room,100dvh)); overflow-y:auto; }
+#printAllMenu .pa-f { padding-top:0; }
+#printToolbar #printAllMenu .pa-mode { background:transparent!important;border:0!important;color:inherit!important;display:flex;align-items:center;gap:11px;width:100%;padding:0 2px;min-height:44px;cursor:pointer;font:500 .8rem Geologica,sans-serif; }
+#printAllMenu .pa-mode[aria-checked=true] .pa-box { background:white;color:var(--green-dark);opacity:1; }
+body.ui-blank #printAllMenu .pa-mode[aria-checked=true] .pa-box { background:var(--bl-fill);border-color:var(--bl-fill);color:var(--bl-on-acc,#fff); }
+#pdfBatch { box-sizing:border-box;width:min(420px,94vw);max-height:85vh;margin:auto;padding:20px;border:1px solid var(--border);border-radius:18px;background:var(--bl-sheet,#fff);color:var(--bl-ink,#202820);font:14px/1.5 Geologica,sans-serif; }
+#pdfBatch::backdrop { background:#0007; }
+#pdfBatch h2 { font:600 17px Unbounded,sans-serif;margin:0 0 14px; }
+#pdfBatch progress { width:100%;accent-color:var(--br-38,#568531); }
+#pdfBatch p { margin:12px 0; }
+#pdfBatch .pdf-files { max-height:38vh;overflow:auto; }
+#pdfBatch a { display:block;overflow-wrap:anywhere;padding:11px 0;border-bottom:1px solid var(--border);color:inherit; }
+#pdfBatch .pdf-note { font-size:13px;opacity:.85; }
+#pdfBatch .pdf-actions { display:flex;gap:10px;justify-content:flex-end; }
+#pdfBatch button { border-radius:9px;border:1px solid var(--border);padding:11px 14px;background:none;color:inherit;cursor:pointer;font:500 14px Geologica,sans-serif; }
+#pdfBatch button:first-child { background:var(--br-38,#467823);color:white; }
+
 @media (hover: hover) { #printAllMenu .pa-i:not(.pa-off):hover { background: rgba(255,255,255,.1); } }
 body.ui-blank #printAllMenu { background: var(--bl-sheet); border-color: var(--bl-rule2); border-radius: 11px; color: var(--bl-ink);
   box-shadow: 0 14px 34px rgba(var(--br-12в-rgb),.18); }
@@ -29111,6 +29128,113 @@ function htmlКомплекта(части) {
 }
 
 const ГАЛКА_КОМПЛЕКТА = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let отдельныеPDF = false;
+let сборкаPDF = false;
+function переключитьОтдельныеPDF(кнопка) {
+  отдельныеPDF = !отдельныеPDF;
+  кнопка.setAttribute('aria-checked', String(отдельныеPDF));
+  кнопка.querySelector('.pa-box').innerHTML = отдельныеPDF ? ГАЛКА_КОМПЛЕКТА : '';
+  обновитьКомплектНаМесте();
+}
+
+// В браузере нет подтверждения сохранения файлов. Оставляем ссылки до закрытия
+// окна, чтобы при блокировке скачиваний не собирать документы второй раз.
+async function скачатьКомплектPDF(выбор) {
+  if (сборкаPDF) return;
+  const окно = document.createElement('dialog');
+  окно.id = 'pdfBatch';
+  окно.setAttribute('aria-labelledby','pdfBatchTitle');
+  окно.innerHTML = '<h2 id="pdfBatchTitle">Отдельные PDF</h2><p role="status"></p>'
+    + '<progress></progress><div class="pdf-files"></div><p class="pdf-note"></p>'
+    + '<div class="pdf-actions"><button type="button" hidden>Поделиться</button><button type="button">Отменить</button></div>';
+  const статус = окно.querySelector('[role=status]'), ход = окно.querySelector('progress');
+  const список = окно.querySelector('.pdf-files'), заметка = окно.querySelector('.pdf-note');
+  const [поделиться, закрыть] = окно.querySelectorAll('button');
+  const файлы = [], ссылки = [], ошибки = [], проверить = [];
+  ход.max = выбор.length; ход.value = 0;
+  закрыть.onclick = () => окно.close();
+  окно.onkeydown = e => e.stopPropagation();
+  окно.onclose = () => {
+    окно.remove();
+    // Safari может начать чтение blob уже после закрытия окна.
+    setTimeout(() => ссылки.forEach(a => URL.revokeObjectURL(a.href)), 60000);
+  };
+  document.body.append(окно);
+  окно.showModal();
+  сборкаPDF = true;
+  try {
+    const код = кодРасчётаДляПечати() || '';
+    const дата = new Date().toLocaleDateString('ru-RU');
+    const доступен = х => документыКомплекта().some(д => д.к === х.к && д.можно && д.идИнж === х.идИнж);
+    for (const [i, х] of выбор.entries()) {
+      if (!окно.open) return;
+      статус.textContent = (i + 1) + ' из ' + выбор.length + ' · ' + х.имя;
+      try {
+        if (!доступен(х)) throw Error('Документ недоступен');
+        const html = await htmlДокументаКомплекта(х.к, х.идИнж);
+        if (!окно.open) return;
+        if (!html) throw Error('Нет данных');
+        const pdf = await pdfДокумента(сПалитрой(html));
+        if (!окно.open) return;
+        if (!pdf.size) throw Error('Пустой PDF');
+        if (pdf.вслепую) проверить.push(х.имя);
+        const имя = [String(i+1).padStart(2,'0'), х.имя, код, дата].filter(Boolean)
+          .join('_').replace(/[\\/:*?"<>|«»]/g,'').replace(/\s*·\s*|\s+/g,'_') + '.pdf';
+        файлы.push({х, файл:new File([pdf], имя, {type:'application/pdf'})});
+      } catch (e) {
+        console.warn('[отдельные PDF]', х.к, e);
+        ошибки.push(х.имя);
+      }
+      ход.value = i + 1;
+    }
+    if (!окно.open) return;
+    const готовые = файлы.filter(({х}) => {
+      if (доступен(х)) return true;
+      ошибки.push(х.имя);
+      return false;
+    });
+    for (const {файл} of готовые) {
+      const a = document.createElement('a');
+      a.download = файл.name;
+      a.textContent = файл.name;
+      a.href = URL.createObjectURL(файл);
+      ссылки.push(a);
+      список.append(a);
+    }
+    ход.hidden = true;
+    for (const [i, a] of ссылки.entries()) {
+      if (!окно.open) return;
+      статус.textContent = 'Скачивание · ' + (i+1) + ' из ' + ссылки.length;
+      a.click();
+      if (i+1 < ссылки.length) await new Promise(r => setTimeout(r, 350));
+    }
+    if (!окно.open) return;
+    статус.textContent = 'Подготовлено PDF · ' + ссылки.length + ' из ' + выбор.length;
+    заметка.textContent = [
+      ошибки.length ? 'Не удалось подготовить: ' + ошибки.join(', ') + '.' : '',
+      проверить.length ? 'Проверьте разрывы страниц: ' + проверить.join(', ') + '.' : '',
+      ссылки.length ? 'Если браузер заблокировал скачивание, разрешите загрузку нескольких файлов или нажмите на имя файла.' : ''
+    ].filter(Boolean).join(' ');
+    закрыть.textContent = 'Закрыть';
+    if (!ссылки.length) return;
+    try { logEvent('contract_printed', logDetails(selectedProject?.[0] || null,
+      [['Документ', '', 'Отдельные PDF: ' + готовые.map(x=>x.х.имя).join(', ')]])); } catch (e) {}
+    const пакет = {files:готовые.map(x=>x.файл)};
+    if (navigator.share && navigator.canShare?.(пакет)) {
+      поделиться.hidden = false;
+      поделиться.onclick = async () => {
+        try { await navigator.share(пакет); }
+        catch (e) { if (e.name !== 'AbortError') заметка.textContent = 'Не удалось поделиться. Скачайте файлы по ссылкам.'; }
+      };
+    }
+  } catch (e) {
+    console.error('[отдельные PDF]', e);
+    статус.textContent = 'Не удалось завершить подготовку PDF';
+    ход.hidden = true;
+    закрыть.textContent = 'Закрыть';
+  } finally { сборкаPDF = false; }
+}
+
 function отрисоватьКомплект() {
   const м = document.getElementById('printAllMenu');
   if (!м) return;
@@ -29128,9 +29252,13 @@ function отрисоватьКомплект() {
         + '<span class="pa-box">' + (да ? галка : '') + '</span><span class="pa-n"><span>' + escapeHtml(х.имя) + '</span>'
         + (х.почему ? '<span class="pa-why">' + escapeHtml(х.почему) + '</span>' : '') + '</span></button>';
     }).join('')
-    + '<div class="pa-f"><button type="button" class="pa-go" onclick="печататьКомплект()"' + (выбрано ? '' : ' disabled') + '>'
+    + '<div class="pa-f"><button type="button" class="pa-mode" role="menuitemcheckbox" aria-checked="' + отдельныеPDF + '"'
+    + ' onclick="переключитьОтдельныеPDF(this)">'
+    + '<span class="pa-box">' + (отдельныеPDF ? галка : '') + '</span>Скачать отдельными PDF</button>'
+    + '<button type="button" class="pa-go" onclick="печататьКомплект()"' + (выбрано ? '' : ' disabled') + '>'
     + '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>'
     + 'Печать' + (выбрано ? ' · ' + выбрано : '') + '</button></div>';
+  обновитьКомплектНаМесте();
 }
 // Галочка ставится на месте, без перерисовки списка: перерисованный список
 // уносил из страницы нажатую строку, и обработчик «нажатие мимо меню» видел
@@ -29170,7 +29298,8 @@ function обновитьКомплектНаМесте() {
   if (пуск) {
     пуск.disabled = !выбрано;
     const т = [...пуск.childNodes].find(у => у.nodeType === 3);
-    if (т) т.textContent = 'Печать' + (выбрано ? ' · ' + выбрано : '');
+    пуск.querySelector('svg').style.display = отдельныеPDF ? 'none' : '';
+    if (т) т.textContent = (отдельныеPDF ? 'Скачать PDF' : 'Печать') + (выбрано ? ' · ' + выбрано : '');
   }
   const все = м.querySelector('.pa-all');
   if (все) все.textContent = выбрано === можно ? 'Снять все' : 'Выбрать все';
@@ -29186,6 +29315,7 @@ function переключитьКомплект() {
   // сдвигается влево, чтобы не уходить за край.
   const р = м.getBoundingClientRect(), край = window.innerWidth - 12;
   if (р.right > край) м.style.left = Math.round(край - р.right) + 'px';
+  м.style.setProperty('--pa-room', Math.max(210, window.innerHeight - р.top - 14) + 'px');
   const б = document.getElementById('printAllBtn');
   if (б) б.setAttribute('aria-expanded', 'true');
   const с = document.getElementById('printAllArrow');
@@ -29202,7 +29332,9 @@ function закрытьКомплект() {
 async function печататьКомплект() {
   const выбр = документыКомплекта().filter(х => х.можно && !_комплектСнято.has(х.к));
   if (!выбр.length) { showToast('Отметьте хотя бы один документ'); return; }
+  if (сборкаPDF) return;
   закрытьКомплект();
+  if (отдельныеPDF) return скачатьКомплектPDF(выбр);
   const части = [], пропущено = [];
   for (const х of выбр) {
     try {
@@ -57207,6 +57339,9 @@ async function загрузитьСправку() {
                 if(!list.textContent.includes('Договор на инженерку.'))list.insertAdjacentHTML('beforeend',`<div class="upd-group">Договоры</div>
 <div class="upd-item"><strong>Договор на инженерку.</strong> В платёжном плане оставь в отдельном договоре только раздел «Инженерные коммуникации». В меню печати после отделки появится «Договор на инженерку». К номеру добавится «-ИНЖ». По умолчанию первый платёж — 70 %, второй — 30 %. Суммы можно изменить в платёжном плане.<br><br>По умолчанию срок составляет 50 рабочих дней. Измени его в поле «Срок». Пресет запомнит это значение отдельно от сроков основного договора и отделки.</div>
 <div class="upd-item"><strong>Инженерка в чате.</strong> Чтобы отправить договор отдельно, введи /инженерка или выбери «Инженерка» в команде /договор. Команды доступны, пока инженерные коммуникации выделены в отдельный договор.</div>`);
+                if(!list.textContent.includes('Скачать отдельными PDF')) {
+                  list.insertAdjacentHTML('beforeend','<div class="upd-item"><strong>Комплект отдельными файлами.</strong> В «Печатать всё» отметь «Скачать отдельными PDF». Для каждого выбранного документа создаётся свой файл. На устройствах с поддержкой отправки нескольких файлов доступна кнопка «Поделиться».</div>');
+                }
                 html=tpl.innerHTML;
               }
             }
