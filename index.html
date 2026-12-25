@@ -47020,7 +47020,7 @@ async function pdfДокумента(html) {
       // абзац — целиком на одном листе: иначе линии подписи остаются на одном,
       // а имена под ними уходят на следующий.
       if (/avoid/.test(с.breakInside) || э.tagName === 'TR' || э.tagName === 'IMG' || э.tagName === 'svg'
-        || (р.height < 140 && э.children.length && /^(block|flex|grid|table|list-item)$/.test(с.display))) нельзя.push([р.top, р.bottom]);
+        || (р.height < 140 && !э.matches('p.clause') && э.children.length && /^(block|flex|grid|table|list-item)$/.test(с.display))) нельзя.push([р.top, р.bottom]);
     });
     // Оставляем итог, подписи и примечание спецификации на одном листе.
     const итог = д.querySelector('.bl-strip');
