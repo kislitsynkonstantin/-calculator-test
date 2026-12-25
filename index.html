@@ -12222,8 +12222,9 @@ function входПоказатьКто() {
       <div id="contractTermWrap" style="display:none;align-items:center;gap:6px;">
         <span style="color:rgba(255,255,255,0.75);font-size:0.72rem;white-space:nowrap;">Срок</span>
         <input id="contractTermInput" type="number" min="1" max="999" value="90"
-          onfocus="this.dataset.было = this.value"
-          onchange="журналСрокаДоговора(this)"
+          onfocus="this.dataset.было = this.value; delete this.dataset.правка"
+          onblur="журналСрокаДоговора(this)"
+          onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.blur(); }"
           oninput="запомнитьСрокДоговора(); refreshContractPreview()"
           style="width:64px;background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:7px;padding:0 8px;font-family:'Geologica',sans-serif;font-size:0.78rem;height:34px;box-sizing:border-box;text-align:center;outline:none;">
         <span style="color:rgba(255,255,255,0.75);font-size:0.72rem;white-space:nowrap;">дн.</span>
@@ -23517,6 +23518,7 @@ ${(typeof appSettings === 'undefined' || appSettings.showDisclaimer) ? '<div cla
 }
 
 function closePrintPreview() {
+  завершитьВводСрока();
   document.getElementById('printOverlay').style.display = 'none';
   _правкаДоговора = false; _правитсяПункт = '';
   document.body.style.overflow = '';
@@ -27068,6 +27070,7 @@ function запомнитьСрокДоговора() {
   const дни = п.valueAsNumber;
   const ключ = ключСрока(договорОкна());
   if (!Number.isInteger(дни) || дни < 1 || дни > 999 || _срокДоговора[ключ] === дни) return;
+  п.dataset.правка = String(дни);
   _срокДоговора[ключ] = дни;
   if (_activeSharedCode) collabSectionChanged('req');
   else if (activePresetId && _идётВосстановление) {
@@ -27087,17 +27090,25 @@ function запомнитьСрокДоговора() {
   } else пометитьПресетГрязным();
 }
 function имяДоговораОкна(ид) { const в = видДоговора(ид); return в === 'par' ? 'Договор подряда' : в === 'otd' ? 'Договор на отделку' : в === 'pok' ? 'Договор на покраску' : 'Основной договор'; }
+// У числового поля change срабатывает на каждом шаге стрелки.
+// Завершаем ввод один раз, пока ещё выбран исходный договор.
+function завершитьВводСрока() {
+  if (document.activeElement?.id === 'contractTermInput') document.activeElement.blur();
+}
+window.addEventListener('pagehide', завершитьВводСрока);
 function журналСрокаДоговора(поле) {
   показатьСрокДоговора();
   const было = поле.dataset.было, стало = поле.value;
-  поле.dataset.было = стало;
-  if (!было || !стало || было === стало || снимкиЗакрыты()) return;
+  const правка = поле.dataset.правка;
+  delete поле.dataset.правка;
+  if (!было || правка !== стало || снимкиЗакрыты()) return;
   // Не теряем правку, если сразу после ввода открыли другой пресет.
   if (_activeSharedCode && _collabWriteTimers.req) {
     clearTimeout(_collabWriteTimers.req);
     delete _collabWriteTimers.req;
     collabWriteSection('req');
   } else if (!_activeSharedCode && _presetDirty) автосохранитьПресет();
+  if (было === стало) return;
   try { logEvent('contract_term_changed', logDetails(selectedProject ? selectedProject[0] : null,
     [['Срок · ' + имяДоговораОкна(договорОкна()), было + ' раб. дн.', стало + ' раб. дн.']])); } catch (e) {}
 }
@@ -29178,6 +29189,7 @@ function закрытьМенюДокумента() {
 }
 
 function setPreviewEntity(entity) {
+  if (entity !== 'contract') завершитьВводСрока();
   if (документДоговора(entity) && !договорДоступен()) entity = 'spec';
   // Правила эксплуатации — приложение к договорам комплекта: нет ни одного — нет и их.
   if (entity === 'rules' && !естьДоговор(1) && !естьДоговор(2)) entity = 'spec';
@@ -29272,6 +29284,7 @@ function выбратьПравила() {
 }
 
 function выбратьДоговорОкна(ид) {
+  завершитьВводСрока();
   if (!договорДоступен()) return;
   _правитсяПункт = '';
   const c = contractsConfig.find(x => x.id === ид);
@@ -35090,6 +35103,7 @@ function проектИзСнимка(state, копии) {
 // ещё раз после смены технологии.
 let _раскладкаРасчёта = 0;
 function restoreState(state) {
+  завершитьВводСрока();
   // Любая раскладка начинается с живого каталога: замороженный — только у
   // подписанного расчёта, и сверка после раскладки вернёт его, если это он.
   if (_раскладкаРасчёта === 0 && !_раскладкаЗаморозки) { снятьЗаморозку(); _последнийРазложенный = state; }
