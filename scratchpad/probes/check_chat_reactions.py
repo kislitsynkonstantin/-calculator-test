@@ -127,7 +127,21 @@ def check(page, width, dark):
     expect(chips).to_have_count(2)
     expect(mine).to_have_count(2)
     open_picker()
-    activate(picker.nth(2))
+    assert mine.evaluate_all("bs=>bs.every(b=>getComputedStyle(b).backgroundColor==='rgb(55, 135, 237)')")
+    def check_selection():
+        chosen = page.locator('.pc-react-option[aria-pressed="true"]')
+        expect(chosen).to_have_count(2)
+        assert chosen.evaluate_all("""bs=>bs.every(b=>{
+          const s=getComputedStyle(b), bg=getComputedStyle(b,'::before')
+          return s.boxShadow==='none' && s.borderTopWidth==='0px' && bg.width===bg.height &&
+            parseFloat(bg.width)>=30 && bg.backgroundColor!=='rgba(0, 0, 0, 0)'
+        })""")
+    check_selection()
+    activate(page.locator('[aria-label="Все реакции"]'))
+    check_selection()
+    page.mouse.move(0,0)
+    page.screenshot(path=SHOTS / f"selected-{width}-{int(dark)}.png",animations="disabled")
+    activate(page.locator('.pc-react-grid [data-reaction="check"]'))
     expect(mine).to_have_count(3)
     chat.вкладка(page, "c")
     chat.вкладка(page, "m")

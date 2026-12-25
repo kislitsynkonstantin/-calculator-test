@@ -58476,17 +58476,26 @@ body.dark .pc-card .pc-react-picker.pc-react-full{background:#343336ed}
 .pc-card .pc-react-chips{flex-wrap:wrap;margin-top:6px}
 .pc-card .pc-react-picker button,.pc-card .pc-react-chip{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:0;padding:0;background:transparent;border:0;color:var(--pc-ink);cursor:pointer;font:24px/1 Geologica,sans-serif;height:44px;border-radius:24px}
 .pc-card .pc-react-chip{height:29px;padding:0 6px;gap:3px;background:#e7f1fd;color:#286294;box-shadow:none}
-.pc-card .pc-react-chip[aria-pressed=true]{background:#cde5ff}
 body.dark .pc-card .pc-react-chip{background:#ffffff14;color:#eef4ff}
-body.dark .pc-card .pc-react-chip[aria-pressed=true]{background:#ffffff25}
+.pc-card .pc-react-chips .pc-react-chip[aria-pressed=true]{background:#3787ed;color:#fff}
+.pc-card .pc-react-chips .pc-react-chip[aria-pressed=true]:has(>span:not(.pc-react-face)){background:#166aca}
 .pc-card .pc-react-chip span{font:550 12px/1 Geologica,sans-serif}
 .pc-card .pc-react-chip .pc-react-face{display:grid;place-items:center;position:relative;overflow:hidden;width:21px;height:21px;border-radius:50%;background:linear-gradient(145deg,hsl(var(--h) 74% 64%),hsl(var(--h) 68% 43%));font:650 10px/1 Geologica,sans-serif;color:white;pointer-events:none}
 .pc-card .pc-react-face + .pc-react-face{margin-left:-8px}
 .pc-card .pc-react-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pc-card .pc-react-chip:focus-visible{outline:2px solid var(--pc-acc);outline-offset:2px}
 .pc-card .pc-react-picker svg,.pc-card .pc-react-chip svg{width:1.04em;height:1.04em}
-.pc-card .pc-react-picker [aria-pressed=true]{background:var(--pc-tint);box-shadow:inset 0 0 0 1px var(--pc-acc);color:var(--pc-acc)}
-@media(hover:hover){.pc-card .pc-react-picker button:hover{background:var(--pc-bub)}.pc-card .pc-react-chip:hover{filter:brightness(.95)}}
+.pc-card .pc-react-picker .pc-react-option{position:relative;isolation:isolate;-webkit-tap-highlight-color:transparent}
+.pc-card .pc-react-option::before{content:"";position:absolute;z-index:-1;width:min(36px,calc(100% - 2px));aspect-ratio:1;border-radius:8px;pointer-events:none}
+.pc-card .pc-react-option[aria-pressed=true]::before{background:rgba(25,44,64,.12)}
+body.dark .pc-card .pc-react-option[aria-pressed=true]::before{background:rgba(255,255,255,.19)}
+.pc-card .pc-react-tabs [data-tab][aria-pressed=true]{background:var(--pc-tint);color:var(--pc-acc)}
+.pc-card .pc-react-picker button:focus-visible{outline:2px solid var(--pc-acc);outline-offset:-2px}
+@media(hover:hover){
+  .pc-card .pc-react-picker button:not(.pc-react-option):not([aria-pressed=true]):hover,
+  .pc-card .pc-react-option[aria-pressed=false]:hover::before{background:var(--pc-bub)}
+  .pc-card .pc-react-chip:hover{filter:brightness(.95)}
+}
 .pc-card .pc-chm.me{align-items:flex-end}
 .pc-card .pc-chb{max-width:86%;min-width:0;padding:6px 10px 8px;border-radius:12px 12px 12px 4px;background:var(--pc-bub);color:var(--pc-ink)}
 .pc-card .pc-chm.me .pc-chb{border-radius:12px 12px 4px 12px;background:var(--pc-tint)}
