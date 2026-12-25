@@ -36750,6 +36750,7 @@ async function освежитьУведомления(сразу) {
     _уведомленияСобраны = Date.now();
     обновитьТочкуКолокольчика();
     центрУведомлений.notify();
+    центрУведомлений.checkMentions();
     всплывающиеУведомления(_уведомления);
     // Окно открыто — перерисовываем и его: иначе свежая отметка появится
     // в точке, а в списке под ней её не будет.
@@ -37024,11 +37025,42 @@ function date(t){
 function row(r,i){
  return '<button type="button" class="item '+(r.important?'warn':'')+'" data-do="open" data-id="'+i+'"><span class="symbol">'+icon(r.ic)+'</span><span class="info"><span class="meta">'+(!r.read?'<i class="new" aria-label="Новое"></i>':'')+'<span>'+esc(r.project)+'</span><time title="'+esc(new Date(r.when).toLocaleString('ru-RU'))+'">'+date(r.when)+'</time></span><strong>'+esc(r.title)+'</strong>'+(r.desc?'<span class="desc">'+esc(r.desc)+'</span>':'')+link(r.cta)+'</span></button>';
 }
+function markSeen(keys){
+ save({seen:[...new Set([...keys,...state().seen])].slice(0,450)});
+ badge();
+}
+// Переход может не состояться. Снимаем отметку только в видимой части открытого чата.
+let mentionTimer;
+function checkMentions(){
+ clearTimeout(mentionTimer);
+ const uid=_sbUser?.id;
+ if(!uid||document.hidden)return;
+ mentionTimer=setTimeout(()=>{
+  if(document.hidden||uid!==_sbUser?.id||!чатТекущий())return;
+  const list=document.querySelector('#presetChipCard.show #pcPane-m.on #pcChatList');
+  if(!list?.clientHeight)return;
+  const bounds=list.getBoundingClientRect(), seen=new Set(state().seen), keys=[];
+  for(const u of _уведомления){
+   if(!u.упоминание||!u.сообщение||String(u.код)!==String(_чат.код))continue;
+   const r=normalized(u);
+   if(r.type!=='mention'||seen.has(r.key))continue;
+   const el=document.getElementById('pcChm-'+u.сообщение);
+   if(!el||!list.contains(el))continue;
+   const rect=(el.querySelector('.pc-chmt.me')||el).getBoundingClientRect();
+   const visible=Math.min(rect.bottom,bounds.bottom,innerHeight)-Math.max(rect.top,bounds.top,0);
+   if(rect.height>0 && visible>=Math.min(24,rect.height/2))keys.push(r.key);
+  }
+  if(keys.length){
+   markSeen(keys);
+   if(окноУведомленийОткрыто())render();
+  }
+ },250);
+}
+document.addEventListener('visibilitychange',checkMentions);
 function open(r){
  if(!_sbUser||r.uid!==_sbUser.id)return;
  const u=r.u;
- save({seen:[...new Set([r.key,...state().seen])].slice(0,450)});
- badge();
+ if(r.type!=='mention')markSeen([r.key]);
  закрытьОкноУведомлений();
  if(u.упоминание||u.сообщение)return открытьУпоминание(u.код,u.сообщение);
  if(u.резюме)return открытьРезюме(u.код);
@@ -37115,7 +37147,7 @@ function notify(){
  }
  запомнитьВсплывашки('bellSent',[...new Set([...pending.slice(0,10).map(r=>r.key),...shownAt])].slice(0,500));
 }
-return {render,badge,start,enabled,notify,local};
+return {render,badge,start,enabled,notify,local,checkMentions};
 })();
 function обновитьТочкуКолокольчика(){центрУведомлений.badge()}
 function нарисоватьУведомления(){центрУведомлений.render()}
@@ -44556,6 +44588,9 @@ function отрисоватьЧат(к) {
     const ид = _чатКСообщению; _чатКСообщению = '';
     const эл = [...лента.querySelectorAll('.pc-chm')].find(х => х.getAttribute('data-mid') === ид);
     if (эл) {
+      // Переход по уведомлению приоритетнее восстановления прежней позиции.
+      _чатВосстановить = false;
+      лента._чатДно = false;
       const чипы = лента._кРеакции && эл.querySelector('.pc-react-chips');
       сообщениеПосерединеЛенты(лента, чипы && эл.offsetHeight > лента.clientHeight - 55 ? чипы : эл);
       эл.classList.remove('pc-chm-flash'); void эл.offsetWidth; эл.classList.add('pc-chm-flash');
@@ -44575,6 +44610,7 @@ function отрисоватьЧат(к) {
     };
     лента.addEventListener('scroll', () => {
       дно();
+      центрУведомлений.checkMentions();
       if (лента._чатДно && лента.isConnected) отметитьЧатПрочитанным();
     }, { passive: true });
     дно();
@@ -44663,7 +44699,11 @@ function отрисоватьЧат(к) {
     const [н, к2] = _чатФокус; _чатФокус = null;
     if (!поле.disabled) { поле.focus(); try { поле.setSelectionRange(н, к2); } catch (e) {} }
   }
-  if (к.classList.contains('show') && чатТекущий()) { отметитьЧатПрочитанным(); запланироватьОпросЧата(); }
+  if (к.classList.contains('show') && чатТекущий()) {
+    центрУведомлений.checkMentions();
+    отметитьЧатПрочитанным();
+    запланироватьОпросЧата();
+  }
 }
 // Меряется в масштабе самой ленты: мини-окно раскрывается с уменьшением, и
 // расстояния на экране в это время меньше настоящих — переход из колокольчика
@@ -57144,7 +57184,7 @@ async function загрузитьСправку() {
               tpl.innerHTML=html;
               const root=tpl.content, list=root.querySelector('.upd-list') || root.querySelector('.upd-item')?.parentElement;
               if(list){
-                const bell=`<div class="upd-item"><strong>Три вкладки в колокольчике.</strong> В «Новых» собраны непрочитанные события. Нажми на уведомление, чтобы перейти к сообщению или расчёту.<br><br>В «Важных» видны открытые правки и запросы согласования, даже если прошло больше 30 дней. Нажми на упоминание с @, чтобы перейти к сообщению и убрать его из «Важных». Кнопка «Прочитать все» оставит его в этой вкладке.<br><br>В «Истории» нажми «За 30 дней», чтобы выбрать неделю, 30 дней, 6 месяцев, год или всё время. Браузер запомнит твой выбор. Если есть более ранние записи о согласованиях или переходах по ссылкам, нажми «Показать ещё».</div>`;
+                const bell=`<div class="upd-item"><strong>Три вкладки в колокольчике.</strong> В «Новых» собраны непрочитанные события. Нажми на уведомление, чтобы перейти к сообщению или расчёту.<br><br>В «Важных» видны открытые правки и запросы согласования, даже если прошло больше 30 дней. Оранжевый счётчик показывает число важных событий. Упоминание с @ исчезнет из «Важных», когда ты увидишь сообщение в чате. Кнопка «Прочитать все» оставит его в этой вкладке.<br><br>В «Истории» нажми «За 30 дней», чтобы выбрать неделю, 30 дней, 6 месяцев, год или всё время. Браузер запомнит твой выбор. Если есть более ранние записи о согласованиях или переходах по ссылкам, нажми «Показать ещё».</div>`;
                 const old=[...list.querySelectorAll('.upd-item')].find(el=>el.textContent.includes('Три вкладки в колокольчике'));
                 if(old)old.outerHTML=bell;
                 else if(!list.textContent.includes('Период истории уведомлений'))list.insertAdjacentHTML('beforeend',bell);
