@@ -6529,7 +6529,8 @@ body.ui-blank .sn-head {
   border-bottom: 2px solid var(--bl-acc);
   margin-bottom: 8px;
 }
-body.ui-blank .sn-h-title { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 8px; }
+body.ui-blank .sn-h-title { display:flex; }
+body.ui-blank .sn-h-total { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; margin-top:7px; }
 body.ui-blank #snPresetCode { font:600 .66rem 'Geologica',sans-serif; letter-spacing:.04em; font-variant-numeric:tabular-nums; color:var(--bl-ink); white-space:nowrap; cursor:copy; touch-action:manipulation; -webkit-touch-callout:none; }
 body.ui-blank #snPresetCode:empty { display:none; }
 body.ui-blank .sn-h-k {
@@ -6559,7 +6560,7 @@ body.ui-blank.dark .sn-h-kit::before { background: #fff4d1; }
 body.ui-blank .sn-h-name { font-size: .78rem; color: var(--bl-ink); margin-top: 5px; line-height: 1.4; }
 body.ui-blank .sn-h-sum {
   font-family: 'Unbounded', sans-serif; font-weight: 600; font-size: 1.02rem;
-  color: var(--bl-ink); margin-top: 7px; font-variant-numeric: tabular-nums;
+  color: var(--bl-ink); font-variant-numeric: tabular-nums;
 }
 body.ui-blank .sn-h-base { font-size: .68rem; color: var(--bl-ink3); margin-top: 5px; }
 /* Спец. цена — бирюзовая, тем же токеном, что и спец. цена в карточке итога:
@@ -34196,10 +34197,10 @@ function buildSideNav() {
   // Шапка панели — только «Бланк». В «Модерне» скрыта стилями.
   const head = document.createElement('div');
   head.className = 'sn-head';
-  head.innerHTML = '<div class="sn-h-title"><span class="sn-h-k">Спецификация</span><span id="snPresetCode" class="pc-code" title="Двойное нажатие — скопировать код"></span></div>' +
+  head.innerHTML = '<div class="sn-h-title"><span class="sn-h-k">Спецификация</span></div>' +
                    '<div class="sn-h-kit" id="snHeadKit"></div>' +
                    '<div class="sn-h-name" id="snHeadName"></div>' +
-                   '<div class="sn-h-sum" id="snHeadSum"></div>' +
+                   '<div class="sn-h-total"><span class="sn-h-sum" id="snHeadSum"></span><span id="snPresetCode" class="pc-code" title="Двойное нажатие — скопировать код"></span></div>' +
                    '<div class="sn-h-sub" id="snHeadSub"></div>' +
                    '<div class="sn-h-base" id="snHeadBase"></div>';
   head.style.order = -100;
