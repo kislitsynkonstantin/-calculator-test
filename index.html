@@ -26317,7 +26317,8 @@ dl.rows>dd.name{font-family:'Unbounded',sans-serif;font-weight:600;font-size:.95
 .v1-sign .line{height:2.6em;border-bottom:1px solid var(--bl-rule2)}
 .v1-sign .who{display:flex;justify-content:space-between;gap:1em;padding-top:.4em;font-weight:500}
 .v1-sign .who span:last-child{color:var(--bl-ink3);font-weight:400;font-size:.86em}
-.bars{margin:1em 0 1.2em}
+.bars{margin:1em 0 1.2em;break-inside:avoid}
+.clause:has(+ .bars){break-after:avoid}
 .bar{display:grid;grid-template-columns:minmax(8.5em,30%) 1fr 5.2em;align-items:center;gap:0 1em;padding:.5em 0;border-bottom:1px solid var(--bl-rule)}
 .bar:first-child{border-top:1px solid var(--bl-rule)}
 .bar .l{color:var(--bl-ink2);font-size:.92em}
@@ -47031,7 +47032,8 @@ async function pdfДокумента(html) {
     const можно = [...места].filter(у => у > 0 && !строки.some(с => внутри(у, с)) && !нельзя.some(б => б[1] - б[0] < лист && внутри(у, б))).sort((а, б) => а - б);
     const страницы = [];
     let вслепую = 0;
-    for (let нач = 0; нач < высота - 2 && страницы.length < 200;) {
+    for (let нач = 0; нач < высота - 2;) {
+      if (страницы.length >= 200) throw new Error('Документ длиннее 200 страниц. Разделите его перед отправкой.');
       const предел = нач + лист;
       const разрыв = жёсткие.filter(у => у > нач + 2 && у <= предел).sort((а, б) => а - б)[0];
       let кон = разрыв != null ? разрыв : высота <= предел ? высота : можно.filter(у => у > нач + 40 && у <= предел).pop();

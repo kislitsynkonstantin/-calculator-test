@@ -51,6 +51,16 @@ def check(browser, url, width):
         const result=await load(...args);
         if(args[0]===H2C_АДРЕС){
           const doc=args[2];
+          const capture=doc.defaultView.html2canvas;
+          doc.defaultView.html2canvas=(body,options)=>{
+            const bars=body.querySelector('.bars');
+            if(bars){
+              const {top,bottom}=bars.getBoundingClientRect();
+              const cut=options.y+options.height;
+              if(top+1<cut && cut<bottom-1) throw Error('Разрыв шкалы гарантий');
+            }
+            return capture(body,options);
+          };
           for(const selector of ['.g1','.v1-two']) {
             const el=doc.querySelector(selector);
             if(el) layout.push(doc.defaultView.getComputedStyle(el).gridTemplateColumns.split(' ').length);
