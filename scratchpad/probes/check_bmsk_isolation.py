@@ -49,13 +49,16 @@ def inspect(source):
     return url, key
 
 
-def compare(test, prod):
+def compare(test, prod, *, pages=False):
     a, b = inspect(test), inspect(prod)
+    if pages and a == b:
+        return "общий проект Supabase для тестового сайта"
     if a[0] == b[0]:
         raise ValueError("общий проект БД, Auth, Functions и Storage" +
                          (", одинаковый ключ" if a[1] == b[1] else ""))
     if a[1] == b[1]:
         raise ValueError("одинаковый ключ")
+    return "разные адреса и ключи в локальных сборках"
 
 
 def read(root, prefix):
@@ -74,6 +77,13 @@ const _sb = supabase.createClient(_SB_URL, _SB_KEY, {{}});
 
     a, b = sample("a"*20), sample("b"*20)
     compare(a, b)
+    assert compare(a, a, pages=True).startswith("общий")
+    try:
+        compare(a, a.replace("demo.", "different."), pages=True)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("разные ключи одного проекта")
     compare(a+"фото.startsWith(_SB_URL+'/storage/v1/object/public/avatars/')", b)
     for bad in (a+"фото.startsWith('/storage/v1/object/public/avatars/')", b, a.replace(literal(a, "_SB_KEY"), literal(b, "_SB_KEY")),
                 a + literal(b, "_SB_URL") + "/storage/v1/object", a.replace("_sb.storage", "other.storage"),
@@ -91,14 +101,15 @@ if __name__ == "__main__":
     parser.add_argument("--test", type=Path, default=ROOT)
     parser.add_argument("--prod", type=Path, default=ROOT.parent / "calculator")
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--pages", action="store_true", help="Допускать совпадающую проверенную конфигурацию теста и боя")
     args = parser.parse_args()
     if args.self_test:
         self_test()
     else:
         try:
-            compare(read(args.test, "test."), read(args.prod, ""))
+            mode = compare(read(args.test, "test."), read(args.prod, ""), pages=args.pages)
         except (OSError, UnicodeError):
             sys.exit("СТОП: недоступны CNAME или index.html")
         except ValueError as error:
             sys.exit("СТОП: " + str(error))
-        print("OK: разные адреса и ключи в локальных сборках, корзины:", ", ".join(sorted(BUCKETS)))
+        print("OK:", mode, "корзины:", ", ".join(sorted(BUCKETS)))
