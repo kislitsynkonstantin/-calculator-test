@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Только активный администратор может отозвать любую публикацию."""
+"""Только активный администратор может отозвать публикацию до подписания."""
 import pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import check_shared_lock_btn as л
@@ -26,7 +26,7 @@ def плохо(т):
     created_at: '2026-09-02T10:05:00Z', updated_at: '2026-09-02T10:05:00Z',
     state: { project: { name: 'Проба дом 8×8' }, thickness: 1, totalNum: 8017902, tech: 'frame' } });
   window.__ТАБЛИЦЫ.preset_approvals = [
-    { code: '611111', state: 'pending' }, { code:'644444', state:'returned' }, { code: '622222', state: 'approved' }, { code: '633333', state: 'signed' }];
+    { code: '611111', state: 'pending' }, { code:'644444', state:'returned' }, { code: '622222', state: 'approved' }, { code: '633333', state: 'approved', signed_at:'2026-09-02T10:00:00Z' }];
   openPresetPanel();
   setSharedFilter('all');
   _sharedPresets.length = 0;
@@ -36,6 +36,7 @@ def плохо(т):
   _presetTab = 'shared';
   ['my','shared','search'].forEach(t => { document.getElementById('ptab-' + t)?.classList.toggle('ptab-active', t === 'shared');
     const c = document.getElementById('ptab-content-' + t); if (c) c.style.display = t === 'shared' ? 'flex' : 'none'; });
+  _доска.строки = window.__ТАБЛИЦЫ.preset_approvals;
   renderSharedList(); await ждать(600);
   const карты = Object.fromEntries([...document.querySelectorAll('#sharedPresetList .shared-pcard')].map(к => {
     const о = к.querySelector('.btn-retract');
@@ -59,7 +60,10 @@ def плохо(т):
   // Мини-окно: меню «Снять с публикации».
   const доступ = () => менюОтзыва({вид:'pub'}) && менюОтзыва({вид:'other',sp:{is_public:true}});
   if (!мой || !доступ() || менюОтзыва({вид:'other',sp:{is_public:false}})) throw Error('admin menu');
-  if (!без.окно || !Object.values(нажатия).every(v=>v.окно) || вызовы.length) throw Error('confirmation');
+  if (!без.окно || !Object.entries(нажатия).every(([k,v])=>v.окно===(k!=='633333')) || вызовы.length) throw Error('confirmation');
+  if (менюОтзыва({вид:'pub',код:'633333'}) || кнопкаПубликации({publishedAs:'user'},'633333')) throw Error('signed menu');
+  await снятьСПубликации('633333');
+  if (вызовы.length) throw Error('signed RPC');
   for(const role of ['manager','editor','specialist','admin']){
     Object.assign(_sbProfile,{role,is_active:role!=='admin'});
     renderSharedList(); renderPresetList();
@@ -99,7 +103,7 @@ def главная():
                 for код, д in к.items():
                     if д["скачать"]:
                         плохо(f"{н} {код}: на общей карточке есть «Скачать»")
-                assert len(к)==6 and all(x['отозвать'] and not x['бледная'] for x in к.values()), к
+                assert len(к)==6 and all(x['отозвать']==(k!='633333') and not x['бледная'] for k,x in к.items()), к
                 стр.screenshot(path=str(pathlib.Path("/tmp") / f"retract-approval-{ш}.png"))
                 for о in [о for о in ош if "supabase.co" not in о][:3]:
                     плохо(f"{н} ошибка страницы: {о[:160]}")
@@ -112,7 +116,7 @@ def главная():
         for т in НАХОДКИ:
             print("  ✗", т)
         raise SystemExit(1)
-    print("OK: admin only, own and shared including signed, confirmation, 390 and 1440")
+    print("OK: admin only, own and shared excluding signed, confirmation, 390 and 1440")
 
 
 if __name__ == "__main__":

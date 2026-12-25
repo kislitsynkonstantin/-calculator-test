@@ -6,6 +6,8 @@ const fs=require('node:fs');
  await db.exec(`
  create schema auth;
  create function auth.uid() returns text language sql as $$select current_setting('mock.uid',true)$$;
+ create table preset_approvals(code text primary key,signed_at timestamptz);
+ insert into preset_approvals values ('111111',now()),('222222',null);
  create table profiles(id text,role text,is_active boolean);
  insert into profiles values ('a','admin',true),('b','manager',true),('c','editor',true),('d','admin',false);
  create table preset_links(short_code text,author_id text,is_public boolean,locked boolean,updated_at timestamptz,visibility text,author_name text,preset_id text);
@@ -20,6 +22,10 @@ const fs=require('node:fs');
   await assert.rejects(db.exec("update preset_links set is_public=false where short_code='111111'"),e=>e.code==='42501');
  }
  await db.exec("set mock.uid='a'");
+ for(const fn of ['admin_unpublish_preset','retract_preset'])assert.equal(await call(fn,'111111'),false);
+ await assert.rejects(db.exec("update preset_links set is_public=false where short_code='111111'"),e=>e.code==='42501');
+ assert.equal((await db.query("select is_public from preset_links where short_code='111111'")).rows[0].is_public,true);
+ await db.exec("update preset_approvals set signed_at=null where code='111111'");
  assert.equal(await call('admin_unpublish_preset','111111'),true);
  assert.equal(await call('admin_unpublish_preset','111111'),false);
  assert.equal(await call('retract_preset','222222'),true);
