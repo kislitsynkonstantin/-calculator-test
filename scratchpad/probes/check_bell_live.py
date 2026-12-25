@@ -79,6 +79,15 @@ def check(browser, url, width, dark):
             if(Math.abs(bell.right-right)>1 || Math.abs(r.right-bell.right)>1 ||
                Math.abs(r.top-bell.bottom-8)>1) return false;
           }else if(getComputedStyle(document.querySelector('#bellWrap')).order!=='0')return false;
+          const nav=m.querySelector('nav');
+          if(nav){
+            let left=nav.getBoundingClientRect().left;
+            for(const tab of nav.querySelectorAll('[data-do="tab"]')){
+              const rect=tab.getBoundingClientRect();
+              if(Math.abs(rect.left-left)>1)return false;
+              left=rect.right+18;
+            }
+          }
           return r.left>=sheet.left && r.right<=sheet.right &&
             r.left>=12 && r.right<=document.documentElement.clientWidth-12 && r.top>=-1 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1 &&
             [m,...m.querySelectorAll('.scroll,nav,.st-row')].every(x=>x.scrollWidth<=x.clientWidth+1);
