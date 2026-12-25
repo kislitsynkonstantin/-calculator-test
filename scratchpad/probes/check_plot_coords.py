@@ -14,7 +14,7 @@
     все обязательные заполнены, координат нет — «Заполнено полностью»;
   • координаты сохраняются с расчётом и возвращаются при его открытии;
   • вписанные координаты встают в шапку ТЗ, пустые — строки нет;
-  • клавиатура телефона обычная, с точкой и пробелом, а не цифровая;
+  • цифровая клавиатура, точки и запятая с пробелом ставятся автоматически;
   • 390 и 1440 px: поле внутри окна, подпись не обрезана.
 Данные учебные.
 
@@ -80,11 +80,23 @@ def прогон(бр, порт, ш, в):
     if "Координаты участка" in тз0:
         плохо(f"{н} пустые координаты дали строку в шапке ТЗ: {тз0}")
 
-    # Клавиатура телефона — обычная, с точкой и пробелом: цифровая
-    # (decimal, numeric, tel) на айфоне ни того, ни другого не даёт.
-    вид = стр.evaluate("() => { const э = document.getElementById('cdPlotCoords'); return [э.type, э.inputMode]; }")
-    if вид[0] != "text" or вид[1] in ("decimal", "numeric", "tel"):
-        плохо(f"{н} у поля координат цифровая клавиатура — точку и пробел не поставить: {вид}")
+    ввод = стр.locator("#cdPlotCoords")
+    if ввод.get_attribute("inputmode") != "numeric" or ввод.get_attribute("placeholder") != "00.000000, 00.000000":
+        плохо(f"{н} неверная клавиатура или подсказка")
+    ввод.fill("")
+    ввод.press_sequentially("55751244376184239")
+    if ввод.input_value() != КООРД:
+        плохо(f"{н} маска при вводе цифр: {ввод.input_value()}")
+    ввод.evaluate("el=>el.setSelectionRange(11,11)")
+    ввод.press("Backspace")
+    ввод.press("4")
+    if ввод.input_value() != КООРД:
+        плохо(f"{н} исправление цифры перед запятой: {ввод.input_value()}")
+    ввод.select_text()
+    ввод.evaluate("""el=>{const data=new DataTransfer();data.setData('text/plain','55.7512447, 37.6184231');
+      el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,cancelable:true,bubbles:true}))}""")
+    if ввод.input_value() != КООРД:
+        плохо(f"{н} вставка пары координат: {ввод.input_value()}")
     стр.fill("#cdPlotCoords", ""); стр.type("#cdPlotCoords", КООРД, delay=5); стр.wait_for_timeout(300)
     if стр.evaluate("() => document.getElementById('cdPlotCoords').value") != КООРД:
         плохо(f"{н} набранные с клавиатуры координаты изменились в поле")

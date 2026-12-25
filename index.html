@@ -10722,8 +10722,8 @@ function входПоказатьКто() {
              необязательным. Если заполнят, то отлично»). В счёт «Заполнено»
              не входят, в ТЗ идут, когда вписаны. -->
         <div class="field">
-          <label>Координаты участка</label>
-          <input type="text" id="cdPlotCoords" placeholder="55.751244, 37.618423" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="onContractDataInput()">
+          <label for="cdPlotCoords">Координаты участка</label>
+          <input type="text" id="cdPlotCoords" placeholder="00.000000, 00.000000" inputmode="numeric" onbeforeinput="beforePlotCoords(this, event)" onpaste="pastePlotCoords(this, event)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="maskPlotCoords(this); onContractDataInput()">
         </div>
       </div>
 
@@ -41148,6 +41148,49 @@ function maskPassportCode(el) {
   let result = digits.slice(0, 3);
   if (digits.length > 3) result += '-' + digits.slice(3, 6);
   el.value = result;
+}
+
+function beforePlotCoords(el, event) {
+  const { value, selectionStart: start, selectionEnd: end } = el;
+  if (event.inputType === 'insertText' && event.data &&
+      (/\D/.test(event.data) || (value.slice(0, start) + event.data + value.slice(end)).replace(/\D/g, '').length > 16)) {
+    event.preventDefault();
+  }
+  // Backspace и Delete рядом с разделителем должны удалить ближайшую цифру.
+  if (start !== end) return;
+  if (event.inputType === 'deleteContentBackward') {
+    const prev = value.slice(0, start).search(/\d\D*$/);
+    if (prev >= 0 && prev < start - 1) el.setSelectionRange(prev, start);
+  } else if (event.inputType === 'deleteContentForward') {
+    const next = value.slice(start).search(/\d/);
+    if (next > 0) el.setSelectionRange(start, start + next + 1);
+  }
+}
+
+function pastePlotCoords(el, event) {
+  if (!event.clipboardData || el.readOnly || el.disabled) return;
+  const text = event.clipboardData.getData('text/plain').trim();
+  // Разбираем обе координаты отдельно, чтобы разная точность не сдвигала долготу.
+  const pair = text.match(/^(\d{2})[.,](\d+)(?:\s*[,;]\s*|\s+)(\d{2})[.,](\d+)$/);
+  event.preventDefault();
+  if (!pair && !/^\d{1,16}$/.test(text)) return;
+  const frac = s => s.slice(0, 6).padEnd(6, '0');
+  const digits = pair ? pair[1] + frac(pair[2]) + pair[3] + frac(pair[4]) : text;
+  const rest = el.value.slice(0, el.selectionStart) + el.value.slice(el.selectionEnd);
+  if (rest.replace(/\D/g, '').length + digits.length > 16) return;
+  el.setRangeText(digits, el.selectionStart, el.selectionEnd, 'end');
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function maskPlotCoords(el) {
+  const count = el.value.slice(0, el.selectionStart).replace(/\D/g, '').length;
+  const digits = el.value.replace(/\D/g, '').slice(0, 16);
+  const coord = s => s.length > 2 ? s.slice(0, 2) + '.' + s.slice(2) : s;
+  const formatted = coord(digits.slice(0, 8)) + (digits.length > 8 ? ', ' + coord(digits.slice(8)) : '');
+  if (el.value === formatted) return;
+  el.value = formatted;
+  const caret = count + (count > 2 ? 1 : 0) + (count > 8 ? 2 : 0) + (count > 10 ? 1 : 0);
+  el.setSelectionRange(caret, caret);
 }
 
 function maskCadastral(el) {
