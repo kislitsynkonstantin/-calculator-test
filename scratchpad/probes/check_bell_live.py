@@ -66,14 +66,19 @@ def check(browser, url, width, dark):
     def tab(index):
         return menu.locator(f'nav [data-do="tab"][data-id="{index}"]')
 
-    def shot(suffix):
+    def check_bounds(suffix):
         page.mouse.move(1, 1)
         page.wait_for_timeout(250)
         assert menu.evaluate("""m=>{
           const r=m.getBoundingClientRect();
-          return r.left>=-1 && r.top>=-1 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1 &&
+          const sheet=document.querySelector('.page-wrap').getBoundingClientRect();
+          return r.left>=sheet.left && r.right<=sheet.right &&
+            r.left>=12 && r.right<=document.documentElement.clientWidth-12 && r.top>=-1 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1 &&
             [m,...m.querySelectorAll('.scroll,nav,.st-row')].every(x=>x.scrollWidth<=x.clientWidth+1);
         }"""), (width, mode, suffix, menu.bounding_box())
+
+    def shot(suffix):
+        check_bounds(suffix)
         page.screenshot(path=SHOTS/f"bell-live-{width}-{mode}{suffix}.png", animations="disabled")
 
     expect(dot).to_be_visible()
@@ -99,6 +104,11 @@ def check(browser, url, width, dark):
     counts = {"week": 6, "month": 7, "half": 8, "year": 9, "all": 10}
     assert set(period.locator("option").evaluate_all("xs=>xs.map(x=>x.value)")) == set(counts)
     expect(names).to_have_text(projects[:counts["month"]])
+    check_bounds("history")
+    if width==1440:
+        for resized in (1920, 1140, 1024, 768, 1440):
+            page.set_viewport_size({"width": resized, "height": 960})
+            check_bounds(f"resize-{resized}")
     if not dark and width in (390, 1440):
         page.mouse.move(1, 1)
         page.screenshot(path=f"/tmp/history-{width}.png", animations="disabled")
