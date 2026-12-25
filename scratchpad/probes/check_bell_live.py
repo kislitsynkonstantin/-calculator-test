@@ -104,6 +104,18 @@ def check(browser, url, width, dark):
     counts = {"week": 6, "month": 7, "half": 8, "year": 9, "all": 10}
     assert set(period.locator("option").evaluate_all("xs=>xs.map(x=>x.value)")) == set(counts)
     expect(names).to_have_text(projects[:counts["month"]])
+    def check_timestamps():
+        assert items.locator("time").evaluate_all("""times=>times.length>0 && times.every(el=>{
+          const d=new Date(el.dateTime);
+          const clock=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+          const today=d.toDateString()===new Date().toDateString();
+          return el.innerText.split('\\n').at(-1)===clock &&
+            el.querySelectorAll('br').length===(today?0:1) && getComputedStyle(el).textAlign==='right';
+        })""")
+    check_timestamps()
+    if width == 390 and dark:
+        items.last.scroll_into_view_if_needed()
+        shot("time")
     check_bounds("history")
     if width==1440:
         for resized in (1920, 1140, 1024, 768, 1440):
@@ -115,6 +127,7 @@ def check(browser, url, width, dark):
     for value, count in counts.items():
         period.select_option(value)
         expect(period).to_have_value(value)
+        check_timestamps()
         expect(names).to_have_text(projects[:count])
         expect(dot).to_have_text("5")
         expect(tab(0).locator(".count")).to_have_text("5")

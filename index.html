@@ -37018,12 +37018,17 @@ function badge(){
  dot.style.display=n?'block':'none';
  document.getElementById('bellBtn')?.setAttribute('aria-label','Уведомления, новых '+n);
 }
-function date(t){
- const d=new Date(t);
- return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined});
+function eventTime(t){
+ const d=new Date(t), now=new Date();
+ const clock=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+ const day=d.toDateString()===now.toDateString()?'':d.toLocaleDateString('ru-RU',{
+  day:'numeric',month:'short',year:d.getFullYear()!==now.getFullYear()?'numeric':undefined
+ });
+ return '<time datetime="'+d.toISOString()+'" title="'+esc(d.toLocaleString('ru-RU'))+'">'+
+  (day?esc(day)+'<br>':'')+esc(clock)+'</time>';
 }
 function row(r,i){
- return '<button type="button" class="item '+(r.important?'warn':'')+'" data-do="open" data-id="'+i+'"><span class="symbol">'+icon(r.ic)+'</span><span class="info"><span class="meta">'+(!r.read?'<i class="new" aria-label="Новое"></i>':'')+'<span>'+esc(r.project)+'</span><time title="'+esc(new Date(r.when).toLocaleString('ru-RU'))+'">'+date(r.when)+'</time></span><strong>'+esc(r.title)+'</strong>'+(r.desc?'<span class="desc">'+esc(r.desc)+'</span>':'')+link(r.cta)+'</span></button>';
+ return '<button type="button" class="item '+(r.important?'warn':'')+'" data-do="open" data-id="'+i+'"><span class="symbol">'+icon(r.ic)+'</span><span class="info">'+eventTime(r.when)+'<span class="meta">'+(!r.read?'<i class="new" aria-label="Новое"></i>':'')+'<span>'+esc(r.project)+'</span></span><strong>'+esc(r.title)+'</strong>'+(r.desc?'<span class="desc">'+esc(r.desc)+'</span>':'')+link(r.cta)+'</span></button>';
 }
 function markSeen(keys){
  save({seen:[...new Set([...keys,...state().seen])].slice(0,450)});
@@ -58524,7 +58529,8 @@ body.dark #bellPeriod{color-scheme:dark}
 #bellMenu .info{min-width:0;flex:1 1 auto}
 #bellMenu .info>span{display:block}
 #bellMenu .info .meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--nt-hint);margin-bottom:4px}
-#bellMenu .meta time{margin-left:auto;white-space:nowrap}
+#bellMenu .info>time{float:right;margin-left:8px;text-align:right;white-space:nowrap;
+  font-size:12px;font-variant-numeric:tabular-nums;color:var(--nt-hint)}
 #bellMenu .new{display:inline-block;width:7px;height:7px;background:var(--nt-dot);border-radius:50%}
 #bellMenu .info strong{display:block;font-size:15px;font-weight:600;line-height:1.38}
 #bellMenu .info .desc{color:var(--nt-hint);font-size:13px;line-height:1.48;margin-top:4px;overflow-wrap:anywhere}
@@ -58559,7 +58565,6 @@ body.dark #bellPeriod{color-scheme:dark}
 
 #bellMenu .top h2{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #bellMenu nav button,#bellMenu .bar button{white-space:nowrap}
-#bellMenu .meta time{flex:none}
 @media(prefers-reduced-motion:reduce){#bellMenu .st-toggle-slider,#bellMenu .st-toggle-slider::before{transition:none}}
 @media(hover:hover){
   #bellMenu button:enabled:hover{filter:brightness(.93)}
