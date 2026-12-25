@@ -46872,27 +46872,103 @@ async function отправитьТЗВЧат(а, руками) {
 // быть этот пресет — у того, кто нажал «Подписан», он открыт всегда.
 const _комплектШлётся = new Set();
 function вКомплектеПодписи(к) { return к === 'spec' || к.startsWith('spec-') || к.startsWith('contract-') || к === 'rules'; }
+// html2canvas растягивает картинку на весь content-box, игнорируя object-fit.
+// В копии для снимка задаём поля внутри исходной рамки, не меняя вёрстку листа.
+async function подготовитьЛистPDF(д) {
+  await дождатьсяШрифтовPDF(д);
+  for (const фото of [...д.images]) {
+    const стиль = д.defaultView.getComputedStyle(фото);
+    if (!['contain', 'cover'].includes(стиль.objectFit)) continue;
+    const { width: ш, height: в } = фото.getBoundingClientRect();
+    if (!ш || !в) continue;
+    if (!фото.naturalWidth || !фото.naturalHeight) throw Error('Не загрузилось изображение для PDF');
+    if (стиль.objectFit === 'cover') {
+      // Абсолютный снимок на холсте спецификации. Фон с cover поддерживается.
+      const рамка = д.createElement('div');
+      рамка.style.cssText = фото.style.cssText;
+      рамка.style.background = 'url(' + JSON.stringify(фото.src) + ') ' + стиль.objectPosition + ' / cover no-repeat';
+      фото.replaceWith(рамка);
+      continue;
+    }
+    const масштаб = Math.min(ш / фото.naturalWidth, в / фото.naturalHeight);
+    const поШирине = Math.max(0, ш - фото.naturalWidth * масштаб);
+    const поВысоте = Math.max(0, в - фото.naturalHeight * масштаб);
+    const [x, y] = стиль.objectPosition.split(' ').map(п => parseFloat(п) / 100);
+    const поля = [поВысоте*y, поШирине*(1-x), поВысоте*(1-y), поШирине*x];
+    Object.assign(фото.style, { boxSizing:'border-box', width:ш+'px', height:в+'px',
+      padding:поля.map(п => п+'px').join(' ') });
+  }
+}
+
+// html2canvas не рисует поля @page. Берём подписи, штамп и нумерацию из
+// того же шаблона, что у печати. Кириллицу рисуем загруженной Geologica.
+function поляЛистаPDF(д, pdf, слева, справа, номер, всего, своиПодписи) {
+  const текст = [...д.querySelectorAll('style')].map(с => с.textContent).join('\n');
+  const строка = место => {
+    const м = текст.match(new RegExp('@'+место+'\\s*\\{\\s*content:\\s*([^;}]+)'));
+    if (!м) return '';
+    return м[1].replace(/counter\(pages\)/g, всего).replace(/counter\(page\)/g, номер)
+      .replace(/"\s*"/g, '').replace(/"([^"]*)"\s*/g, '$1').replace(/\\2009 /g, '\u2009');
+  };
+  const шапка = строка('top-right');
+  const подписи = !своиПодписи && строка('bottom-left');
+  const низ = строка('bottom-right') || д.querySelector('.spec-code-stamp')?.textContent;
+  const ширина = 210 - слева - справа;
+  function полоса(y, л, п) {
+    const холст = д.createElement('canvas');
+    холст.width = Math.round(ширина * 8); холст.height = 40;
+    const ctx = холст.getContext('2d');
+    ctx.font = '22.58px Geologica, Arial, sans-serif';
+    ctx.fillStyle = '#737973';
+    ctx.fillText(л, 0, 27, холст.width * .47);
+    ctx.textAlign = 'right';
+    ctx.fillText(п, холст.width, 27, холст.width * .47);
+    pdf.addImage(холст, 'PNG', слева, y, ширина, 5);
+  }
+  if (шапка) полоса(10, строка('top-left'), шапка);
+  if (подписи) {
+    полоса(281, подписи, низ);
+    pdf.setDrawColor(185,196,196); pdf.setLineWidth(.2);
+    pdf.line(слева,290,слева+88,290);
+    pdf.line(210-справа-88,290,210-справа,290);
+  } else if (!шапка && низ) {
+    if (низ.startsWith('код ')) {
+      pdf.setFontSize(1.75); pdf.setTextColor(184);
+      pdf.text(низ.slice(4), 210-справа, 294.5, {align:'right'});
+    } else полоса(283, '', низ);
+  }
+}
+
 // Документ печати — в PDF: печатный вид в кадре шириной листа без полей, лист
 // режется по строкам и блокам (не посреди строки), разрывы страниц документа
 // соблюдаются, каждый лист — картинкой на A4 с полями из правила @page.
 async function pdfДокумента(html) {
   await подключитьСкрипт(JSPDF_АДРЕС, о => !!(о.jspdf && о.jspdf.jsPDF));
   const ПХ = 96 / 25.4;
-  const м = /@page\s*\{[^}]*?margin\s*:\s*([^;}]+)/i.exec(html);
+  // Шаблон спецификации уточняет общие поля более поздним @page.
+  const м = [...html.matchAll(/@page\s*\{[^}]*?margin\s*:\s*([^;}]+)/gi)].pop();
   const поля = (м ? м[1] : '15mm').trim().split(/\s+/).map(в => /px$/i.test(в) ? parseFloat(в) / ПХ : parseFloat(в) || 0);
   const [пв, пп = пв, пн = пв, пл = пп] = поля;
   const ширина = Math.round((210 - пл - пп) * ПХ), лист = (297 - пв - пн) * ПХ;
   // Правила печати действуют, правила экрана — нет: на листе то, что печатается.
-  const печать = html.replace(/@media\s+print\b/gi, '@media all').replace(/@media\s+screen\b/gi, '@media not all')
-    .replace(/<\/head>/i, '<style>html,body{margin:0!important;padding:0!important;background:#fff!important}</style></head>');
+  // «not all and (max-width:…)» инвертирует весь запрос и включает мобильные
+  // колонки на широком листе. Отключаем условие screen целиком.
+  const ширинаА4 = Math.round(210 * ПХ);
+  const печать = html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, css => css
+    .replace(/@media\s+screen\b[^{]*\{/gi, '@media not all{')
+    .replace(/@media\s+print\b/gi, '@media all'))
+    .replace(/<\/head>/i, '<style>html,body{margin:0!important;padding:0!important;background:#fff!important;width:'+ширина+'px!important;-webkit-text-size-adjust:100%;text-size-adjust:100%}</style></head>');
   const кадр = document.createElement('iframe');
   кадр.setAttribute('aria-hidden', 'true');
-  кадр.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + ширина + 'px;height:1123px;border:0;';
+  кадр.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + ширинаА4 + 'px;height:1123px;border:0;';
   document.body.appendChild(кадр);
   try {
     const д = кадр.contentDocument, о = кадр.contentWindow;
     д.open(); д.write(локальныеШрифтыPDF(печать)); д.close();
     await new Promise(р => { if (д.readyState === 'complete') р(); else кадр.onload = () => р(); setTimeout(р, 4000); });
+    д.documentElement.classList.add('mb');
+    const штамп = д.querySelector('.spec-code-stamp');
+    if (штамп) штамп.hidden = true;
     await дождатьсяШрифтовPDF(д);
     await Promise.race([
       Promise.all([...д.images].map(к => к.complete ? 0 : new Promise(р => { к.onload = к.onerror = р; }))),
@@ -46914,7 +46990,8 @@ async function pdfДокумента(html) {
       if (с.fontFeatureSettings !== 'normal') э.style.fontFeatureSettings = 'normal';
       if (parseFloat(с.letterSpacing) < 0) э.style.letterSpacing = '0px';
     });
-    const высота = Math.ceil(д.documentElement.scrollHeight);
+    // У корня scrollHeight не меньше окна. Для короткого ордера это давало пустой лист.
+    const высота = Math.ceil(Math.max(д.body.scrollHeight, д.body.getBoundingClientRect().bottom));
     // Где лист резать можно: по низу строк текста и блоков; где нельзя — внутри
     // строки, строки таблицы, картинки и блока «не разрывать».
     const строки = [], нельзя = [], жёсткие = [], места = new Set();
@@ -46933,12 +47010,23 @@ async function pdfДокумента(html) {
       места.add(р.top); места.add(р.bottom);
       if (/^(page|always|left|right)$/.test(с.breakBefore)) жёсткие.push(р.top);
       if (/^(page|always|left|right)$/.test(с.breakAfter)) жёсткие.push(р.bottom);
+      // Заголовок остаётся хотя бы с первой строкой следующего пункта.
+      if (/avoid/.test(с.breakAfter) && э.nextElementSibling) {
+        const след = э.nextElementSibling.getBoundingClientRect();
+        if (след.height) нельзя.push([р.top, Math.min(след.bottom, след.top + 16)]);
+      }
       // Невысокий блок с содержимым — подписи сторон, строка таблицы, короткий
       // абзац — целиком на одном листе: иначе линии подписи остаются на одном,
       // а имена под ними уходят на следующий.
       if (/avoid/.test(с.breakInside) || э.tagName === 'TR' || э.tagName === 'IMG' || э.tagName === 'svg'
         || (р.height < 140 && э.children.length && /^(block|flex|grid|table|list-item)$/.test(с.display))) нельзя.push([р.top, р.bottom]);
     });
+    // Оставляем итог, подписи и примечание спецификации на одном листе.
+    const итог = д.querySelector('.bl-strip');
+    const конец = д.querySelector('.bl-foot') || д.querySelector('.bl-sign');
+    if (итог && конец) нельзя.push([итог.getBoundingClientRect().top, конец.getBoundingClientRect().bottom]);
+    const подписи = д.querySelector('.keep:not(.keep-fit) .v1-sign');
+    const верхПодписей = подписи?.getBoundingClientRect().top;
     const внутри = (у, [в, н]) => в + 1 < у && у < н - 1;
     const можно = [...места].filter(у => у > 0 && !строки.some(с => внутри(у, с)) && !нельзя.some(б => б[1] - б[0] < лист && внутри(у, б))).sort((а, б) => а - б);
     const страницы = [];
@@ -46957,12 +47045,11 @@ async function pdfДокумента(html) {
       const [в, н] = страницы[и];
       // 1,6 — около 150 точек на дюйм: текст читается и при печати, а договор
       // весит около 1,5 МБ, а не 3,7, как при двойном масштабе.
-      const холст = await о.html2canvas(д.body, { onclone: дождатьсяШрифтовPDF, scale: 1.6, x: 0, y: в, width: ширина, height: Math.ceil(н - в), windowWidth: ширина,
+      const холст = await о.html2canvas(д.body, { onclone: подготовитьЛистPDF, scale: 1.6, x: 0, y: в, width: ширина, height: Math.ceil(н - в), windowWidth: ширинаА4,
         backgroundColor: '#ffffff', useCORS: true, logging: false });
       if (и) pdf.addPage();
       pdf.addImage(холст.toDataURL('image/jpeg', 0.85), 'JPEG', пл, пв, 210 - пл - пп, (н - в) / ПХ);
-      pdf.setFontSize(8); pdf.setTextColor(140);
-      pdf.text((и + 1) + ' / ' + страницы.length, 210 - пп, 297 - Math.max(5, пн / 2), { align: 'right' });
+      поляЛистаPDF(д, pdf, пл, пп, и + 1, страницы.length, верхПодписей >= в && верхПодписей < н);
     }
     // Сколько листов пришлось резать без места для разреза (блок выше листа) —
     // по нему проба видит разрез посреди строки.
