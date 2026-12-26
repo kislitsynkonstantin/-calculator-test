@@ -57,6 +57,13 @@ def check_payment(page, cash_discount):
             panel.locator('.ко-кнопка').click()
 
     check_mode(default)
+    accountant = panel.locator('#paymentAccountant')
+    expect(accountant).to_have_value('Баранов Г.Н.')
+    accountant.fill('Соколова Е.А.')
+    accountant.blur()
+    page.evaluate('() => settingsWrite')
+    assert page.evaluate("""() => window.__ТАБЛИЦЫ.profiles.find(p=>p.id===_sbUser.id)
+        .app_settings.paymentAccountant.name""") == 'Соколова Е.А.'
     expect(contract.locator('option[value="7"]')).to_contain_text('Инженерка')
     assert {'1','2','7'} <= set(contract.locator('option').evaluate_all('xs=>xs.map(x=>x.value)'))
     contract.select_option('7')
@@ -71,6 +78,8 @@ def check_payment(page, cash_discount):
         if kind != default:
             panel.locator(f'[data-payment-mode="{kind}"]').click()
         check_mode(kind)
+        expect(accountant).to_have_value('Соколова Е.А.')
+        assert page.evaluate("htmlОткрытогоДокумента()").count('Соколова Е.А.') == (2 if kind == 'cash' else 1)
         expect(contract).to_have_value('7')
         expect(total).to_have_text('123 456 ₽')
         expect(page.locator('#printDocBtn')).to_be_enabled()
