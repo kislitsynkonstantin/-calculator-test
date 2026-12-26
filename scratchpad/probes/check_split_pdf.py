@@ -11,6 +11,79 @@ from check_capture_fonts import load_fonts, verify_fonts
 from check_chat_print_layout import library
 
 
+def check_payment(page, cash_discount):
+    """Export the opposite of the discount-based default to catch stale batch choices."""
+    default = 'cash' if cash_discount else 'invoice'
+    selected = 'invoice' if cash_discount else 'cash'
+    page.locator('#previewEntityBtn').click()
+    menu = page.locator('#previewEntityMenu')
+    entry = menu.locator('[data-entity="payment"]')
+    expect(entry).to_have_count(1)
+    expect(entry).to_contain_text('Оплата')
+    expect(menu.locator('[data-entity="invoice"],[data-entity="cash"]')).to_have_count(0)
+    entry.click()
+    panel = page.locator('#invoicePanel')
+    contract = panel.locator('#invoiceContract')
+    expect(panel.locator('[data-payment-mode]')).to_have_count(2)
+
+    def check_mode(kind):
+        expect(panel.locator('[data-payment-mode][aria-pressed="true"]')).to_have_attribute(
+            'data-payment-mode', kind)
+        expect(contract).to_be_visible()
+        for command in ('cash', 'invoice'):
+            assert page.evaluate("""k=>доступнаКомандаПресета(командыПресета.find(x=>x[2]===k))""",
+                                 command) == (command == kind)
+        assert page.evaluate("""()=>документыКомплекта().filter(x=>['invoice','cash'].includes(x.к))
+            .map(x=>x.к)""") == [kind]
+        assert page.evaluate("""k=>документыКомплекта({закрыт:true}).some(x=>x.к===k && !x.можно)""",kind)
+
+    def toggle_stage(n):
+        stage = panel.locator(f'[data-ko-p="{n}"]')
+        if not stage.is_visible():
+            panel.locator('.ко-кнопка').click()
+        stage.click()
+        if stage.is_visible():
+            panel.locator('.ко-кнопка').click()
+
+    check_mode(default)
+    expect(contract.locator('option[value="7"]')).to_contain_text('Инженерка')
+    assert {'1','2','7'} <= set(contract.locator('option').evaluate_all('xs=>xs.map(x=>x.value)'))
+    contract.select_option('7')
+    total = panel.locator('.ко-итог b')
+    expect(total).to_have_text('86 419 ₽')
+    toggle_stage(1)
+    expect(page.locator('#printDocBtn')).to_be_disabled()
+    toggle_stage(1)
+    toggle_stage(2)
+    expect(total).to_have_text('123 456 ₽')
+    for kind in (default, selected):
+        if kind != default:
+            panel.locator(f'[data-payment-mode="{kind}"]').click()
+        check_mode(kind)
+        expect(contract).to_have_value('7')
+        expect(total).to_have_text('123 456 ₽')
+        expect(page.locator('#printDocBtn')).to_be_enabled()
+        order = page.evaluate("collectState().cashOrder")
+        assert order['договор'] == 7 and sorted(order['отмечены']['7']) == [1, 2], order
+        if kind == 'invoice':
+            panel.locator('#invoiceDate').fill('2026-09-21')
+            panel.locator('#invoiceNumber').fill('55')
+            panel.locator('#invoiceNumber').blur()
+            assert page.evaluate("""()=>{
+              const m=invoiceModel();
+              return m.total===123456 && m.number==='55' && m.date==='2026-09-21' &&
+                m.rows.length===2 && invoiceHtml().includes('5 878,86');
+            }""")
+        else:
+            expect(panel.locator('#koNum')).to_be_visible()
+            expect(panel.locator('#koDate')).to_be_visible()
+
+    page.evaluate("setPreviewEntity('spec')")
+    assert page.evaluate("""()=>документыКомплекта().filter(x=>['cash','invoice'].includes(x.к) &&
+        x.можно).map(x=>x.к)""") == [selected]
+    return selected
+
+
 def check(browser, url, width):
     page = browser.new_page(viewport=dict(width=width, height=844), device_scale_factor=2,
                             has_touch=width<500, is_mobile=width<500, service_workers='block')
@@ -28,15 +101,15 @@ def check(browser, url, width):
     page.goto(url+'index.html')
     page.wait_for_function('window._sbProfile && !!_sbUser')
     page.evaluate(eng.SEED.replace('Договор 3','Инженерка'))
-    page.evaluate("""()=>{
-      document.getElementById('cashDiscountCheck').checked=true;
+    page.evaluate("""cash=>{
+      document.getElementById('cashDiscountCheck').checked=cash;
       calc();
       openPrintPreview();
       _activeSharedCode='314159';
       const pic=document.createElement('canvas');
       pic.getContext('2d').fillRect(0,0,100,100);
       разложитьСнимки=async()=>({виз:[pic.toDataURL()],план:[]});
-    }""")
+    }""", width<500)
     page.evaluate("dark => document.body.classList.toggle('dark',dark)", width<500)
     page.wait_for_timeout(3600)
     page.evaluate("""()=>{
@@ -45,31 +118,7 @@ def check(browser, url, width):
       Object.defineProperty(navigator,'canShare',{value:({files})=>files.length>0});
       Object.defineProperty(navigator,'share',{value:async({files})=>window.shared=files.map(f=>f.name)});
     }""")
-    if width>500:
-        page.evaluate("""()=>{
-          document.getElementById('cashDiscountCheck').checked=false;
-          calc();
-          обновитьМенюДокумента();
-        }""")
-        page.locator('#previewEntityBtn').click()
-        page.locator('[data-entity="invoice"]').click()
-        page.locator('#invoiceContract').select_option('7')
-        page.locator('#invoiceNumber').fill('55')
-        page.locator('.inv-row input').nth(1).check()
-        assert page.evaluate("""()=>{
-          const m=invoiceModel();
-          return m.total===123456 && m.number==='55' && m.rows.length===2 &&
-            collectState().invoice.id===7 && invoiceHtml().includes('5 878,86') &&
-            документыКомплекта({закрыт:true}).some(x=>x.к==='invoice' && !x.можно);
-        }""")
-        page.locator('.inv-select button').click()
-        expect(page.locator('#printDocBtn')).to_be_disabled()
-        page.locator('.inv-select button').click()
-        page.evaluate("setPreviewEntity('spec')")
-    for kind in ['invoice','cash']:
-        expected=(kind=='invoice')==(width>500)
-        assert page.evaluate("""k=>доступнаКомандаПресета(командыПресета.find(x=>x[2]===k)) &&
-                              документыКомплекта().some(x=>x.к===k)""",kind)==expected
+    selected = check_payment(page, cash_discount=width<500)
     menu=page.locator('#printAllMenu')
     go=menu.locator('.pa-go')
     split=menu.locator('.pa-split')
@@ -81,7 +130,7 @@ def check(browser, url, width):
     go.click()
     page.wait_for_function('printJobs.length===1')
     assert page.evaluate("printJobs[0].title.startsWith('Комплект_') && printJobs[0].html.includes('71452')")
-    assert page.evaluate("printJobs[0].html.includes('inv-paper')")== (width>500)
+    assert page.evaluate("printJobs[0].html.includes('inv-paper')")== (selected=='invoice')
     assert not downloads
     page.locator('#printAllBtn').click()
     menu.locator('.pa-all').click()
@@ -96,6 +145,9 @@ def check(browser, url, width):
     page.wait_for_timeout(300)
     print(width,verify_fonts(page,menu),menu.bounding_box())
     assert menu.evaluate("""m=>{
+        const button=document.getElementById('printAllBtn').getBoundingClientRect();
+        const menu=m.getBoundingClientRect();
+        if(Math.abs(menu.left-Math.max(12,button.right-menu.width))>1 || menu.top<button.bottom) return false;
         const [one,many]=m.querySelectorAll('.pa-f button');
         const a=one.getBoundingClientRect(), b=many.getBoundingClientRect();
         return m.scrollWidth<=m.clientWidth+1 && m.getBoundingClientRect().right<=innerWidth &&
@@ -112,6 +164,8 @@ def check(browser, url, width):
     print(page.locator('#pdfBatch').inner_text()[:650],len(downloads))
     assert len(downloads)==(10 if width<500 else 9)
     assert len({d.suggested_filename for d in downloads})==len(downloads)
+    for kind, name in [('invoice','Счёт_на_оплату'), ('cash','Приходный_ордер')]:
+        assert sum(name in d.suggested_filename for d in downloads) == int(kind == selected)
     for i,d in enumerate(downloads,1):
         assert d.suggested_filename.startswith(f'{i:02d}_')
         with fitz.open(stream=d.path().read_bytes(),filetype='pdf') as doc:

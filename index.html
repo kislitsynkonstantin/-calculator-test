@@ -9987,7 +9987,7 @@ body:not(.ui-blank) #printStyleDropMenu button.active {
 /* «Печатать всё»: список документов с флажками и кнопка печати внизу. Флажок —
    квадрат с галочкой, как в списках разделов; закрытый документ приглушён и
    говорит, когда откроется. */
-#printAllMenu { position: absolute; left: 0; top: calc(100% + 6px); z-index: 9999; min-width: 270px; width: max-content; max-width: calc(100vw - 24px); padding: 6px 0 0;
+#printAllMenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 9999; min-width: 270px; width: max-content; max-width: calc(100vw - 24px); padding: 6px 0 0;
   background: var(--green-dark); border: 1px solid rgba(255,255,255,.2); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.4); color: #fff; }
 #printAllMenu .pa-h { padding: 6px 14px 4px; font-size: .62rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
 /* Заголовок с переключателем «Выбрать все / Снять все» справа: надпись того же
@@ -10190,36 +10190,52 @@ body.dark { --пр-акц: var(--bl-acc); --пр-тёпл: #e8a964; }
 .пр-править::before { content: ''; position: absolute; inset: -7px -4px; }
 @media (hover: hover) { .пр-править:hover { border-color: var(--bl-acc2); color: var(--пр-акц); } }
 .пр-полоса[hidden] { display: none; }
-/* Приходный ордер: над листом — договор, номер, дата и платежи. */
-#invoicePanel { background:var(--bl-tint);color:var(--bl-ink);padding:14px 16px;font:400 13px/1.45 Geologica,sans-serif; }
-#invoicePanel .inv-controls {display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;}
-#invoicePanel .inv-controls label {min-width:0;font-size:12px;color:var(--bl-ink2)}
-#invoicePanel .inv-controls :is(input,select) {display:block;box-sizing:border-box;width:100%;min-width:0;border:1px solid var(--bl-rule2);border-radius:8px;padding:0 8px;background:var(--bl-sheet);color:var(--bl-ink);height:40px;font:400 14px Geologica,sans-serif;margin-top:4px}
-#invoicePanel .inv-select {display:flex;align-items:center;justify-content:space-between;margin-top:10px}
-#invoicePanel button {background:none;color:var(--bl-acc);border:0;font:inherit;font-weight:550;padding:10px 0;cursor:pointer}
-#invoicePanel .inv-row {display:grid;grid-template-columns:20px auto max-content;align-items:center;gap:10px;border-top:1px solid var(--bl-rule);min-height:44px;padding:7px 0;cursor:pointer}
-#invoicePanel .inv-row span {overflow-wrap:anywhere}
-#invoicePanel .inv-row strong {white-space:nowrap;font-weight:550}
-#invoicePanel input[type=checkbox] {margin:0;accent-color:var(--bl-fill);width:19px;height:19px}
-#invoicePanel .inv-total {padding-top:10px;border-top:1px solid var(--bl-rule2);font-weight:600;text-align:right;font-size:15px}
-@media(max-width:640px){
- #invoicePanel .inv-controls {grid-template-columns:repeat(2,minmax(0,1fr))}
- #invoicePanel .inv-controls label:first-child {grid-column:1/-1}
- #invoicePanel .inv-controls :is(input,select){font-size:16px}
+/* Одна панель для счёта и приходного ордера. */
+.ко-панель { display:flex; flex-direction:column; gap:10px; padding:15px 18px; background:var(--bl-tint); border-bottom:1px solid var(--bl-rule); font:400 14px/1.4 Geologica,sans-serif; color:var(--bl-ink); }
+.ко-панель[hidden] { display:none; }
+#invoicePanel .ко-ряд { display:flex; flex-wrap:wrap; align-items:center; gap:9px; min-width:0; }
+#invoicePanel .ко-м { min-width:94px; font-size:11px; text-transform:uppercase; letter-spacing:.085em; color:var(--bl-ink2); font-weight:550; }
+#invoicePanel :is(input,select,.ко-сег,.ко-кнопка,.ко-править) { box-sizing:border-box; min-width:0; min-height:39px; border:1px solid var(--bl-rule2); border-radius:9px; background:var(--bl-sheet); color:var(--bl-ink); font:inherit; padding:0 11px; }
+#invoicePanel :is(input,select):focus { outline:none; border-color:var(--bl-acc); box-shadow:0 0 0 2px var(--bl-tint); }
+#invoicePanel .ко-ряд input { font-size:16px; width:136px; max-width:100%; }
+#invoicePanel input[type=date] { width:166px; }
+#invoicePanel #invoiceNumber { width:min(100%,230px); flex:0 1 230px; }
+@media(max-width:640px){#invoicePanel #invoiceNumber{flex:1 1 145px}}
+body.dark #invoicePanel :is(select,input[type=date]) { color-scheme:dark; }
+#invoicePanel .ко-сег { display:flex; padding:3px; gap:2px; }
+#invoicePanel .ко-сег button { min-height:34px; padding:0 13px; border:0; border-radius:6px; background:none; color:var(--bl-ink2); font:inherit; cursor:pointer; }
+#invoicePanel .ко-сег button[aria-pressed=true] { background:var(--bl-fill); color:var(--bl-on-acc,#fff); font-weight:600; }
+#invoicePanel :is(select,.ко-выбор) { width:min(100%,408px); min-width:0; }
+#invoicePanel select { cursor:pointer; text-overflow:ellipsis; }
+#invoicePanel .ко-кнопка { width:100%; height:auto; justify-content:space-between; }
+#invoicePanel .ко-список { position:static; display:block; width:100%; margin-top:5px; box-sizing:border-box; box-shadow:none; }
+#invoicePanel .ко-список[hidden] {display:none}
+#invoicePanel .ко-пункт { min-height:46px; font-size:13px; overflow-wrap:anywhere; }
+#invoicePanel .ко-пункт + .ко-пункт {border-top:1px solid var(--bl-rule)}
+#invoicePanel .ко-пункт .ко-с { font-weight:500; }
+#invoicePanel .ко-низ { justify-content:flex-end; gap:15px; }
+#invoicePanel .ко-итог { margin-left:0; }
+#invoicePanel .ко-итог b { font:600 17px Geologica,sans-serif; }
+#invoicePanel .ко-править { cursor:pointer; }
+#invoicePanel :is(.ко-правка,.ко-статус) { margin:0 -18px -15px; }
+@media(max-width:620px){
+  #invoicePanel {padding:13px}
+  #invoicePanel .ко-ряд {gap:7px}
+  #invoicePanel .ко-м {min-width:60px;font-size:10px}
+  #invoicePanel :is(select,.ко-выбор,.ко-сег) {flex:1;width:0}
+  #invoicePanel :is(select,.ко-сум) {font-size:16px}
+  #invoicePanel .ко-сег button {flex:auto;font-size:13px;padding:0 7px;white-space:nowrap}
+  #invoicePanel .ко-низ {font-size:13px;justify-content:space-between;gap:10px}
+  #invoicePanel .ко-итог b {font-size:15px}
+  #invoicePanel .ко-править {font-size:12px;padding:0 8px}
+  #invoicePanel :is(.ко-правка,.ко-статус) {margin:0 -13px -13px}
+  #invoicePanel .ко-сумма-ряд {grid-template-columns:minmax(0,1fr) minmax(74px,36%) 60px;padding:8px 12px;gap:6px}
+  #invoicePanel .ко-пункт {padding:6px 4px;gap:6px}
 }
-
-.ко-панель { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; background: var(--bl-tint); border-bottom: 1px solid var(--bl-rule); font-family: 'Geologica', sans-serif; font-size: .78rem; color: var(--bl-ink); }
-.ко-панель[hidden] { display: none; }
-.ко-ряд { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
-.ко-поле { display: inline-flex; align-items: center; gap: 8px; }
-.ко-м { font-size: .62rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--bl-ink2); }
-.ко-панель input { height: 36px; padding: 0 10px; border: 1px solid var(--bl-rule2); border-radius: 8px; background: var(--bl-sheet); color: var(--bl-ink); font: inherit; font-size: .82rem; }
-.ко-панель #koNum { width: 150px; }
-.ко-панель input:focus { outline: none; border-color: var(--bl-acc); box-shadow: 0 0 0 2px var(--bl-tint); }
-.ко-сег { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--bl-rule2); border-radius: 9px; background: var(--bl-sheet); }
-.ко-сег button { position: relative; height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--bl-ink2); font: inherit; cursor: pointer; }
-.ко-сег button::before { content: ''; position: absolute; inset: -7px 0; }
-.ко-сег button[aria-pressed="true"] { background: var(--bl-fill); color: var(--bl-on-acc, #fff); font-weight: 600; }
+@media(max-width:370px){
+  #invoicePanel .ко-сег {min-width:100%}
+  #invoicePanel .ко-низ {gap:6px}
+}
 /* Платежи — выпадающим списком (Константин 18.10.2026: «Галочки выбор
    платежей сделай выпадающим списком»): чипы с галочками на телефоне
    занимали по строке на платёж, а у договора их бывает шесть. Список
@@ -12094,7 +12110,7 @@ function входПоказатьКто() {
              условие относится к самой скидке, и читается оно там, где она
              названа суммой. Перенесено по просьбе Константина 02.09.2026. -->
         <label id="cashDiscountLabel" style="display:flex;align-items:center;gap:5px;cursor:pointer;margin-left:6px;">
-          <input type="checkbox" id="cashDiscountCheck" onchange="calc();logCashToggle(this.checked);if(typeof collabSectionChanged==='function')collabSectionChanged('disc')"
+          <input type="checkbox" id="cashDiscountCheck" onchange="paymentOverride=null;calc();logCashToggle(this.checked);if(typeof collabSectionChanged==='function')collabSectionChanged('disc')"
             style="width:14px;height:14px;accent-color:var(--br-48);cursor:pointer;flex-shrink:0;">
           <span style="font-size:0.68rem;color:rgba(var(--br-77-rgb),0.85);white-space:nowrap;">за наличные</span>
         </label>
@@ -12214,18 +12230,10 @@ function входПоказатьКто() {
             <span class="ent-name"><span>Договор на покраску</span><small class="ent-lock">После согласования спецификации</small></span>
             <span class="entity-check" data-for="contract-3" style="margin-left:auto;opacity:0;"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="1em" height="1em" style="vertical-align:-.14em" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span>
           </button>
-          <!-- Приходный ордер (КО-1) к договору — платёж наличными (Константин,
-               18.10.2026, макет cash-receipt-v1: «Макет приходника супер, делай
-               как в макете»). Пункт есть, пока в расчёте отмечено «за наличные». -->
-          <button onclick="выбратьОрдер()" data-entity="cash" data-contract="cash" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;background:none;border:none;color:#fff;font-family:'Geologica',sans-serif;font-size:0.78rem;cursor:pointer;text-align:left;">
+          <button onclick="openPayment()" data-entity="payment" data-contract="payment" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;background:none;border:none;color:#fff;font-family:'Geologica',sans-serif;font-size:0.78rem;cursor:pointer;text-align:left;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/></svg>
-            <span class="ent-name"><span>Приходный ордер</span><small class="ent-lock">После согласования спецификации</small></span>
-            <span class="entity-check" data-for="cash" style="margin-left:auto;opacity:0;"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="1em" height="1em" style="vertical-align:-.14em" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span>
-          </button>
-          <button onclick="setPreviewEntity('invoice')" data-entity="invoice" data-contract="invoice" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;background:none;border:none;color:#fff;font-family:'Geologica',sans-serif;font-size:0.78rem;cursor:pointer;text-align:left;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/></svg>
-            <span class="ent-name"><span>Счёт на оплату</span><small class="ent-lock">После согласования спецификации</small></span>
-            <span class="entity-check" data-for="invoice" style="margin-left:auto;opacity:0;"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="1em" height="1em" style="vertical-align:-.14em" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span>
+            <span class="ent-name"><span>Оплата</span><small class="ent-lock">После согласования спецификации</small></span>
+            <span class="entity-check" data-for="payment" style="margin-left:auto;opacity:0;"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="1em" height="1em" style="vertical-align:-.14em" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span>
           </button>
           <!-- Правила эксплуатации — Приложение № 3 к обоим договорам (Константин,
                03.10.2026). Пункт есть, пока в расчёте есть хоть один договор. -->
@@ -23677,7 +23685,12 @@ function printFromPreview() {
   // Приходный ордер печатается своим листом. Без этой ветки кнопка «Печать»
   // уходила к спецификации ниже (Константин, 18.10.2026: «когда нажимаю
   // печать, печатает договор»).
-  if (previewEntity === 'invoice') return printContractKar();
+  if (previewEntity === 'invoice') {
+    if (!договорДоступен() || !invoiceModel()?.total) return;
+    try { logEvent('contract_printed', logDetails(selectedProject?.[0] || null,
+      [['Документ', '', 'Счёт на оплату № ' + invoiceModel().number]])); } catch (e) {}
+    return printContractKar();
+  }
   if (typeof previewEntity !== 'undefined' && previewEntity === 'cash') {
     if (!договорДоступен()) return;
     try { logEvent('contract_printed', logDetails(selectedProject ? selectedProject[0] : null,
@@ -27852,42 +27865,88 @@ function документСогласие() { return typeof previewEntity !== 'u
 // кредит 62.02, финальный платёж договора на отделку — 62.01; главный
 // бухгалтер — подписант договоров, кассир — менеджер из реквизитов; «В том
 // числе НДС 5 %» — как в цене договора, с копейками от суммы ордера.
-// Счёт относится к одному договору. Выбор привязываем к составу этапов,
-// чтобы после перестановки платежей случайно не выставить другой этап.
-let invoiceState = {id:null, byContract:{}};
+// Договор и отмеченные этапы общие. Номера и даты документов независимы.
+let invoiceState = {byContract:{}};
+let paymentOverride = null;
+function defaultPaymentMode() {
+  return document.getElementById('cashDiscountCheck')?.checked ? 'cash' : 'invoice';
+}
+function paymentMode() {
+  return paymentOverride?.base === defaultPaymentMode() ? paymentOverride.mode : defaultPaymentMode();
+}
+function paymentContracts() {
+  return getPPContracts().filter(c => c.sections.length && ppGetTotal(c)>0);
+}
+function activePaymentContract() {
+  const list=paymentContracts();
+  return list.find(c=>c.id===_ордер.договор) || list[0];
+}
+function paymentVars(id) {
+  const contract = getPPContracts().find(c=>c.id===id);
+  if (!contract) return {paymentRows:[]};
+  // Берём весь план, независимо от временных исключений разделов в печати договора.
+  const vars = собратьДанныеДоговора(id,contract);
+  if (!видДоговора(id)) {
+    const base=document.getElementById('contractNumber').value.trim();
+    vars.contractNumKar=[base,кодСоставаПечати_поДоговору(contract)].filter(Boolean).join('-');
+  }
+  const st=ppState[id];
+  let index=0;
+  vars.paymentRows=contract.payments.map(p=>{
+    const amount=Number(p.final || p.finalFixed ? st?.finalAmt : st?.amounts?.[index++]);
+    const term=[p.label,p.sub].filter(Boolean).join(' — ') || 'Этап оплаты';
+    return {amount,term};
+  }).filter(r=>r.amount>0).map((r,i)=>({...r,no:i+1}));
+  return vars;
+}
+function openPayment() {
+  if (!договорДоступен()) return;
+  const c=activePaymentContract();
+  if (!c) return;
+  _ордер.договор=c.id;
+  _ордер.список=false;
+  _правкаОрдера=false;
+  if (paymentMode()==='cash') {
+    if (!_ордер.дата) _ордер.дата=invoiceToday();
+    выдатьНомерОрдера();
+  }
+  setPreviewEntity(paymentMode());
+}
+function switchPaymentMode(mode) {
+  if (!договорДоступен() || !['cash','invoice'].includes(mode) || mode===paymentMode()) return;
+  const base=defaultPaymentMode();
+  paymentOverride=mode===base ? null : {base,mode};
+  ордерИзменён();
+  openPayment();
+}
+function setInvoiceFields(patch) {
+  const id=_ордер.договор;
+  invoiceState.byContract[id]={...invoiceState.byContract[id],...patch};
+  ордерИзменён();
+}
 const invoiceBank = Object.freeze({
   name:'ООО «ПСК ВЕГА»', inn:'9702058720', kpp:'770201001',
   account:'40702810538000516571', bankName:'ПАО Сбербанк', bic:'044525225', cor:'30101810400000000225'
 });
-function invoiceContracts() {
-  return getPPContracts().filter(c => c.sections.length && ppGetTotal(c)>0);
-}
 function invoiceAvailable() {
-  return !document.getElementById('cashDiscountCheck')?.checked && invoiceContracts().length>0;
+  return paymentMode()==='invoice' && paymentContracts().length>0;
 }
 function invoiceToday() {
   const now = new Date();
   return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
 }
 function invoiceModel() {
-  const contracts = invoiceContracts();
-  const contract = contracts.find(c => c.id===invoiceState.id) || contracts[0];
+  const contract=activePaymentContract();
   if (!contract) return null;
-  const vars = getContractVarsKar(contract.id);
-  const plan = vars.paymentRows.filter(r=>r.amount>0);
-  const custom = !видДоговора(contract.id);
-  const base = document.getElementById('contractNumber').value.trim();
-  const ref = custom ? [base,кодСоставаПечати_поДоговору(contract)].filter(Boolean).join('-') : vars.contractNumKar;
-  const key = JSON.stringify(plan.map(r=>r.term));
-  const saved = invoiceState.byContract[contract.id];
-  const current = saved?.key===key ? saved : null;
-  const selected = Array.isArray(current?.selected) ? current.selected : plan.slice(0,1).map(r=>r.no);
-  const rows = plan.filter(r=>selected.includes(r.no));
-  const total = rows.reduce((sum,r)=>sum+Math.round(r.amount),0);
-  const auto = [ref || _активныйПресетКод() || contract.id, rows.map(r=>r.no).join('.')].filter(Boolean).join('/');
-  const number = String(current?.number || auto).slice(0,40);
-  const date = /^\d{4}-\d\d-\d\d$/.test(current?.date) ? current.date : invoiceToday();
-  return {contracts,contract,plan,vars,ref,rows,total,number,date,auto,settings:{key,selected,date,number:current?.number || ''}};
+  const vars=paymentVars(contract.id);
+  const ref=vars.contractNumKar;
+  const rows=платежиОрдера(vars,contract.id).map(r=>({...r,amount:суммаПлатежаОрдера(r,contract.id)}));
+  const total=rows.reduce((sum,r)=>sum+Math.round(r.amount),0);
+  const current=invoiceState.byContract[contract.id];
+  const auto=[ref || _активныйПресетКод() || contract.id,rows.map(r=>r.no).join('.')].filter(Boolean).join('/');
+  const number=String(current?.number || auto).slice(0,40);
+  const date=/^\d{4}-\d\d-\d\d$/.test(current?.date) ? current.date : invoiceToday();
+  return {contract,vars,ref,rows,total,number,date};
 }
 function invoiceQR(number,date,ref,contractDate,amount,vat,nos) {
   const b = invoiceBank;
@@ -27928,46 +27987,7 @@ function invoiceHtml() {
     qr:invoiceQR(m.number,date,m.ref,m.vars.contractDate,amount,(vat/100).toFixed(2),m.rows.map(r=>r.no))
   });
 }
-function renderInvoiceControls(host) {
-  let panel=host.querySelector('#invoicePanel');
-  if (previewEntity!=='invoice') { panel?.remove(); return; }
-  if(!panel) {
-    panel=document.createElement('div');
-    panel.id='invoicePanel';
-    host.prepend(panel);
-  }
-  const m=invoiceModel();
-  const print=document.getElementById('printDocBtn');
-  print.disabled=!m?.total;
-  if (!m) { panel.textContent='Нет доступных платежей';return; }
-  const e=escapeHtml;
-  panel.innerHTML='<div class="inv-controls"><label>Договор<select id="invoiceContract">'+
-    m.contracts.map(c=>'<option value="'+Number(c.id)+'"'+(m.contract.id===c.id?' selected':'')+'>'+e(c.name)+'</option>').join('')+
-    '</select></label><label>№ счёта<input id="invoiceNumber" maxlength="40" value="'+e(m.number)+'"></label>'+
-    '<label>Дата<input type="date" id="invoiceDate" value="'+e(m.date)+'"></label></div>'+
-    '<div class="inv-select"><b>Платежи</b><button type="button">'+(m.rows.length===m.plan.length?'Снять все':'Выбрать все')+'</button></div>'+
-    m.plan.map(r=>'<label class="inv-row"><input type="checkbox" value="'+r.no+'"'+(m.rows.includes(r)?' checked':'')+'>'+
-      '<span>'+r.no+'. '+e(r.term)+'</span><strong>'+r.amount.toLocaleString('ru-RU')+' ₽</strong></label>').join('')+
-    '<div class="inv-total">'+(m.total?'Итого к оплате · '+m.total.toLocaleString('ru-RU')+' ₽':'Выберите хотя бы один платёж')+'</div>';
-  const save=(patch,field)=>{
-    invoiceState.id=m.contract.id;
-    Object.assign(m.settings,patch);
-    invoiceState.byContract[m.contract.id]={...m.settings};
-    if (field) field.value=field.id==='invoiceDate' ? m.settings.date : m.settings.number || m.auto;
-    пометитьПресетГрязным();
-    renderContractPreviewKarDom(!!field);
-  };
-  panel.querySelector('button').onclick=()=>save({selected:m.rows.length===m.plan.length?[]:m.plan.map(r=>r.no)});
-  panel.onchange=({target:t})=>{
-    if (t.id==='invoiceContract') {
-      invoiceState.id=Number(t.value);
-      пометитьПресетГрязным();
-      renderContractPreviewKarDom();
-    } else if(t.id==='invoiceDate') save({date:t.value||m.settings.date},t);
-    else if(t.id==='invoiceNumber') save({number:t.value.replace(/\|/g,'').trim()},t);
-    else if(t.type==='checkbox') save({selected:[...panel.querySelectorAll(':checked[type=checkbox]')].map(x=>Number(x.value))});
-  };
-}
+// Для счёта и приходника используется общая панельОрдера.
 function buildInvoiceHtml(v) {
   const e = escapeHtml;
   const b = v.bank;
@@ -28163,7 +28183,7 @@ function ордерИзСохранённого(с) {
   const суммы = {};
   if (о.суммы && typeof о.суммы === 'object') Object.keys(о.суммы).forEach(д => {
     const пл = о.суммы[д];
-    if (!пл || typeof пл !== 'object' || (д !== '1' && д !== '2')) return;
+    if (!пл || typeof пл !== 'object' || !/^\d+$/.test(д)) return;
     Object.keys(пл).forEach(н => {
       const з = пл[н], с = Math.round(Number(з && з.сумма));
       if (!(с > 0) || !(Number(н) > 0)) return;
@@ -28171,28 +28191,23 @@ function ордерИзСохранённого(с) {
     });
   });
   // Расчёт, сохранённый до учёта дней: номер — того дня, что стоит в ордере.
-  _ордер = { договор: о.договор === 2 ? 2 : 1, номер: String(о.номер || ''), выдан: !!о.выдан,
+  _ордер = { договор: Number.isSafeInteger(о.договор) && о.договор>0 ? о.договор : 1, номер: String(о.номер || ''), выдан: !!о.выдан,
     дата, днём: /^\d{4}-\d{2}-\d{2}$/.test(о.днём || '') ? о.днём : дата, номера, отмечены: отм, суммы, список: false };
   _правкаОрдера = false;
 }
 function ордерИзменён() { try { пометитьПресетГрязным(); } catch (e) {} }
 const МЕСЯЦЫ_РОД = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 function ордерНужен() {
-  return !!(document.getElementById('cashDiscountCheck') || {}).checked && (естьДоговор(1) || естьДоговор(2));
+  return paymentMode()==='cash' && paymentContracts().length>0;
 }
 function выбратьОрдер() {
-  if (!договорДоступен() || !ордерНужен()) return;
-  if (!естьДоговор(_ордер.договор)) _ордер.договор = естьДоговор(1) ? 1 : 2;
-  if (!_ордер.дата) _ордер.дата = new Date().toISOString().slice(0, 10);
-  выдатьНомерОрдера();
-  setPreviewEntity('cash');
+  if (ордерНужен()) openPayment();
 }
-// Отмеченные платежи выбранного договора — строки графика с номерами.
-function платежиОрдера(vars) {
-  const строки = (vars || getContractVarsKar(_ордер.договор)).paymentRows || [];
-  if (!_ордер.отмечены[_ордер.договор]) _ордер.отмечены[_ордер.договор] = строки.length ? [1] : [];
-  const н = new Set(_ордер.отмечены[_ордер.договор]);
-  return строки.filter(р => н.has(р.no));
+function платежиОрдера(vars,id=_ордер.договор) {
+  const rows=(vars || paymentVars(id)).paymentRows || [];
+  if (!_ордер.отмечены[id]) _ордер.отмечены[id]=rows.length ? [1] : [];
+  const selected=new Set(_ордер.отмечены[id]);
+  return rows.filter(r=>selected.has(r.no));
 }
 function формаСлова(н, ф) { const д = н % 100, е = н % 10; if (д >= 11 && д <= 19) return ф[2]; if (е === 1) return ф[0]; if (е >= 2 && е <= 4) return ф[1]; return ф[2]; }
 function суммаПрописью(н) {
@@ -28386,27 +28401,31 @@ function списокОрдера(п, вкл) {
   if (к) к.setAttribute('aria-expanded', String(вкл));
   if (с) с.hidden = !вкл;
 }
-// Панель над листом ордера: договор, номер, дата, платежи и итог.
+// Общая панель над счётом и приходником.
 function панельОрдера(хозяин) {
   let п = хозяин.querySelector('.ко-панель');
   if (!п) {
-    п = document.createElement('div'); п.className = 'ко-панель';
+    п = document.createElement('div'); п.className = 'ко-панель'; п.id = 'invoicePanel';
     const полоса = хозяин.querySelector('.пр-полоса');
     хозяин.insertBefore(п, полоса ? полоса.nextSibling : хозяин.firstChild);
     п.addEventListener('click', e => {
-      const д = e.target.closest('[data-ko-dog]'), пл = e.target.closest('[data-ko-p]'), кн = e.target.closest('.ко-кнопка');
+      const д = e.target.closest('[data-payment-mode]'), пл = e.target.closest('[data-ko-p]'), кн = e.target.closest('.ко-кнопка');
       const а = e.target.closest('[data-ko-a]');
       if (а) {
         const что = а.getAttribute('data-ko-a');
         if (что === 'править') { _правкаОрдера = можноПравитьОрдер(); _ордер.список = false; }
         else if (что === 'готово') _правкаОрдера = false;
-        else if (что === 'вернуть') вернутьСуммуОрдера(Number(а.getAttribute('data-n')));
+        else if (что === 'вернуть' && можноПравитьОрдер()) вернутьСуммуОрдера(Number(а.getAttribute('data-n')));
         refreshContractPreview();
         if (что === 'править') { const в = п.querySelector('.ко-сум'); if (в) в.focus(); }
         else if (что === 'готово') { const к = п.querySelector('.ко-править'); if (к) к.focus(); }
         return;
       }
-      if (д) { _ордер.договор = Number(д.getAttribute('data-ko-dog')); _ордер.список = false; ордерИзменён(); refreshContractPreview(); }
+      if (д) {
+        if (д.dataset.paymentMode === previewEntity) return;
+        _правкаОрдера = false; _ордер.список = false;
+        switchPaymentMode(д.dataset.paymentMode);
+      }
       else if (кн) списокОрдера(п, !_ордер.список);
       else if (пл) {
         const н = Number(пл.getAttribute('data-ko-p')), с = _ордер.отмечены[_ордер.договор] || [];
@@ -28420,10 +28439,8 @@ function панельОрдера(хозяин) {
       // Esc закрывает только список, а не окно печати под ним.
       if (e.key === 'Escape' && _ордер.список) { e.stopPropagation(); списокОрдера(п, false); const к = п.querySelector('.ко-кнопка'); if (к) к.focus(); }
     });
-    // Нажатие мимо списка его закрывает — без перерисовки панели: иначе
-    // кнопка договора, на которую пришлось нажатие, подменилась бы новой
-    // посреди нажатия, и выбор договора не сработал бы.
-    document.addEventListener('pointerdown', e => {
+    // Закрываем по click, чтобы кнопка под раскрытым списком не сдвинулась до отпускания.
+    document.addEventListener('click', e => {
       if (_ордер.список && !e.target.closest('.ко-выбор')) списокОрдера(п, false);
     }, true);
     // Сумма платежа: лист обновляется по ходу ввода, а в журнал правка
@@ -28434,6 +28451,19 @@ function панельОрдера(хозяин) {
       if (!(н in _ордерБыло)) _ордерБыло[н] = суммаПоля(н);
     });
     п.addEventListener('change', e => {
+      const поле = e.target;
+      if (поле.id === 'invoiceContract') {
+        const ид = Number(поле.value);
+        if (!paymentContracts().some(c => c.id === ид)) return;
+        _ордер.договор = ид; _ордер.список = false; _правкаОрдера = false;
+        ордерИзменён(); refreshContractPreview();
+        return;
+      }
+      if (поле.id === 'invoiceNumber' || поле.id === 'invoiceDate') {
+        const m = invoiceModel();
+        if (m) поле.value = поле.id === 'invoiceDate' ? m.date : m.number;
+        return;
+      }
       if (!e.target.classList.contains('ко-сум')) return;
       const н = Number(e.target.getAttribute('data-n'));
       const было = _ордерБыло[н]; delete _ордерБыло[н]; delete _ордерВвод[н];
@@ -28441,13 +28471,22 @@ function панельОрдера(хозяин) {
       if (было != null && было !== стало) журналСуммыОрдера(н, было, стало);
     });
     п.addEventListener('input', e => {
+      if (e.target.id === 'invoiceNumber' || e.target.id === 'invoiceDate') {
+        const поле = e.target;
+        if (поле.id === 'invoiceNumber') {
+          поле.value = поле.value.replace(/\|/g, '');
+          setInvoiceFields({number:поле.value.trim()});
+        } else if (поле.value) setInvoiceFields({date:поле.value});
+        renderContractPreviewKarDom(true);
+        return;
+      }
       if (e.target.classList.contains('ко-сум')) {
         if (!можноПравитьОрдер()) return;
         const н = Number(e.target.getAttribute('data-n'));
         _ордерВвод[н] = e.target.value;   // набранное остаётся в поле, пока его не отпустили
         const с = Math.round(Number(String(e.target.value).replace(/[^\d]/g, '')) || 0);
         const дог = _ордер.договор, все = (_ордер.суммы = _ордер.суммы || {}), свои = (все[дог] = все[дог] || {});
-        const строка = (getContractVarsKar(дог).paymentRows || []).find(р => р.no === н);
+        const строка = (paymentVars(дог).paymentRows || []).find(р => р.no === н);
         if (с > 0 && !(строка && с === Math.round(Number(строка.amount) || 0))) свои[н] = Object.assign({ сумма: с, когда: new Date().toISOString() }, ктоПравил());
         else delete свои[н];
         ордерИзменён();
@@ -28466,20 +28505,29 @@ function панельОрдера(хозяин) {
       }
       else return;
       ордерИзменён();
-      refreshContractPreview();
+      renderContractPreviewKarDom(true);
     });
   }
   const печать = document.getElementById('printDocBtn');
-  if (!(typeof previewEntity !== 'undefined' && previewEntity === 'cash')) { п.hidden = true; _правкаОрдера = false; return; }
+  const счёт = previewEntity === 'invoice';
+  if (!счёт && previewEntity !== 'cash') { п.hidden = true; _правкаОрдера = false; return; }
   п.hidden = false;
+  const договоры = paymentContracts();
+  if (!договоры.length) {
+    п.textContent = 'Нет доступных платежей';
+    if (печать) печать.disabled = true;
+    return;
+  }
+  if (!договоры.some(c => c.id === _ордер.договор)) _ордер.договор = договоры[0].id;
+  const модель = счёт ? invoiceModel() : null;
   if (_правкаОрдера && !можноПравитьОрдер()) _правкаОрдера = false;
-  const vars = getContractVarsKar(_ордер.договор);
+  const vars = модель?.vars || paymentVars(_ордер.договор);
   const строки = vars.paymentRows || [];
   const выбр = new Set(платежиОрдера(vars).map(р => р.no));
   const всего = строки.filter(р => выбр.has(р.no)).reduce((с, р) => с + суммаПлатежаОрдера(р), 0);
   const открыт = !!_ордер.список && строки.length > 0;
   const отм = строки.filter(р => выбр.has(р.no));
-  const подпись = !отм.length ? 'Выберите платёж' : отм.length === 1 ? '№ ' + отм[0].no + ' — ' + fmt(суммаПлатежаОрдера(отм[0])) : отм.map(р => '№ ' + р.no).join(', ');
+  const подпись = отм.length ? '№ ' + отм.map(р => р.no).join(', ') + ' — ' + fmt(всего) : 'Выбери этапы';
   // Пока набирается сумма, панель не пересобирается: новое поле на месте
   // прежнего отпускало бы набор, и журнал получал строку на каждую цифру.
   // Обновляются итог, подпись платежей и «Вернуть» у этого платежа.
@@ -28490,7 +28538,7 @@ function панельОрдера(хозяин) {
     const нн = Number(набор.getAttribute('data-n')), ряд = набор.closest('.ко-сумма-ряд');
     const есть = !!правкаСуммыОрдера(_ордер.договор, нн), кн = ряд && ряд.lastElementChild;
     if (кн && есть !== (кн.tagName === 'BUTTON')) кн.outerHTML = есть ? '<button type="button" class="пр-кн пр-назад" data-ko-a="вернуть" data-n="' + нн + '">Вернуть</button>' : '<span></span>';
-    if (печать) печать.disabled = !выбр.size || документГотовится('cash');
+    if (печать) печать.disabled = !всего || документГотовится(previewEntity);
     return;
   }
   const можно = можноПравитьОрдер();
@@ -28503,7 +28551,7 @@ function панельОрдера(хозяин) {
       + (отм.length ? отм.map(р => {
           const пр = правкаСуммыОрдера(_ордер.договор, р.no), н_ = р.no;
           return '<div class="ко-сумма-ряд"><label class="ко-н" for="koSum-' + р.no + '">№ ' + р.no + '<span class="ко-срок">по графику ' + fmt(р.amount) + '</span></label>'
-            + '<input id="koSum-' + р.no + '" class="ко-сум" data-n="' + р.no + '" type="text" inputmode="numeric" maxlength="12" autocomplete="off" value="' + escapeHtml(н_ in _ордерВвод ? _ордерВвод[н_] : (пр ? пр.сумма : '')) + '" placeholder="' + Math.round(Number(р.amount) || 0) + '" aria-label="Сумма платежа № ' + р.no + ' в ордере">'
+            + '<input id="koSum-' + р.no + '" class="ко-сум" data-n="' + р.no + '" type="text" inputmode="numeric" maxlength="12" autocomplete="off" value="' + escapeHtml(н_ in _ордерВвод ? _ордерВвод[н_] : (пр ? пр.сумма : '')) + '" placeholder="' + Math.round(Number(р.amount) || 0) + '" aria-label="Сумма платежа № ' + р.no + '">'
             + (пр ? '<button type="button" class="пр-кн пр-назад" data-ko-a="вернуть" data-n="' + р.no + '">Вернуть</button>' : '<span></span>') + '</div>';
         }).join('')
         : '<p class="пр-пусто ко-сумма-ряд">Отметьте платёж — сумма правится у отмеченных.</p>')
@@ -28512,34 +28560,36 @@ function панельОрдера(хозяин) {
     const последняя = изменённые.map(р => правкаСуммыОрдера(_ордер.договор, р.no)).sort((а, б) => String(б.когда).localeCompare(String(а.когда)))[0];
     const когда = последняя.когда && !isNaN(new Date(последняя.когда)) ? new Date(последняя.когда).toLocaleDateString('ru-RU') : '';
     const кто = [последняя.кто, (typeof ROLE_LABELS !== 'undefined' && ROLE_LABELS[последняя.роль] || '').toLowerCase(), когда].filter(Boolean).join(', ');
-    правка = '<div class="пр-статус ко-статус">' + перо + '<span>Сумма в ордере изменена: '
+    правка = '<div class="пр-статус ко-статус">' + перо + '<span>Сумма платежа изменена: '
       + изменённые.map(р => '<b>№ ' + р.no + ' — ' + fmt(суммаПлатежаОрдера(р)) + '</b> вместо ' + fmt(р.amount) + ' по графику').join('; ')
       + (кто ? ' <span class="пр-кто">· ' + escapeHtml(кто) + '</span>' : '') + '</span></div>';
   }
   const кнопкаПравки = можно && !_правкаОрдера && отм.length ? '<button type="button" class="пр-править ко-править" data-ko-a="править">' + перо + 'Изменить сумму</button>' : '';
   const активный = document.activeElement && п.contains(document.activeElement) ? document.activeElement.id : '';
   const [н1, н2] = активный && document.activeElement.setSelectionRange ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : [null, null];
-  const дог = (естьДоговор(1) && естьДоговор(2))
-    ? '<div class="ко-поле"><span class="ко-м">Договор</span><span class="ко-сег" role="group" aria-label="Договор">'
-      + [[1, 'Основной'], [2, 'На отделку']].map(([ид, имя]) => '<button type="button" data-ko-dog="' + ид + '" aria-pressed="' + (_ордер.договор === ид) + '">' + имя + '</button>').join('') + '</span></div>'
-    : '';
-  п.innerHTML = '<div class="ко-ряд">' + дог
-    + '<label class="ко-поле"><span class="ко-м">№ ордера</span><input id="koNum" type="text" inputmode="numeric" maxlength="12" autocomplete="off" value="' + escapeHtml(_ордер.номер) + '" placeholder="из кассовой книги"></label>'
-    + '<label class="ко-поле"><span class="ко-м">Дата</span><input id="koDate" type="date" value="' + escapeHtml(_ордер.дата || '') + '"></label></div>'
+  п.innerHTML = '<div class="ко-ряд"><span class="ко-м">Документ</span><div class="ко-сег" role="group" aria-label="Документ">'
+    + '<button type="button" data-payment-mode="invoice" aria-pressed="' + счёт + '">Счёт</button>'
+    + '<button type="button" data-payment-mode="cash" aria-pressed="' + !счёт + '">Приходник</button></div></div>'
+    + '<div class="ко-ряд"><label class="ко-м" for="invoiceContract">Договор</label><select id="invoiceContract">'
+    + договоры.map(c => '<option value="' + Number(c.id) + '"' + (c.id === _ордер.договор ? ' selected' : '') + '>' + escapeHtml(c.name) + '</option>').join('') + '</select></div>'
+    + (счёт
+      ? '<label class="ко-ряд"><span class="ко-м">№ счёта</span><input id="invoiceNumber" type="text" maxlength="40" autocomplete="off" value="' + escapeHtml(модель.number) + '"></label>'
+      : '<label class="ко-ряд"><span class="ко-м">№ ордера</span><input id="koNum" type="text" inputmode="numeric" maxlength="12" autocomplete="off" value="' + escapeHtml(_ордер.номер) + '" placeholder="из кассовой книги"></label>')
+    + '<label class="ко-ряд"><span class="ко-м">Дата</span><input id="' + (счёт ? 'invoiceDate' : 'koDate') + '" type="date" value="' + escapeHtml(счёт ? модель.date : (_ордер.дата || '')) + '"></label>'
     + '<div class="ко-ряд ко-плат"><span class="ко-м" id="koPayLbl">Платежи</span>'
     + (строки.length ? '<span class="ко-выбор"><button type="button" class="ко-кнопка' + (выбр.size ? '' : ' пусто') + '" aria-haspopup="listbox" aria-expanded="' + открыт + '" aria-labelledby="koPayLbl koPaySum"><span id="koPaySum">' + escapeHtml(подпись) + '</span>'
         + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'
         + '<span class="ко-список" role="listbox" aria-multiselectable="true" aria-labelledby="koPayLbl"' + (открыт ? '' : ' hidden') + '>'
         + строки.map(р => '<button type="button" class="ко-пункт" role="option" data-ko-p="' + р.no + '" aria-selected="' + выбр.has(р.no) + '">'
-          + '<span class="ко-бокс">' + ЗНАЧОК_ГАЛКА + '</span><span class="ко-н">№ ' + р.no + (р.term ? '<span class="ко-срок">' + escapeHtml(р.term) + '</span>' : '') + '</span><span class="ко-с">' + fmt(р.amount) + '</span></button>').join('')
+          + '<span class="ко-бокс">' + ЗНАЧОК_ГАЛКА + '</span><span class="ко-н">№ ' + р.no + (р.term ? '<span class="ко-срок">' + escapeHtml(р.term) + '</span>' : '') + '</span><span class="ко-с">' + fmt(суммаПлатежаОрдера(р)) + '</span></button>').join('')
         + '</span></span>'
       : '<span class="ко-нет">В графике платежей этого договора нет строк.</span>')
-    + '<span class="ко-итог">Итого <b>' + (всего ? fmt(всего) : '—') + '</b></span>' + кнопкаПравки + '</div>'
+    + '</div><div class="ко-ряд ко-низ"><span class="ко-итог">Итого <b>' + (всего ? fmt(всего) : '—') + '</b></span>' + кнопкаПравки + '</div>'
     // Напоминание пробить кассовый чек над листом снято (Константин,
     // 18.10.2026, снимком: «Это сообщение убери»); о чеке говорит справка.
-    + (выбр.size ? '' : '<div class="ко-подск">Выберите хотя бы один платёж — без него ордер не печатается.</div>')
+    + (выбр.size ? '' : '<div class="ко-подск">Выбери хотя бы один платёж для печати.</div>')
     + правка;
-  if (печать) печать.disabled = !выбр.size || документГотовится('cash');
+  if (печать) печать.disabled = !всего || документГотовится(previewEntity);
   if (активный) {
     const э = п.querySelector('#' + активный);
     if (э) { э.focus(); try { if (н1 != null) э.setSelectionRange(н1, н2); } catch (e) {} }
@@ -28548,7 +28598,7 @@ function панельОрдера(хозяин) {
 
 const _ордерБыло = {}, _ордерВвод = {};
 function суммаПоля(н) {
-  const р = (getContractVarsKar(_ордер.договор).paymentRows || []).find(х => х.no === н);
+  const р = (paymentVars(_ордер.договор).paymentRows || []).find(х => х.no === н);
   return р ? суммаПлатежаОрдера(р) : 0;
 }
 function вернутьСуммуОрдера(н) {
@@ -28563,7 +28613,7 @@ function вернутьСуммуОрдера(н) {
 function журналСуммыОрдера(н, было, стало) {
   try {
     logEvent('cash_amount_edited', logDetails(selectedProject ? selectedProject[0] : null, [
-      ['Ордер', '', имяДоговораОкна(_ордер.договор) + (_ордер.номер ? ', № ' + _ордер.номер : '')],
+      [previewEntity==='invoice' ? 'Счёт' : 'Ордер', '', (activePaymentContract()?.name || '') + ', № ' + (previewEntity==='invoice' ? invoiceModel().number : _ордер.номер)],
       ['Платёж № ' + н, fmt(было), fmt(стало)],
     ]));
   } catch (e) {}
@@ -29067,7 +29117,7 @@ function документПриложения() { return previewEntity === 'cons
 function htmlОткрытогоДокумента() {
   if (previewEntity === 'invoice') return invoiceHtml();
   const док = документПриложения();
-  if (док === 'cash') return buildCashHtml(getContractVarsKar(_ордер.договор), _ордер);
+  if (док === 'cash') return buildCashHtml(paymentVars(_ордер.договор), _ордер);
   if (док === 'consent') return buildConsentHtml(getContractVarsKar(1));
   if (док === 'rules') return buildRulesHtml(getContractVarsKar(естьДоговор(2) ? 2 : 1));
   return buildContractHtmlKar(getContractVarsKar());
@@ -29195,7 +29245,7 @@ function документыКомплекта({закрыт = !договорД�
     : к === 'rules' ? (естьДоговор(1) || естьДоговор(2)) : true;
   // Порядок — как в меню документа.
   const ключи = [...document.querySelectorAll('#previewEntityMenu [data-entity]')]
-    .map(б => б.dataset.entity === 'contract' ? 'contract-' + б.dataset.contract : б.dataset.entity)
+    .map(б => б.dataset.entity === 'payment' ? paymentMode() : б.dataset.entity === 'contract' ? 'contract-' + б.dataset.contract : б.dataset.entity)
     .filter((к, и, все) => ИМЕНА_КОМПЛЕКТА[к] && все.indexOf(к) === и);
   // Спецификация делится по договорам платёжного плана (Константин,
   // 18.10.2026: «дели договоры, как они разбиты в платёжном плане… сразу
@@ -29212,7 +29262,8 @@ function документыКомплекта({закрыт = !договорД�
     const договорный = требуетСогласования(к);
     const готовится = документГотовится(к.startsWith('contract') ? 'contract' : к);
     const почему = готовится ? 'Готовится' : договорный && закрыт ? 'После согласования спецификации'
-      : к==='invoice' && !invoiceModel()?.total ? 'Выберите платежи в счёте' : '';
+      : к==='invoice' && !invoiceModel()?.total ? 'Выберите платежи в счёте'
+      : к==='cash' && _ордер.отмечены[activePaymentContract()?.id]?.length===0 ? 'Выберите платежи в приходнике' : '';
     const с = к.startsWith('spec-') ? поДоговорам.find(х => 'spec-' + х.id === к) : null;
     return { к, ...(к === 'contract-eng' ? { идИнж: инж } : {}), имя: с ? 'Спецификация · ' + с.name : к === 'contract-1' ? имяДоговораОкна(1) : ИМЕНА_КОМПЛЕКТА[к], можно: !почему, почему };
   });
@@ -29257,11 +29308,11 @@ async function htmlДокументаКомплекта(к, идИнж) {
   if (к === 'consent') return buildConsentHtml(getContractVarsKar(1));
   if (к === 'cash') {
     // Ордер не открывали — дата, номер и платёж встают так же, как при открытии.
-    if (!естьДоговор(_ордер.договор)) _ордер.договор = естьДоговор(1) ? 1 : 2;
-    if (!_ордер.дата) _ордер.дата = new Date().toISOString().slice(0, 10);
+    _ордер.договор=activePaymentContract().id;
+    if (!_ордер.дата) _ордер.дата = invoiceToday();
     выдатьНомерОрдера();
     if (!платежиОрдера().length) return '';
-    return buildCashHtml(getContractVarsKar(_ордер.договор), _ордер);
+    return buildCashHtml(paymentVars(_ордер.договор), _ордер);
   }
   return '';
 }
@@ -29530,19 +29581,24 @@ function переключитьКомплект() {
   if (!м) return;
   if (м.style.display !== 'none') { закрытьКомплект(); return; }
   отрисоватьКомплект();
-  м.style.left = '0px';
   м.style.display = 'block';
-  // Список открывается от левого края кнопки; у правого края экрана он
-  // сдвигается влево, чтобы не уходить за край.
-  const р = м.getBoundingClientRect(), край = window.innerWidth - 12;
-  if (р.right > край) м.style.left = Math.round(край - р.right) + 'px';
-  м.style.setProperty('--pa-room', Math.max(210, window.innerHeight - р.top - 14) + 'px');
+  расположитьКомплект();
+  window.addEventListener('resize', расположитьКомплект);
   const б = document.getElementById('printAllBtn');
   if (б) б.setAttribute('aria-expanded', 'true');
   const с = document.getElementById('printAllArrow');
   if (с) с.style.transform = 'rotate(180deg)';
 }
+function расположитьКомплект() {
+  const м = document.getElementById('printAllMenu');
+  // Правый край совпадает с кнопкой, пока слева хватает места.
+  м.style.right = '0px';
+  const р = м.getBoundingClientRect();
+  if (р.left < 12) м.style.right = (р.left - 12) + 'px';
+  м.style.setProperty('--pa-room', Math.max(210, window.innerHeight - р.top - 14) + 'px');
+}
 function закрытьКомплект() {
+  window.removeEventListener('resize', расположитьКомплект);
   const м = document.getElementById('printAllMenu');
   if (м) м.style.display = 'none';
   const б = document.getElementById('printAllBtn');
@@ -29640,7 +29696,7 @@ function setPreviewEntity(entity) {
   if (печать) печать.disabled = заглушка;
   // Show/hide placeholder toggle button
   const hlBtn = document.getElementById('contractHlToggleBtn');
-  if (hlBtn) hlBtn.style.display = entity !== 'invoice' && документДоговора(entity) && !заглушка ? 'inline-flex' : 'none';
+  if (hlBtn) hlBtn.style.display = документДоговора(entity) && !заглушка ? 'inline-flex' : 'none';
   обновитьКнопкуПолей();
   обновитьКнопкуПравкиДоговора();
   const дискBtn = document.getElementById('contractDriveBtn');
@@ -29669,8 +29725,8 @@ function обновитьМенюДокумента() {
   const ent = typeof previewEntity !== 'undefined' ? previewEntity : 'spec';
   const ид = договорОкна();
   const lbl = document.getElementById('previewEntityLabel');
-  if (lbl) lbl.textContent = ent === 'spec' ? 'Спецификация' : ent === 'appx' ? 'Вид и план' : ent === 'consent' ? 'Согласие на обработку данных' : ent === 'rules' ? 'Правила эксплуатации' : ent === 'invoice' ? 'Счёт на оплату' : ent === 'cash' ? 'Приходный ордер' : имяДоговораОкна(ид);
-  const ключ = ent === 'contract' ? 'contract-' + (видДоговора(ид)==='eng' ? 'eng' : ид) : ent;
+  if (lbl) lbl.textContent = ent === 'spec' ? 'Спецификация' : ent === 'appx' ? 'Вид и план' : ent === 'consent' ? 'Согласие на обработку данных' : ent === 'rules' ? 'Правила эксплуатации' : ent === 'invoice' || ent === 'cash' ? 'Оплата' : имяДоговораОкна(ид);
+  const ключ = ent === 'invoice' || ent === 'cash' ? 'payment' : ent === 'contract' ? 'contract-' + (видДоговора(ид)==='eng' ? 'eng' : ид) : ent;
   document.querySelectorAll('#previewEntityMenu .entity-check').forEach(el => { el.style.opacity = el.dataset.for === ключ ? '1' : '0'; });
   // Первый договор в парной — единственный: «Договор подряда».
   const имя1 = document.querySelector('#previewEntityMenu [data-contract="1"] .ent-name > span');
@@ -29685,9 +29741,7 @@ function обновитьМенюДокумента() {
   if (пункт3) пункт3.style.display = видДоговора(3) === 'pok' ? 'flex' : 'none';
   const пунктПравил = document.querySelector('#previewEntityMenu [data-contract="rules"]');
   if (пунктПравил) пунктПравил.style.display = естьДоговор(1) || естьДоговор(2) ? 'flex' : 'none';
-  const пунктОрдера = document.querySelector('#previewEntityMenu [data-contract="cash"]');
-  if (пунктОрдера) пунктОрдера.style.display = ордерНужен() ? 'flex' : 'none';
-  document.querySelector('#previewEntityMenu [data-contract="invoice"]').style.display = invoiceAvailable() ? 'flex' : 'none';
+  document.querySelector('#previewEntityMenu [data-contract="payment"]').style.display = paymentContracts().length ? 'flex' : 'none';
   const закрыт = !договорДоступен();
   // Открыт согласованием — подпись под пунктом говорит, когда согласован.
   const поСогласованию = !закрыт && !РОЛИ_ДОГОВОРА.includes(window._sbProfile?.role);
@@ -29812,6 +29866,7 @@ function renderContractPreviewKarDom(keepInvoiceControls = false) {
   // «спецификация на всю ширину, а договор и вид/план уже»). Только на экране:
   // печать и PDF собираются из того же HTML без этой вставки.
   const previewStyleInjection = `<style>
+    @media screen { body:not(.hl-off) .inv-paper :is(h1 em,.inv-big,.inv-party div) {background:#fff2c7} }
     body.hl-off .placeholder { background: transparent !important; padding: 0 !important; color: inherit !important; }
     @media screen { body { background: var(--bl-sheet); } .page { width: auto; margin: 0; box-shadow: none;
       padding: min(9.52%, 20mm) max(4.76%, calc((100% - 190mm) / 2)) min(9.52%, 20mm) max(4.76%, calc((100% - 190mm) / 2)); } }
@@ -29865,8 +29920,7 @@ function renderContractPreviewKarDom(keepInvoiceControls = false) {
     frame.contentWindow.addEventListener('load', resize);
   }
   полосаПравокДоговора(host);
-  панельОрдера(host);
-  if (keepInvoiceControls !== true) renderInvoiceControls(host);
+  if (keepInvoiceControls !== true) панельОрдера(host);
   навеситьПравкуДоговора(вПравке ? doc : null, host);
 }
 
@@ -31403,7 +31457,9 @@ function составПоУмолчанию() {
 // Возврат к стандартному плану без перерисовки закрытого окна: при смене
 // проекта окно договоров обычно закрыто, и рисовать в него незачем.
 function сбросПлатёжногоПлана() {
-  invoiceState = {id:null,byContract:{}};
+  invoiceState = {byContract:{}};
+  paymentOverride=null;
+  ордерИзСохранённого(null);
   contractsConfig = составПоУмолчанию();
   contractsNextId = contractsConfig.length + 1;
   ppState = {};
@@ -35444,6 +35500,7 @@ function collectState() {
     contractTextEdits: JSON.parse(JSON.stringify(_правкиДоговора)),
     cashOrder: ордерДляСохранения(),
     invoice: JSON.parse(JSON.stringify(invoiceState)),
+    paymentOverride: paymentOverride && {...paymentOverride},
     // Payment plan
     contractsConfig: contractsConfig.map(c => ({...c, payments: c.payments ? c.payments.map(p=>({...p})) : undefined})),
     ppState: JSON.parse(JSON.stringify(ppState)),
@@ -35982,6 +36039,7 @@ function разложитьРасчёт(state) {
   { const п = state.contractTextEdits; _правкиДоговора = { eng: (п && typeof п.eng === 'object' && п.eng) || {}, kar: (п && typeof п.kar === 'object' && п.kar) || {}, otd: (п && typeof п.otd === 'object' && п.otd) || {}, pok: (п && typeof п.pok === 'object' && п.pok) || {}, par: (п && typeof п.par === 'object' && п.par) || {} }; }
   // Приходный ордер — как его выставили в этом расчёте; в расчёте без ордера — заново.
   ордерИзСохранённого(state.cashOrder);
+  paymentOverride = ['invoice','cash'].includes(state.paymentOverride?.mode) ? {...state.paymentOverride} : null;
   invoiceState = state.invoice?.byContract && typeof state.invoice.byContract==='object' ? JSON.parse(JSON.stringify(state.invoice)) : {id:null,byContract:{}};
   _правитсяПункт = '';
 
@@ -38517,7 +38575,7 @@ const AL_ВИДЫ = {
   contract_exported:     'Договор выгружен в Word',
   contract_term_changed: 'Срок работ по договору изменён',
   contract_text_edited: 'Текст договора изменён',
-  cash_amount_edited: 'Сумма в приходном ордере изменена',
+  cash_amount_edited: 'Сумма в платёжном документе изменена',
   // Согласование расчёта (Константин, 17.10.2026).
   approval_sent:         'Расчёт отправлен на согласование',
   approval_returned:     'Расчёт возвращён с правками',
@@ -57558,6 +57616,27 @@ async function загрузитьСправку() {
           }
         } catch (e) { console.warn('[справка на тесте]', e.message); }
       }
+      // Подсказки тестовой сборки, пока не обновлено общее руководство.
+      if (версия==='v2.5.23') {
+        const paymentHelp='В меню печати выберите «Оплата». Для расчёта «За наличные» откроется приходник, для безналичного — счёт с QR-кодом. Переключатель «Счёт / Приходник» не меняет цену расчёта. Выберите договор и отметьте один или несколько этапов в «Платежах». Названия и этапы задаются в разделах платёжного плана. Проверьте номер, дату и сумму на бланке.';
+        const batchHelp='В «Спецификации» нажмите «Печатать всё» и отметьте документы. В комплект попадёт выбранный в «Оплате» счёт или приходник. «Скачать отдельными PDF» сохранит каждый документ отдельно. Разрешите браузеру скачать несколько файлов, если он спросит. «Скачать одним PDF» откроет окно печати для сохранения всего комплекта одним файлом.';
+        for (const part of data.filter(x=>['ch-print','ch-art-print'].includes(x.part))) {
+          const tpl=document.createElement('template');
+          tpl.innerHTML=part.html;
+          for (const el of tpl.content.querySelectorAll('p,.sec')) {
+            const text=el.textContent.trim();
+            if (/^(5\.\s*)?Приходный ордер$/.test(text) && el.matches('.sec')) el.lastChild.textContent='Оплата — счёт или приходник';
+            if (/^(6\.\s*)?Весь комплект одним заданием$/.test(text)) el.lastChild.textContent='Как скачать комплект';
+            if (text.startsWith('Для оплаты наличными отметьте') || text.startsWith('Приходный кассовый ордер — для платежа наличными')) el.textContent=paymentHelp;
+            if (text.startsWith('Проверьте порядок документов и нажмите зелёную кнопку') || text.startsWith('Кнопка «Печатать всё» рядом')) el.textContent=batchHelp;
+            if (text.includes('для комплекта — «Печать» под списком')) el.innerHTML=el.innerHTML.replace('для комплекта — «Печать» под списком','для комплекта — «Скачать одним PDF»');
+          }
+          for (const img of tpl.content.querySelectorAll('figure img')) {
+            if (/Поля приходного ордера|Комплект из десяти документов с кнопкой печати/.test(img.alt)) img.closest('figure').remove();
+          }
+          part.html=tpl.innerHTML;
+        }
+      }
       const глава = data.find(ч => ч.part === 'ch-updates');
       if (глава && версия && !глава.html.includes('class="upd-ver">' + версия + '<')) {
         try {
@@ -57580,7 +57659,7 @@ async function загрузитьСправку() {
 <div class="upd-item"><strong>Договор на инженерку.</strong> В платёжном плане оставь в отдельном договоре только раздел «Инженерные коммуникации». В меню печати после отделки появится «Договор на инженерку». К номеру добавится «-ИНЖ». По умолчанию первый платёж — 70 %, второй — 30 %. Суммы можно изменить в платёжном плане.<br><br>По умолчанию срок составляет 50 рабочих дней. Измени его в поле «Срок». Пресет запомнит это значение отдельно от сроков основного договора и отделки.</div>
 <div class="upd-item"><strong>Инженерка в чате.</strong> Чтобы отправить договор отдельно, введи /инженерка или выбери «Инженерка» в команде /договор. Команды доступны, пока инженерные коммуникации выделены в отдельный договор.</div>`);
                 if(!list.textContent.includes('Скачать отдельными PDF')) {
-                  list.insertAdjacentHTML('beforeend','<div class="upd-item"><strong>Счёт на оплату с QR-кодом.</strong> Снимите отметку «за наличные» и откройте «Счёт на оплату» в меню печати. Выберите договор и один или несколько этапов. Сумма и QR-код обновятся автоматически. В чате пресета используйте /счёт.</div><div class="upd-item"><strong>Скачивание комплекта.</strong> В «Печатать всё» кнопка «Скачать отдельными PDF» создаёт файл для каждого выбранного документа. Кнопка «Скачать одним PDF» открывает печать всего комплекта для сохранения в один файл.</div>');
+                  list.insertAdjacentHTML('beforeend','<div class="upd-item"><strong>Счёт на оплату с QR-кодом.</strong> В печати откройте «Оплата». Выберите счёт или приходник, договор и один или несколько этапов платёжного плана. Для наличных по умолчанию открыт приходник. Выбор документа не меняет цену расчёта.</div><div class="upd-item"><strong>Скачивание комплекта.</strong> В «Печатать всё» кнопка «Скачать отдельными PDF» создаёт файл для каждого выбранного документа. Кнопка «Скачать одним PDF» открывает печать всего комплекта для сохранения в один файл.</div>');
                 }
                 html=tpl.innerHTML;
               }
