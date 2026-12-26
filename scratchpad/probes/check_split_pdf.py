@@ -52,6 +52,10 @@ def check_payment(page, cash_discount):
         expect(panel.locator('[data-payment-mode][aria-pressed="true"]')).to_have_attribute(
             'data-payment-mode', kind)
         expect(contract).to_be_visible()
+        # Все шесть полей начинаются на одной вертикали даже при двухстрочной подписи.
+        left = panel.locator('.ко-ряд > .ко-м + *').evaluate_all(
+            'fields => fields.map(el => el.getBoundingClientRect().left)')
+        assert len(left) == 6 and max(left) - min(left) < 1, (kind, left)
         note = panel.locator('.payment-note')
         if cash_discount and kind == 'invoice':
             expect(note).to_be_visible()
