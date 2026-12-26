@@ -19,7 +19,9 @@ def check_payment(page, cash_discount):
     menu = page.locator('#previewEntityMenu')
     entry = menu.locator('[data-entity="payment"]')
     expect(entry).to_have_count(1)
-    expect(entry).to_contain_text('Оплата')
+    label = entry.locator('.ent-name > span')
+    labels = {'cash': 'Оплата • Приходник', 'invoice': 'Оплата • Счёт'}
+    expect(label).to_have_text(labels[default])
     expect(menu.locator('[data-entity="invoice"],[data-entity="cash"]')).to_have_count(0)
     entry.click()
     panel = page.locator('#invoicePanel')
@@ -27,6 +29,7 @@ def check_payment(page, cash_discount):
     expect(panel.locator('[data-payment-mode]')).to_have_count(2)
 
     def check_mode(kind):
+        expect(label).to_have_text(labels[kind])
         expect(panel.locator('[data-payment-mode][aria-pressed="true"]')).to_have_attribute(
             'data-payment-mode', kind)
         expect(contract).to_be_visible()
