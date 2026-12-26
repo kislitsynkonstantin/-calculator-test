@@ -59,8 +59,11 @@ def check_payment(page, cash_discount):
     menu = page.locator('#previewEntityMenu')
     entry = menu.locator('[data-entity="payment"]')
     expect(entry).to_have_count(1)
-    label = entry.locator('.ent-name > span')
-    labels = {'cash': 'Оплата • Приходник', 'invoice': 'Оплата • Счёт'}
+    title = entry.locator('.ent-name > span')
+    expect(title).to_have_text('Оплата')
+    label = entry.locator('#paymentSelection')
+    labels = {'cash': 'Приходник', 'invoice': 'Счёт'}
+    assert label.bounding_box()['y'] >= title.bounding_box()['y'] + title.bounding_box()['height']
     expect(label).to_have_text(labels[default])
     expect(menu.locator('[data-entity="invoice"],[data-entity="cash"]')).to_have_count(0)
     entry.click()
