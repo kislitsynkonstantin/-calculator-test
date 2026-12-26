@@ -1,13 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Проба: уведомления администратора по чужим ссылкам и коды у всех пресетов.
+"""Открытия ссылок видны в журнале действий, но не в колокольчике.
+Администратор видит все ссылки, менеджер — свои. Проверяем также коды пресетов.
 
-Две работы 19.09.2026 по просьбе Константина:
-
-  • администратор видит в колокольчике заходы по ссылкам всех менеджеров, чужая
-    строка подписана именем менеджера и открывается снимком из самой ссылки
-    (пресет чужого менеджера база не отдаёт и отдавать не должна);
-  • менеджер по-прежнему видит только свои — это правило, а не мелочь;
   • кнопки «Поделиться» в карточке пресета нет, номер стоит у каждого расчёта
     и появляется до ответа базы: ответы намеренно замедлены, и проба смотрит
     промежуток, пока сеть молчит (19.09.2026, «чтобы сразу номер присваивался»);
@@ -101,6 +96,7 @@ def спросить(стр, js, *арг):
 
 def страница(бр, порт, роль):
     стр = бр.new_page(viewport={"width": 1440, "height": 900})
+    стр.route("**/*", lambda r: r.continue_() if r.request.url.startswith("http://127.0.0.1:") else r.abort())
     стр.add_init_script(ЗАГЛУШКА)
     стр.add_init_script(
         "window.__ТАБЛИЦЫ = window.__ТАБЛИЦЫ || {};\n"
@@ -127,67 +123,35 @@ def страница(бр, порт, роль):
 
 
 def проверить_уведомления(стр, роль):
-    спросить(стр, "async () => { await собратьУведомления(); нарисоватьУведомления(); }")
-    стр.wait_for_timeout(300)
-    м = спросить(стр, """() => {
-      const строки = [...document.querySelectorAll('#bellMenu .nt-i')].map(э => ({
-        текст: э.innerText.replace(/\\s+/g, ' ').trim(),
-        подпись: (э.querySelector('.nt-who') || {}).textContent || '',
-        нажимается: э.classList.contains('go'),
-        вызов: э.getAttribute('onclick') || '',
-      }));
-      return { строки, всего: _уведомления.length };
-    }""")
-    if not м:
-        return
-    свои = [с for с in м["строки"] if "Своя баня" in с["текст"]]
-    чужие = [с for с in м["строки"] if "Чужая баня" in с["текст"]]
-    if роль == "manager":
-        if чужие:
-            плохо("менеджеру показали заход по чужой ссылке — он видит только свои")
-        if not свои:
-            плохо("менеджер не увидел захода по собственной ссылке")
-        return
-    if not чужие:
-        плохо("администратор не увидел захода по ссылке другого менеджера")
-        return
-    ч = чужие[0]
-    if ЧУЖОЙ_МЕНЕДЖЕР not in ч["подпись"]:
-        плохо(f"чужая строка не подписана именем менеджера: «{ч['подпись']}»")
-    if not ч["нажимается"] or "открытьЧужойРасчёт" not in ч["вызов"]:
-        плохо("чужая строка не ведёт в расчёт по ссылке")
-    if свои and "открытьПоУведомлению" not in свои[0]["вызов"]:
-        плохо("своя строка перестала открывать собственный пресет")
-    стр.evaluate("""() => {
-      const м = document.getElementById('bellMenu');
-      if (м) { м.style.display = 'flex'; м.style.position = 'static'; }
-    }""")
-    try:
-        стр.locator("#bellMenu").screenshot(
-            path=str(pathlib.Path(__file__).parent / "уведомления-админ.png"), timeout=3000)
-    except Exception:
-        pass
-
-    # Переход: снимок берётся из самой ссылки, свой пресет закрывается.
-    спросить(стр, """() => {
-      window.__снимок = null;
-      window.__прежний = restoreState;
-      restoreState = (с) => { window.__снимок = с; };
-      setActivePreset('p1');
-    }""")
-    спросить(стр, "() => открытьЧужойРасчёт('chuzh001')")
-    стр.wait_for_timeout(600)
-    итог = спросить(стр, """() => ({
-      снимок: window.__снимок, активный: (typeof activePresetId !== 'undefined') ? activePresetId : 'нет'
-    })""")
-    if not итог or not итог.get("снимок"):
-        плохо("переход по чужой ссылке не разложил снимок расчёта")
-    elif итог["снимок"].get("версия") != "чужая":
-        плохо("по чужой ссылке открылся не тот снимок")
-    if итог and итог.get("активный"):
-        плохо("после открытия чужого расчёта свой пресет остался активным — "
-              "автосохранение записало бы чужое поверх своего")
-    спросить(стр, "() => { restoreState = window.__прежний; }")
+    результат = стр.evaluate("""async role => {
+      window._sbProfile.role = role;
+      const now = new Date().toISOString();
+      for (const v of window.__ТАБЛИЦЫ.client_link_visits) v.seen_at = now;
+      const calls = [], from = _sb.from.bind(_sb);
+      _sb.from = t => { calls.push(t); return from(t); };
+      const data = await собратьСписокУведомлений();
+      _sb.from = from;
+      _уведомления = [{вид:'открыл', когда:now}, {type:'visit', когда:now},
+        {type:'review', код:'314159', когда:now, проект:'Лесной'}];
+      обновитьТочкуКолокольчика();
+      нарисоватьУведомления();
+      const bell = document.getElementById('bellMenu'), tabs = [];
+      for (const i of [0,1,2]) {
+        bell.querySelector('[data-do="tab"][data-id="'+i+'"]').click();
+        tabs.push(bell.textContent);
+      }
+      await loadActionLog(true);
+      return {calls, tabs, count:document.getElementById('bellDot').textContent,
+        visits:data.some(u=>u.вид==='открыл'||u.type==='visit'),
+        log:document.getElementById('alFeed').textContent};
+    }""", роль)
+    assert "client_link_visits" not in результат["calls"] and not результат["visits"]
+    assert результат["count"] == "1"
+    for вкладка in результат["tabs"]:
+        assert "Лесной" in вкладка and "Открыта спецификация" not in вкладка
+    журнал = результат["log"]
+    assert "Своя баня" in журнал and "Открыта спецификация" in журнал, журнал
+    assert ("Чужая баня" in журнал) == (роль == "admin"), журнал
 
 
 def проверить_пресеты(стр):
