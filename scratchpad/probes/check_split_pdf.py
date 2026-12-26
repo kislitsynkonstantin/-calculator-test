@@ -82,6 +82,7 @@ def check_payment(page, cash_discount):
     check_mode(default)
     accountant = panel.locator('#paymentAccountant')
     expect(accountant).to_have_value('Баранов Г.Н.')
+    page.evaluate("appSettings.signatoryName='Петров Н.И.'")
     accountant.fill('Соколова Е.А.')
     accountant.blur()
     page.evaluate('() => settingsWrite')
@@ -109,6 +110,10 @@ def check_payment(page, cash_discount):
         order = page.evaluate("collectState().cashOrder")
         assert order['договор'] == 7 and sorted(order['отмечены']['7']) == [1, 2], order
         if kind == 'invoice':
+            assert page.evaluate('''() => {
+                const doc=new DOMParser().parseFromString(invoiceHtml(),'text/html');
+                return Array.from(doc.querySelectorAll('.inv-signer b'), el=>el.textContent);
+            }''') == ['Петров Н.И.', 'Соколова Е.А.']
             panel.locator('#invoiceDate').fill('2026-09-21')
             panel.locator('#invoiceNumber').fill('55')
             panel.locator('#invoiceNumber').blur()
