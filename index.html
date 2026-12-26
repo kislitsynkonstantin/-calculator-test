@@ -29302,7 +29302,9 @@ function документыКомплекта({закрыт = !договорД�
     : к === 'rules' ? (естьДоговор(1) || естьДоговор(2)) : true;
   // Порядок — как в меню документа.
   const ключи = [...document.querySelectorAll('#previewEntityMenu [data-entity]')]
-    .map(б => б.dataset.entity === 'payment' ? paymentMode() : б.dataset.entity === 'contract' ? 'contract-' + б.dataset.contract : б.dataset.entity)
+    .flatMap(б => б.dataset.entity === 'contract'
+      ? printableContracts().map(id => id === инж ? 'contract-eng' : 'contract-' + id)
+      : б.dataset.entity === 'payment' ? paymentMode() : б.dataset.entity)
     .filter((к, и, все) => ИМЕНА_КОМПЛЕКТА[к] && все.indexOf(к) === и);
   // Спецификация делится по договорам платёжного плана (Константин,
   // 18.10.2026: «дели договоры, как они разбиты в платёжном плане… сразу

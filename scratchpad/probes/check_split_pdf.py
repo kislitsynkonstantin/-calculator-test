@@ -13,6 +13,19 @@ from check_chat_print_layout import library
 
 def check_spec_flyout(page):
     fly = page.locator('#specFlyout')
+    assert page.evaluate("документыКомплекта().map(x=>x.к).filter(k=>k.startsWith('contract-'))") == [
+        'contract-1', 'contract-2', 'contract-eng']
+    page.locator('#previewEntityBtn').click()
+    page.locator('#contractChevron').click()
+    expect(fly.locator('button')).to_have_count(3)
+    fly.get_by_text('Договор на отделку', exact=True).click()
+    page.locator('#previewEntityBtn').click()
+    page.locator('#previewEntityMenu [data-entity="payment"]').click()
+    page.locator('#previewEntityBtn').click()
+    expect(page.locator('#contractSelection')).to_have_text('Договор на отделку')
+    page.locator('#contractSelection').click()
+    expect(fly).to_be_hidden()
+    assert page.evaluate("previewEntity==='contract' && договорОкна()===2")
     for contract in (7, 7, 1, 2, None):
         page.locator('#previewEntityBtn').click()
         page.locator('#specChevron').click()
