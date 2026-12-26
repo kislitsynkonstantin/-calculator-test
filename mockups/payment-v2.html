@@ -113,7 +113,7 @@ details{width:auto;flex:1}
 const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('ru-RU'), rub=n=>fmt(n)+' ₽'
 const МЕСЯЦЫ_РОД='января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ')
 const escapeHtml=s=>{const el=document.createElement('span');el.textContent=s;return el.innerHTML.replace(/"/g,'&quot;')}
-const labels=['Счёт','Приходник','Оба']
+const labels=['Счёт','Приходник']
 // Учебные данные в формате договоров платёжного плана.
 const contract=(id,name,code,items)=>({id,name,code,payments:items.map(([label,amount])=>({label,amount}))})
 const contractsConfig=[
@@ -121,7 +121,7 @@ const contractsConfig=[
  contract(2,'Отделка','ОТД',[['Задаток за отделку',320000],['Начало отделочных работ',180000],['Приёмка работ',100000]]),
  contract(7,'Инженерка','ИНЖ',[['Задаток при подписании',350000],['Перед началом работ',150000]])
 ]
-let mode=1,current=contractsConfig[0],editing=false,lit=true,amount=0,bank=0,rows=[]
+let mode=1,current=contractsConfig[0],editing=false,lit=true,amount=0,rows=[]
 const chosen=new Map()
 $('contracts').onchange=()=>{
  current=contractsConfig.find(c=>String(c.id)===$('contracts').value)
@@ -163,7 +163,7 @@ function setup(){
  $('types').hidden=true;$('open').setAttribute('aria-expanded','false')
  $('panel').hidden=false
  buttons('modes',labels,mode,switchMode)
- buttons('types',['Счёт на оплату','Приходный ордер','Оба документа'],mode,switchMode)
+ buttons('types',['Счёт на оплату','Приходный ордер'],mode,switchMode)
  $('contracts').replaceChildren(...contractsConfig.map(c=>new Option(c.name,c.id,false,c.id===current.id)))
  if(!chosen.has(current.id)) chosen.set(current.id,[0])
  $('numI').hidden=mode===1;$('numC').hidden=mode===0
@@ -174,29 +174,27 @@ function setup(){
 function reset(){
  rows=chosen.get(current.id).map(j=>({no:j+1,...current.payments[j]}))
  amount=rows.reduce((s,r)=>s+r.amount,0)
- bank=mode===0?amount:mode===1?0:rows.length>1?rows[0].amount:Math.round(amount*.7)
  $('summary').textContent=amount?'№ '+rows.map(r=>r.no).join(', ')+' — '+rub(amount):'Выбери этапы'
  editing=false;render()
 }
 function render(field){
- const mixed=mode===2, cash=amount-bank
- $('edit').hidden=mixed||!rows.length
+ $('edit').hidden=!rows.length
  $('edit').querySelector('span').textContent=editing?'По плану':'Изменить сумму'
- $('amounts').hidden=(!mixed&&!editing)||!rows.length
+ $('amounts').hidden=!editing||!rows.length
  $('partI').hidden=mode===1;$('partC').hidden=mode===0
- if(field!=='i')$('i').value=fmt(bank)
- if(field!=='c')$('c').value=fmt(cash)
+ if(field!=='i')$('i').value=fmt(amount)
+ if(field!=='c')$('c').value=fmt(amount)
  $('total').textContent=rub(amount)
  const date=$('date').value,number=$('invoice').value.trim(),order=$('cash').value.trim()
- const err=!rows.length?'Выбери хотя бы один этап':!amount||mixed&&(!cash||!bank)?'Укажи сумму для каждого документа':!date||!$('date').validity.valid?'Укажи дату':(!number&&mode!==1||!order&&mode!==0)?'Заполни номер документа':''
+ const err=!rows.length?'Выбери хотя бы один этап':!amount?'Укажи сумму документа':!date||!$('date').validity.valid?'Укажи дату':(!number&&mode!==1||!order&&mode!==0)?'Заполни номер документа':''
  $('notice').hidden=!err;$('notice').textContent=err;$('print').disabled=!!err
  const host=$('sheets');host.replaceChildren();host.hidden=!!err
  if(err)return
  const ref='45678934-'+current.code,client='Иванов Иван Иванович',contractDate='20.12.2026'
  const portion=(value)=>{let s=0,last=0,base=rows.reduce((n,r)=>n+r.amount,0);return rows.map(r=>{s+=r.amount;let end=Math.round(value*s/base),v=end-last;last=end;return {...r,amount:v}})}
- const billed=portion(bank)
- if(bank) sheet(buildInvoiceHtml({bank:{name:'ООО «Пример»',inn:'0000000000',kpp:'000000000',account:'00000000000000000000',bankName:'Демо-банк',bic:'000000000',cor:'00000000000000000000'},number,date:date.split('-').reverse().join('.'),customer:client,basis:'Оплата по договору № '+ref+' от '+contractDate,total:fmt(bank)+',00',vat:(bank/21).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}),words:суммаПрописью(bank)+' '+формаСлова(bank,['рубль','рубля','рублей'])+' 00 копеек',rows:billed.filter(r=>r.amount).map(r=>({label:'Этап № '+r.no+' · '+r.label,amount:fmt(r.amount)+',00'})),qr:'data:image/gif;base64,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'}))
- if(cash) sheet(buildCashHtml({contractDate,contractNumKar:ref,clientFullName:client,kind:current.code==='ОТД'?'otd':'kar',paymentRows:portion(amount).map((r,j)=>({...r,amount:r.amount-billed[j].amount})).filter(r=>r.amount)},{дата:date,номер:order}))
+ const billed=portion(amount).filter(r=>r.amount)
+ if(mode===0) sheet(buildInvoiceHtml({bank:{name:'ООО «Пример»',inn:'0000000000',kpp:'000000000',account:'00000000000000000000',bankName:'Демо-банк',bic:'000000000',cor:'00000000000000000000'},number,date:date.split('-').reverse().join('.'),customer:client,basis:'Оплата по договору № '+ref+' от '+contractDate,total:fmt(amount)+',00',vat:(amount/21).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}),words:суммаПрописью(amount)+' '+формаСлова(amount,['рубль','рубля','рублей'])+' 00 копеек',rows:billed.map(r=>({label:'Этап № '+r.no+' · '+r.label,amount:fmt(r.amount)+',00'})),qr:'data:image/gif;base64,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'}))
+ else sheet(buildCashHtml({contractDate,contractNumKar:ref,clientFullName:client,kind:current.code==='ОТД'?'otd':'kar',paymentRows:billed},{дата:date,номер:order}))
 }
 function sheet(html){
  const doc=new DOMParser().parseFromString(html,'text/html')
@@ -215,8 +213,8 @@ $('edit').onclick=()=>{if(editing)return reset();editing=true;render();$(mode?'c
 for(const id of ['i','c']){
  const input=$(id)
  input.onfocus=()=>{input.value=input.value.replace(/\D/g,'');input.select()}
- input.oninput=()=>{let n=Math.min(mode===2?amount:999999999,Number(input.value.replace(/\D/g,'')));if(input.value)input.value=n; if(mode===2)bank=id==='i'?n:amount-n;else{amount=n;bank=mode?0:n}render(id)}
- input.onblur=()=>{input.value=fmt(id==='i'?bank:amount-bank)}
+ input.oninput=()=>{let n=Math.min(999999999,Number(input.value.replace(/\D/g,'')));if(input.value)input.value=n; amount=n;render(id)}
+ input.onblur=()=>{input.value=fmt(amount)}
 }
 for(const id of ['date','invoice','cash'])$(id).oninput=()=>render()
 $('highlight').onclick=()=>{lit=!lit;$('highlight').querySelector('span').textContent=lit?'Скрыть поля':'Показать поля';render()}
