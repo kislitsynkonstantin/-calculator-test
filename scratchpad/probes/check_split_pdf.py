@@ -64,15 +64,15 @@ def check_payment(page, cash_discount):
     label = entry.locator('#paymentSelection')
     labels = {'cash': 'Приходник', 'invoice': 'Счёт'}
     assert label.bounding_box()['y'] >= title.bounding_box()['y'] + title.bounding_box()['height']
-    expect(label).to_have_text(labels[default])
+    expect(label).to_have_text(labels[default] + ' · Основной')
     expect(menu.locator('[data-entity="invoice"],[data-entity="cash"]')).to_have_count(0)
     entry.click()
     panel = page.locator('#invoicePanel')
     contract = panel.locator('#invoiceContract')
     expect(panel.locator('[data-payment-mode]')).to_have_count(2)
 
-    def check_mode(kind):
-        expect(label).to_have_text(labels[kind])
+    def check_mode(kind, name):
+        expect(label).to_have_text(labels[kind] + ' · ' + name)
         expect(panel.locator('[data-payment-mode][aria-pressed="true"]')).to_have_attribute(
             'data-payment-mode', kind)
         expect(contract).to_be_visible()
@@ -103,7 +103,7 @@ def check_payment(page, cash_discount):
         if stage.is_visible():
             panel.locator('.ко-кнопка').click()
 
-    check_mode(default)
+    check_mode(default, 'Основной')
     accountant = panel.locator('#paymentAccountant')
     expect(accountant).to_have_value('Баранов Г.Н.')
     page.evaluate("appSettings.signatoryName='Петров Н.И.'")
@@ -114,6 +114,8 @@ def check_payment(page, cash_discount):
         .app_settings.paymentAccountant.name""") == 'Соколова Е.А.'
     expect(contract.locator('option[value="7"]')).to_contain_text('Инженерка')
     assert {'1','2','7'} <= set(contract.locator('option').evaluate_all('xs=>xs.map(x=>x.value)'))
+    contract.select_option('2')
+    expect(label).to_have_text(labels[default] + ' · Отделка')
     contract.select_option('7')
     total = panel.locator('.ко-итог b')
     expect(total).to_have_text('86 419 ₽')
@@ -125,7 +127,7 @@ def check_payment(page, cash_discount):
     for kind in (default, selected):
         if kind != default:
             panel.locator(f'[data-payment-mode="{kind}"]').click()
-        check_mode(kind)
+        check_mode(kind, 'Инженерка')
         expect(accountant).to_have_value('Соколова Е.А.')
         assert page.evaluate("htmlОткрытогоДокумента()").count('Соколова Е.А.') == (2 if kind == 'cash' else 1)
         expect(contract).to_have_value('7')
