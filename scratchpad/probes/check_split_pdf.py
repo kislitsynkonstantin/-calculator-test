@@ -11,6 +11,25 @@ from check_capture_fonts import load_fonts, verify_fonts
 from check_chat_print_layout import library
 
 
+def check_spec_flyout(page):
+    fly = page.locator('#specFlyout')
+    for contract in (7, 7, 1, 2, None):
+        page.locator('#previewEntityBtn').click()
+        page.locator('#previewEntityMenu [data-entity="spec"]').click()
+        expect(fly).to_be_visible()
+        box = fly.bounding_box()
+        assert box['x'] + box['width'] <= page.viewport_size['width']
+        name = page.evaluate('id=>id ? contractsConfig.find(c=>c.id===id).name : "Все разделы"', contract)
+        fly.get_by_text(name, exact=True).click()
+        expect(fly).to_be_hidden()
+        assert page.evaluate("""id=>{
+            const c=contractsConfig.find(c=>c.id===id);
+            const keys=(c ? разделыДляДоговора(c) : SECTIONS.map(s=>s.key)).filter(k=>!isPrintSectionEmpty(k));
+            return previewEntity==='spec' && printActiveContractId===id &&
+              keys.length===printActiveSections.size && keys.every(k=>printActiveSections.has(k));
+        }""", contract)
+
+
 def check_payment(page, cash_discount):
     """Export the opposite of the discount-based default to catch stale batch choices."""
     default = 'cash' if cash_discount else 'invoice'
@@ -138,6 +157,7 @@ def check(browser, url, width):
       Object.defineProperty(navigator,'canShare',{value:({files})=>files.length>0});
       Object.defineProperty(navigator,'share',{value:async({files})=>window.shared=files.map(f=>f.name)});
     }""")
+    check_spec_flyout(page)
     selected = check_payment(page, cash_discount=width<500)
     menu=page.locator('#printAllMenu')
     go=menu.locator('.pa-go')
