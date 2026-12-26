@@ -15,13 +15,21 @@ def check_spec_flyout(page):
     fly = page.locator('#specFlyout')
     for contract in (7, 7, 1, 2, None):
         page.locator('#previewEntityBtn').click()
-        page.locator('#previewEntityMenu [data-entity="spec"]').click()
+        page.locator('#specChevron').click()
         expect(fly).to_be_visible()
+        expect(page.locator('#specSelection')).to_have_text(fly.locator('[aria-current=true]').inner_text())
         box = fly.bounding_box()
         assert box['x'] + box['width'] <= page.viewport_size['width']
         name = page.evaluate('id=>id ? contractsConfig.find(c=>c.id===id).name : "Все разделы"', contract)
         fly.get_by_text(name, exact=True).click()
         expect(fly).to_be_hidden()
+        expect(page.locator('#specSelection')).to_have_text(name)
+        page.locator('#previewEntityBtn').click()
+        page.locator('#previewEntityMenu [data-entity="payment"]').click()
+        page.locator('#previewEntityBtn').click()
+        page.locator('#previewEntityMenu [data-entity="spec"]').click()
+        expect(fly).to_be_hidden()
+        expect(page.locator('#previewEntityMenu')).to_be_hidden()
         assert page.evaluate("""id=>{
             const c=contractsConfig.find(c=>c.id===id);
             const keys=(c ? разделыДляДоговора(c) : SECTIONS.map(s=>s.key)).filter(k=>!isPrintSectionEmpty(k));

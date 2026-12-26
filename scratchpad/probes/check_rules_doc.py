@@ -135,7 +135,7 @@ def прогон(бр, порт, ш, роль):
       кнопка: document.getElementById('contractHlToggleLabel').textContent.trim(), док: previewEntity })"""
     стр.locator("#contractHlToggleBtn").click(); стр.wait_for_timeout(600)
     п1 = стр.evaluate(СОСТ)
-    меню(стр); стр.locator('#previewEntityMenu [data-contract="2"]').click(); стр.wait_for_timeout(1200)
+    меню(стр); стр.locator('#contractChevron').click(); стр.locator('#specFlyout button').nth(1).click(); стр.wait_for_timeout(1200)
     п2 = стр.evaluate(СОСТ)
     меню(стр); стр.locator('#previewEntityMenu [data-entity="consent"]').click(); стр.wait_for_timeout(1200)
     п3 = стр.evaluate(СОСТ)

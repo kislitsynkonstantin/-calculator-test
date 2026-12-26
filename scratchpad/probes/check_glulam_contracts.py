@@ -200,7 +200,7 @@ def прогон(бр, порт, ш, база):
     for ид in (1, 2, 3):
         в = стр.evaluate(f"""async () => {{ выбратьДоговорОкна({ид}); await new Promise(r => setTimeout(r, 900));
           const вид = id => {{ const э = document.getElementById(id); return !!э && getComputedStyle(э).display !== 'none' && э.getBoundingClientRect().width > 0; }};
-          const п = document.querySelector('#previewEntityMenu [data-contract="{ид}"]');
+          const п = printableContracts().includes({ид}) && document.querySelector('#contractSelection');
           return {{ заглушка: вид('contractPreviewStub'), документ: вид('contractPreviewDoc'), метка: document.getElementById('previewEntityLabel').textContent.trim(),
                    пункт: !!п && getComputedStyle(п).display !== 'none', печатьВыкл: document.getElementById('printDocBtn').disabled,
                    шир: document.documentElement.scrollWidth, экран: innerWidth }}; }}""")

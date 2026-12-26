@@ -98,7 +98,7 @@ def прогон(бр, порт, ш):
     стр.evaluate("() => { openPrintPreview(); }"); стр.wait_for_timeout(500)
     стр.evaluate(ОТМЕТКА)
     стр.locator("#previewEntityBtn").click(); стр.wait_for_timeout(200)
-    стр.locator('#previewEntityMenu [data-contract="2"]').click(); стр.wait_for_timeout(1000)
+    стр.locator('#contractChevron').click(); стр.locator('#specFlyout button').nth(1).click(); стр.wait_for_timeout(1000)
     поле(стр, "#contractTermInput", "60")
     з = записи(стр, н, "срок договора", "contract_term_changed")
     if з and not (з[0]["rows"] and з[0]["rows"][0]["a"] == "50 раб. дн." and з[0]["rows"][0]["b"] == "60 раб. дн." and "отделку" in з[0]["rows"][0]["k"]):

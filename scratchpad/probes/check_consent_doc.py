@@ -106,7 +106,7 @@ def прогон(бр, порт, ш, роль):
     стр.locator("#contractHlToggleBtn").click(); стр.wait_for_timeout(600)
     п1 = стр.evaluate(СОСТ)
     стр.locator("#previewEntityBtn").click(); стр.wait_for_timeout(200)
-    стр.locator('#previewEntityMenu [data-contract="1"]').click(); стр.wait_for_timeout(1200)
+    стр.locator('#previewEntityMenu [data-contract="current"]').click(); стр.wait_for_timeout(1200)
     п2 = стр.evaluate(СОСТ)
     стр.locator("#previewEntityBtn").click(); стр.wait_for_timeout(200)
     стр.locator('#previewEntityMenu [data-entity="consent"]').click(); стр.wait_for_timeout(1200)

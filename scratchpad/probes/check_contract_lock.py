@@ -73,7 +73,7 @@ def прогон(бр, порт, ш, стиль, роль):
             НАХОДКИ.append(f"{и} меню за краем экрана: {п['меню']}")
     if роль in ("manager", "editor") and ш in (390, 1440) and стиль == "blank":
         стр.screenshot(path=str(м.СНИМКИ / f"contract-lock-{ш}.png"))
-    стр.locator('#previewEntityMenu [data-contract="1"]').click(force=(роль in ("manager", "editor"))); стр.wait_for_timeout(1000)
+    стр.locator('#previewEntityMenu [data-contract="current"]').click(force=(роль in ("manager", "editor"))); стр.wait_for_timeout(1000)
     сущ = стр.evaluate("() => previewEntity")
     кнопки = стр.evaluate(КНОПКИ)
     if роль in ("manager", "editor"):

@@ -115,7 +115,7 @@ def main():
                 стр.evaluate("e => setPreviewEntity(e)", сущ); стр.wait_for_timeout(900)
                 о = стр.evaluate("""() => ({ заглушка: document.getElementById('printOverlay').classList.contains('preview-mode-stub'),
                   печать: document.getElementById('printDocBtn').disabled, метка: document.getElementById('previewEntityLabel').textContent,
-                  пункт: document.querySelector('#previewEntityMenu [data-contract="1"] .ent-name > span').textContent,
+                  пункт: document.querySelector('#contractSelection').textContent,
                   шире: document.documentElement.scrollWidth > innerWidth + 1 })""")
                 if о["заглушка"] or о["печать"] or о["пункт"] != "Договор подряда" or о["шире"] or (сущ == "contract" and о["метка"] != "Договор подряда"):
                     плохо(f"окно печати парной, «{сущ}»: {о}")
@@ -129,7 +129,7 @@ def main():
             стр.evaluate("async () => { selectTech('Каркас'); await new Promise(r => setTimeout(r, 900)); selectProjectOption(0); await new Promise(r => setTimeout(r, 900)); }")
             к = стр.evaluate("""() => { обновитьМенюДокумента(); openContractDataModal();
               const р = { номер: getContractVarsKar(1).contractNumKar, вид: getContractVarsKar(1).kind,
-                пункт: document.querySelector('#previewEntityMenu [data-contract="1"] .ent-name > span').textContent,
+                пункт: document.querySelector('#contractSelection').textContent,
                 подпись: document.getElementById('cdContractNumKar').previousElementSibling.textContent,
                 отделка: getComputedStyle(document.getElementById('cdContractNumO').parentElement).display };
               closeContractDataModal(); return р; }""")

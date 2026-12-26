@@ -78,7 +78,8 @@ def начать(бр, порт, ш, роль="admin"):
 def выбрать(стр, ид):
     if not стр.evaluate("() => document.getElementById('previewEntityMenu').style.display !== 'none'"):
         стр.locator("#previewEntityBtn").click(); стр.wait_for_timeout(200)
-    пункт = стр.locator(f'#previewEntityMenu [data-contract="{ид}"]')
+    стр.locator('#contractChevron').click()
+    пункт = стр.locator('#specFlyout button').nth(int(ид)-1)
     if not пункт.count():
         НАХОДКИ.append(f"в меню документа нет пункта договора {ид}")
         raise SystemExit(НАХОДКИ and print("НАХОДКИ:\n" + "\n".join("  ✗ " + н for н in НАХОДКИ)) or 1)

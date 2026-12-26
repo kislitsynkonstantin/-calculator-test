@@ -111,8 +111,8 @@ def check(browser, url, width):
     def show(days):
         page.evaluate("openPrintPreview()")
         picker = page.locator("#previewEntityBtn")
-        option = page.locator('#previewEntityMenu [data-contract="eng"]')
-        for control in (picker, option):
+        option = page.locator('#specFlyout').get_by_text('Договор на инженерку', exact=True)
+        for control in (picker, page.locator('#contractChevron'), option):
             control.tap() if width < 500 else control.click()
         expect(field).to_be_visible()
         expect(field).to_have_value(str(days))
@@ -140,7 +140,7 @@ def check(browser, url, width):
     assert page.evaluate("идИнженерки()===null && getContractForSection('engineering').id===1")
     page.evaluate("openPrintPreview()")
     page.locator("#previewEntityBtn").click()
-    expect(page.locator('#previewEntityMenu [data-contract="eng"]')).to_be_hidden()
+    assert page.evaluate("!printableContracts().some(id=>видДоговора(id)==='eng')")
     page.evaluate("closePrintPreview()")
     load("eng")
     show(75)
