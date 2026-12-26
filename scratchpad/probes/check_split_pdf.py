@@ -30,6 +30,14 @@ def check_payment(page, cash_discount):
         expect(panel.locator('[data-payment-mode][aria-pressed="true"]')).to_have_attribute(
             'data-payment-mode', kind)
         expect(contract).to_be_visible()
+        note = panel.locator('.payment-note')
+        if cash_discount and kind == 'invoice':
+            expect(note).to_be_visible()
+            expect(note).to_contain_text('За наличные')
+            assert 'За наличные' not in page.evaluate('invoiceHtml()')
+        else:
+            expect(note).to_have_count(0)
+        assert page.locator('#cashDiscountCheck').is_checked() == cash_discount
         for command in ('cash', 'invoice'):
             assert page.evaluate("""k=>доступнаКомандаПресета(командыПресета.find(x=>x[2]===k))""",
                                  command) == (command == kind)
