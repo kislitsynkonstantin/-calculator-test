@@ -53,6 +53,13 @@
 const _SB_URL = 'https://jogylulfstjsznduirub.supabase.co';
 const _SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpvZ3lsdWxmc3Rqc3puZHVpcnViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxMDQ0NjEsImV4cCI6MjA5MTY4MDQ2MX0.cGkTkrM09ZxV3LH5wwy19ITloykao472WgppimoWiUQ';
 const _sb = supabase.createClient(_SB_URL, _SB_KEY, {
+  global: {
+    fetch(input, init) {
+      const url = typeof input === 'string' ? input : input.url || String(input);
+      const расчёт = /\/rest\/v1\/(preset_links|presets|preset_approvals|rpc\/(get_preset_by_code|preset_board|preset_frozen_get))(?:[?]|$)/.test(url);
+      return fetch(input, расчёт ? { ...init, cache: 'no-store' } : init);
+    }
+  },
   auth: {
     persistSession: true,
     autoRefreshToken: true,
@@ -40582,7 +40589,10 @@ function _старыеПресетыИзБраузера() {
   } catch (e) { return null; }
 }
 function loadAllPresets() {
-  if (!_пресеты) _пресеты = _старыеПресетыИзБраузера() || {};
+  if (!_пресеты) {
+    // Очередь браузера не служит источником опубликованных расчётов.
+    _пресеты = Object.fromEntries(Object.entries(_очередь()).filter(([, п]) => !п?.publishedAs));
+  }
   return Object.assign({}, _пресеты);
 }
 function saveAllPresets(presets) {
@@ -40609,8 +40619,12 @@ function _записатьОчередь(о) {
 }
 // Кладёт пресет в очередь. Возвращает, лёг ли он: при полной памяти браузера
 // не ляжет, и тогда об этом надо сказать словами.
+function опубликованныйПресет(п) {
+  return !!п && (!!п.publishedAs || _sharedPresets.some(с => с.is_public &&
+    (с.preset_id === п.id || с.short_code === (п.shortCode || п.sharedId))));
+}
 function _вОчередь(п) {
-  if (!п || !п.id) return false;
+  if (!п || !п.id || опубликованныйПресет(п)) return false;
   const запись = Object.assign({}, п, { вОчередиС: new Date().toISOString() });
   try {
     const о = _очередь(); о[п.id] = запись; _записатьОчередь(о);
@@ -40645,6 +40659,16 @@ function вОчереди(id) { return !!_очередь()[id]; }
 // Выгружает очередь в базу. Зовётся из синхронизации, при появлении сети и
 // раз в минуту, пока очередь не пуста.
 let _очередьИдёт = false;
+async function опубликованныеИды(иды) {
+  const результат = new Set();
+  for (let i = 0; i < иды.length; i += 50) {
+    const { data, error } = await _sb.from('preset_links').select('preset_id')
+      .eq('is_public', true).in('preset_id', иды.slice(i, i + 50));
+    if (error || !data) throw error || new Error('Не удалось проверить публикацию');
+    for (const строка of data) результат.add(строка.preset_id);
+  }
+  return результат;
+}
 async function выгрузитьОчередь() {
   const о = _очередь();
   const иды = Object.keys(о);
@@ -40657,8 +40681,11 @@ async function выгрузитьОчередь() {
       15000, 'очередь пресетов');
     if (error) throw error;
     const вБазе = new Map((data || []).map(р => [р.id, р]));
+    // Публикация могла появиться на другом устройстве после потери связи.
+    const опубликованы = await опубликованныеИды(иды);
     for (const id of иды) {
       const п = о[id];
+      if (опубликованы.has(id) || опубликованныйПресет(п)) continue;
       const р = вБазе.get(id);
       // Удалённый в базе обратно не заливаем; то, что в базе новее, не
       // затираем старой версией из браузера.
@@ -40777,8 +40804,6 @@ function автосохранитьПресет() {
   if (typeof _activeSharedCode !== 'undefined' && _activeSharedCode) return;
   // Замок общей копии открыт — пресет правят там, отсюда не пишем.
   if (своёОткрытоВОбщих(activePresetId)) return;
-  // Идёт сверка с общей копией — дождёмся её (см. сверитьЗагруженныйСОбщим).
-  if (_сверкаИдёт === activePresetId) return;
   // Пустой расчёт в пресет не пишем никогда: без проекта сохранять нечего,
   // а записать такое поверх пресета — значит стереть его содержимое.
   if (typeof selectedProject === 'undefined' || !selectedProject) return;
@@ -40804,12 +40829,17 @@ function saveToPreset(id, тихо) {
   // В базу — каждая запись: пресет живёт там. Без связи запись встанет в
   // очередь в браузере (см. sbSavePreset). Обещание записи возвращается —
   // его ждут переход в «Общие» и открытие замка (дописатьПравкуПресета).
-  const запись = sbSavePreset(presets[id]);
+  const запись = sbSavePreset(presets[id], отпечатокДляЗаписи(presets[id].shortCode || presets[id].sharedId));
   // Список перерисовываем только когда окно открыто: при автосохранении оно
   // обычно закрыто, и перерисовка каждые полторы секунды была бы впустую.
   const окно = document.getElementById('presetPanel');
   if (!тихо || (окно && окно.classList.contains('open'))) renderPresetList();
-  if (!тихо) showToast('Пресет обновлён');
+  if (опубликованныйПресет(presets[id])) {
+    запись.then(ок => {
+      if (!ок) showToast('Правка не сохранена. Проверьте связь и права на опубликованный пресет.');
+      else if (!тихо) showToast('Пресет обновлён');
+    });
+  } else if (!тихо) showToast('Пресет обновлён');
   // Upload new canvas images if any
   if (_sbUser && newState.canvasImages && newState.canvasImages.length) {
     uploadCanvasToStorage(id, newState.canvasImages).then(imageUrls => {
@@ -41217,7 +41247,9 @@ async function renderCodeList() {
   const код = raw.replace(/\s/g, '');
   const запрос = raw.toLowerCase();
   if (/^\d{6}$/.test(код)) {
-    let sp = строкаПоКоду(код);
+    list.innerHTML = заглушкаЗагрузкиСписка('Поиск по коду…');
+    const sp = await fetchPrivatePresetByCode(код);
+    if (поле().replace(/\s/g, '') !== код) return;
     if (!sp) {
       list.innerHTML = заглушкаЗагрузкиСписка('Поиск по коду…');
       sp = await fetchPrivatePresetByCode(код);
@@ -41272,14 +41304,8 @@ async function renderCodeList() {
   list.innerHTML = html;
 }
 
-// Хелпер для кнопки "Использовать" на найденном по коду пресете —
-// добавляет пресет в _sharedPresets (если его там нет) и вызывает useSharedPreset.
 function useSharedPresetByCode(shortCode) {
-  if (!_sharedPresets.find(p => p.short_code === shortCode)) {
-    const cached = _foundByCodeCache[shortCode];
-    if (cached) _sharedPresets.unshift(cached);
-  }
-  useSharedPreset(shortCode);
+  return openSharedPreset(shortCode);
 }
 
 function renderPresetList() {
@@ -41353,25 +41379,47 @@ function renderPresetList() {
 }
 
 // ── Load preset (из памяти страницы) ──
-async function loadPreset(id) {
-  // Свой опубликованный с открытым замком правят в «Общих» — здесь он не
-  // загружается (см. своёОткрытоВОбщих).
-  if (своёОткрытоВОбщих(id)) {
-    showToast('Замок открыт — пресет правят в «Общих». Закройте замок, чтобы работать с ним здесь');
-    return;
+async function loadPreset(id, приВходе = false) {
+  const запрос = ++_запросОбщего;
+  const uid = _sbUser?.id;
+  let p = loadAllPresets()[id];
+  if (!p) { showToast('Пресет не найден'); return false; }
+  const известен = опубликованныйПресет(p);
+  let строка;
+  try {
+    // В presets нет признака публикации. Даже при пустом списке «Общих»
+    // проверяем preset_links до первого пересчёта, в том числе после входа.
+    if (_sb && uid) {
+      const { data, error } = await _sb.from('preset_links').select('*')
+        .eq('preset_id', id).eq('is_public', true).order('created_at').limit(1);
+      if (error || !data) throw error || new Error();
+      строка = data[0];
+    }
+    if (запрос !== _запросОбщего || uid !== _sbUser?.id) return false;
+    if (!строка && известен) throw new Error();
+    if (строка) {
+      const свежая = принятьСтрокуИзБазы(строка);
+      if (строка.author_id !== uid || !строка.locked) {
+        разложитьОбщийПресет(свежая);
+        return true;
+      }
+      p = { ...p, name: строка.name, state: structuredClone(свежая.state), savedAt: строка.updated_at,
+        shortCode: строка.short_code, sharedId: строка.short_code, publishedAs: строка.visibility || 'public' };
+      saveAllPresets({ ...loadAllPresets(), [id]: p });
+    }
+  } catch {
+    if (запрос === _запросОбщего) showToast('Не удалось проверить актуальную версию пресета. Проверьте связь и повторите попытку');
+    return false;
   }
-  exitSharedMode(); // leave shared mode when opening a local preset
+  exitSharedMode();
   clearTimeout(_автосейвТаймер);
   _presetDirty = false; updatePresetSaveBtn();
-  const presets = loadAllPresets();
-  const p = presets[id];
-  if (!p) { showToast('Пресет не найден'); return; }
   setActivePreset(id);
   // Пока раскладывается состояние, автосохранение молчит: обработчики правки
   // срабатывают десятками, и пресет переписал бы сам себя недособранным.
   // Две секунды с запасом: смена технологии внутри restoreState асинхронна.
   _идётВосстановление++;
-  const общиеПропуски = свояСтрокаПресета(id, p.shortCode || p.sharedId)?.check_skipped;
+  const общиеПропуски = (строка || свояСтрокаПресета(id, p.shortCode || p.sharedId))?.check_skipped;
   restoreState(Array.isArray(общиеПропуски) ? { ...p.state, checkSkipped: общиеПропуски } : p.state);
   setTimeout(() => {
     _идётВосстановление--;
@@ -41381,22 +41429,18 @@ async function loadPreset(id) {
   renderPresetList();
   // Окно закрываем сразу: после загрузки всё равно идёшь в калькулятор.
   closePresetPanel();
-  // Сверка с общей копией — после загрузки и в фоне. В (65) загрузка ждала
-  // ответа базы, и кнопка «Загрузить» секунду стояла нажатой (Константин,
-  // 27.09.2026: «загрузка пресетов стала немного подтормаживать … раньше
-  // всегда сразу грузилось»).
-  сверитьЗагруженныйСОбщим(id);
   // Проект в подробностях не пишем: он и так уходит в колонку project_name
   // и стоит в самой строке журнала. Раньше строка «Пресет открыт» держала
   // птичку ради подробности, которая дословно повторяла её же.
   // Где открыт — в «Моих» или в «Общих»: журнал пишет «как мой» / «как общий»
   // (Константин, 29.09.2026). Метку `opened` кладут оба места открытия.
-  logEvent('preset_opened', Object.assign(logDetails(p.name, []), { opened: 'mine' }));
+  if (!приВходе) logEvent('preset_opened', Object.assign(logDetails(p.name, []), { opened: 'mine' }));
   // Снимки этого расчёта — и только его: на пустом списке холст очищается,
   // а не остаётся с картинками прежнего пресета. Старые записи, сделанные
   // до хранилища, держат картинки строкой в `canvasImages` — их и берём,
   // когда адресов нет.
-  setTimeout(() => restoreCanvasFromUrls(снимкиРасчёта(p.state)), 400);
+  setTimeout(() => { if (запрос === _запросОбщего) restoreCanvasFromUrls(снимкиРасчёта(p.state)); }, 400);
+  if (строка) return true;
   // Auto-patch: save totalNum into preset after calc() runs
   setTimeout(() => {
     const el = document.getElementById('totalDisplay');
@@ -41405,32 +41449,20 @@ async function loadPreset(id) {
       if (num && !p.state.totalNum) {
         p.state.totalNum = num;
         p.state.total = el.textContent;
-        presets[id] = p;
-        saveAllPresets(presets);
+        if (запрос === _запросОбщего) saveAllPresets({ ...loadAllPresets(), [id]: p });
       }
     }
   }, 300);
+  return true;
 }
 
-// После перезагрузки страницы пресет оставался открытым только на вид: точка
-// горела, карточка была отмечена «активной», а калькулятор стоял пустой. Хуже
-// того, с автосохранением первая же правка ушла бы в пресет поверх настоящего
-// расчёта. Поэтому на старте пресет либо раскладываем обратно, либо закрываем.
-function восстановитьОткрытыйПресет() {
-  if (!activePresetId) return;
-  if (typeof _activeSharedCode !== 'undefined' && _activeSharedCode) return;
-  const п = loadAllPresets()[activePresetId];
-  // Пресета больше нет — снимаем отметку, чтобы точка не врала.
-  if (!п || !п.state) { setActivePreset(null); return; }
-  _идётВосстановление++;
-  restoreState(п.state);
-  setTimeout(() => {
-    _идётВосстановление--;
-    clearTimeout(_автосейвТаймер);
-    _presetDirty = false; updatePresetSaveBtn();
-  }, 2000);
-  setTimeout(() => restoreCanvasFromUrls(снимкиРасчёта(п.state)), 400);
-  renderPresetList();
+// После перезагрузки браузер помнит только идентификатор открытого пресета.
+async function восстановитьОткрытыйПресет() {
+  if (!activePresetId || _activeSharedCode) return;
+  const id = activePresetId;
+  setActivePreset(null);
+  if (!loadAllPresets()[id]) return;
+  await loadPreset(id, true);
   обновитьТочкуПресета();
 }
 
@@ -41853,21 +41885,8 @@ async function loadSharedPresets() {
     if (list) list.innerHTML = '<div style="text-align:center;padding:24px 16px;color:var(--gray-light);font-size:0.74rem;">Войдите чтобы просмотреть общие пресеты</div>';
     return;
   }
-  // Список, уже загруженный однажды, показывается сразу и обновляется молча:
-  // вкладка «Общие» грузила его заново при каждом переходе, и каждый раз
-  // вместо карточек стояла надпись «Загрузка…». Между переходами список и
-  // так держит живая подписка. Полоска загрузки — только когда показать
-  // нечего (Константин, 26.09.2026: «сделай экран загрузки как в Справке в
-  // пресетах, они часто грузятся»).
-  // Признак — именно полный список «Общих», а не коды своих пресетов: их
-  // синхронизация кладёт в тот же кэш урезанными строками (без названия и
-  // расчёта), и по «кэш не пуст» вкладка рисовала их вместо списка и в базу
-  // не ходила — «Нет опубликованных пресетов» (Константин, 26.09.2026).
-  const естьСписок = _общиеЗагружены && _sharedPresets.length > 0;
-  if (list) {
-    if (естьСписок) renderSharedList();
-    else list.innerHTML = заглушкаЗагрузкиСписка('Общие пресеты загружаются…');
-  }
+  _общиеЗагружены = false;
+  if (list) list.innerHTML = заглушкаЗагрузкиСписка('Общие пресеты загружаются…');
   try {
     const { data, error } = await _sb.from('preset_links').select('*').order('created_at', { ascending: false });
     if (error) throw error;
@@ -41885,8 +41904,7 @@ async function loadSharedPresets() {
       setTimeout(() => openPresetByShortCode(code), 600);
     }
   } catch(e) {
-    // Показанный список не стираем: он верен на минуту последнего обновления.
-    if (list && !естьСписок) list.innerHTML = '<div style="text-align:center;padding:16px;color:#c0392b;font-size:0.73rem;">Ошибка загрузки: ' + (e.message||'') + '</div>';
+    if (list) list.innerHTML = '<div class="preset-empty">Не удалось загрузить общие пресеты. Проверьте связь и откройте вкладку снова.</div>';
   }
 }
 
@@ -42194,26 +42212,22 @@ async function sharePreset(presetId, тихо) {
   const p = presets[presetId];
   if (!p) { if (!тихо) showToast('Пресет не найден'); return; }
   const authorName = _sbProfile?.full_name || _sbProfile?.email || _sbUser.email || 'Менеджер';
-  // Reuse existing code if already shared
-  let existing = свояСтрокаПресета(presetId, p.shortCode || p.sharedId);
-  // Своей строки нет в кэше — это ещё не значит, что её нет в базе: при входе
-  // выдача кодов обгоняла чтение своих строк, и пресет получал второй код.
-  // Перед выдачей спрашиваем базу.
-  if (!existing) {
-    try {
-      const { data: свои } = await _sb.from('preset_links')
-        .select('short_code,preset_id,author_id,is_public,visibility,locked,created_at')
-        .eq('author_id', _sbUser.id).eq('preset_id', presetId);
-      (свои || []).forEach(sp => {
-        if (!_sharedPresets.some(x => x.short_code === sp.short_code)) _sharedPresets.push({ ...sp, id: sp.short_code });
-      });
-      existing = свояСтрокаПресета(presetId, p.shortCode || p.sharedId);
-    } catch (e) {}
+  // Выдача ссылки не сохраняет расчёт поверх существующего пресета.
+  let existing;
+  try {
+    const { data, error } = await _sb.from('preset_links').select('*')
+      .eq('author_id', _sbUser.id).eq('preset_id', presetId).order('created_at');
+    if (error || !data) throw error || new Error();
+    existing = data.find(sp => sp.is_public) || data.find(sp => sp.short_code === (p.shortCode || p.sharedId)) || data[0];
+    if (!existing && опубликованныйПресет(p)) return;
+  } catch {
+    if (!тихо) showToast('Не удалось проверить ссылку. Проверьте связь и повторите попытку');
+    return;
   }
   let shortCode = existing?.short_code || p.shortCode || p.sharedId || назначитьКодПресету(presetId);
   try {
     // If record already exists, preserve its is_public state (don't downgrade a published preset)
-    const currentIsPublic = existing ? existing.is_public : false;
+    const currentIsPublic = !!existing?.is_public;
     const строка = (код) => ({
       short_code: код,
       preset_id: presetId,
@@ -42225,10 +42239,7 @@ async function sharePreset(presetId, тихо) {
       visibility: existing?.visibility || 'public',
       updated_at: new Date().toISOString()
     });
-    if (existing) {
-      const { error } = await _sb.from('preset_links').upsert(строка(shortCode), { onConflict: 'short_code' });
-      if (error) throw error;
-    } else {
+    if (!existing) {
       // Своей строки ещё нет — кладём вставкой, а не upsert. Upsert по номеру,
       // который уже занят чужим расчётом, означает «перепиши ту строку»: своей
       // строки у неё нет, и у администратора прав на чужой опубликованный
@@ -42256,7 +42267,7 @@ async function sharePreset(presetId, тихо) {
     }
     // Update local _sharedPresets cache
     const idx = _sharedPresets.findIndex(sp => sp.short_code === shortCode);
-    const record = { short_code: shortCode, id: shortCode, preset_id: presetId, author_id: _sbUser.id, author_name: authorName, name: p.name, state: p.state, is_public: currentIsPublic, visibility: existing?.visibility || 'public', created_at: existing?.created_at || new Date().toISOString() };
+    const record = existing ? { ...existing, id: shortCode } : { ...строка(shortCode), id: shortCode, created_at: new Date().toISOString() };
     if (idx !== -1) _sharedPresets[idx] = record; else _sharedPresets.unshift(record);
     renderPresetList();
     // Код выдаётся сам, поэтому в буфер обмена лезем только по нажатию:
@@ -42912,22 +42923,6 @@ async function togglePresetLock(код, изЗначка) {
   }
 }
 
-// Загруженный из «Моих» пресет сверяется с общей копией — всегда, по самой
-// базе: строка в памяти могла отстать, если подписка пропустила чужую правку,
-// а сверка теперь в фоне и нажатие не задерживает. Пока сверка идёт,
-// отсюда в общую копию не пишем: иначе первая же запись затёрла бы её
-// тем, что стоит на экране. Не забрали — отложенную правку сохраняем.
-var _сверкаИдёт = null;
-function сверитьЗагруженныйСОбщим(id) {
-  const p = loadAllPresets()[id];
-  const sp = p && свояСтрокаПресета(id, p.shortCode || p.sharedId);
-  if (!sp) return;
-  _сверкаИдёт = id;
-  вернутьАктивныйИзОбщего(id).then(забрали => {
-    if (_сверкаИдёт === id) _сверкаИдёт = null;
-    if (!забрали && _presetDirty && activePresetId === id) автосохранитьПресет();
-  }, () => { if (_сверкаИдёт === id) _сверкаИдёт = null; });
-}
 async function вернутьАктивныйИзОбщего(id) {
   let было = false;
   try { было = await withTimeout(подтянутьИзОбщего(id), 4000, 'сверка с общим'); } catch (e) {}
@@ -42941,32 +42936,53 @@ async function вернутьАктивныйИзОбщего(id) {
   return true;
 }
 
-// Open shared preset directly (no local copy)
-function openSharedPreset(shortCode) {
-  const sp = _sharedPresets.find(p => p.short_code === shortCode || p.id === shortCode);
-  if (!sp) { showToast('Пресет не найден'); return; }
-
-  // Merge granular state
-  let state = (sp.spec_state || sp.requisites || sp.discount || sp.payment_plan)
-    ? mergeGranularToState(sp)
-    : (typeof sp.state === 'string' ? JSON.parse(sp.state) : (sp.state || {}));
-  try { state = JSON.parse(JSON.stringify(state)); } catch(e) {}
-  // m2: don't silently stamp version=1 onto unknown payloads. Only assume v1 when the payload
-  // actually looks like a calculator state (has core fields). Otherwise leave version as-is so
-  // restoreState can reject it cleanly instead of applying a malformed/foreign snapshot.
-  if (!state.version) {
-    if (('checkedOptions' in state) || ('project' in state)) {
-      state.version = 1;
-    } else {
-      console.warn('[openSharedPreset] payload missing version and core fields — not assuming v1', sp.short_code || sp.id);
-    }
+// Строка списка может остаться старой после пропущенного Realtime-события.
+// Сначала читаем расчёт, только потом меняем экран и пишем «Пресет открыт».
+let _запросОбщего = 0;
+function состояниеИзБазы(строка) {
+  const полное = typeof строка.state === 'string' ? JSON.parse(строка.state) : строка.state;
+  const state = { ...полное, ...mergeGranularToState({ ...строка, state: полное }) };
+  if (!state.checkedOptions || (state.version != null && state.version !== 1)) throw new Error('Некорректная спецификация');
+  return { ...state, version: 1 };
+}
+function принятьСтрокуИзБазы(строка) {
+  const код = строка.short_code;
+  if (!код) throw new Error('Нет кода пресета');
+  const свежая = { ...строка, id: код, state: состояниеИзБазы(строка) };
+  const i = _sharedPresets.findIndex(п => п.short_code === код);
+  if (i < 0) _sharedPresets.push(свежая);
+  else _sharedPresets[i] = свежая;
+  if (_foundByCodeCache[код]) _foundByCodeCache[код] = свежая;
+  return свежая;
+}
+async function openSharedPreset(код) {
+  const запрос = ++_запросОбщего;
+  const пользователь = _sbUser?.id;
+  let свежая;
+  try {
+    if (!пользователь || !_sb) throw new Error();
+    const { data, error } = await _sb.from('preset_links').select('*').eq('short_code', код).maybeSingle();
+    if (error) throw error;
+    const строка = data || await fetchPrivatePresetByCode(код);
+    if (запрос !== _запросОбщего || пользователь !== _sbUser?.id) return false;
+    if (!строка || строка.short_code !== код) throw new Error();
+    свежая = принятьСтрокуИзБазы(строка);
+  } catch {
+    if (запрос === _запросОбщего) showToast('Не удалось загрузить актуальную версию пресета. Проверьте связь и повторите попытку');
+    return false;
   }
-
+  разложитьОбщийПресет(свежая);
+  return true;
+}
+function разложитьОбщийПресет(sp) {
+  const shortCode = sp.short_code;
+  const запрос = _запросОбщего;
+  const state = structuredClone(sp.state);
   // Restore into calculator
   restoreState(state);
   // Старые записи хранят картинки внутри строки, без адресов — показываем и их,
   // а первая же правка переложит файлы в хранилище.
-  setTimeout(() => restoreCanvasFromUrls(снимкиРасчёта(state)), 400);
+  setTimeout(() => { if (запрос === _запросОбщего) restoreCanvasFromUrls(снимкиРасчёта(state)); }, 400);
 
   // Mark as shared mode — write-back will target this short_code
   _activeSharedCode = shortCode;
@@ -42985,23 +43001,8 @@ function openSharedPreset(shortCode) {
   logEvent('preset_opened', Object.assign(logDetails(sp.name, []), { preset: sp.name, opened: 'shared' }));
 }
 
-// Helper for «open by code» button (fetched preset not yet in _sharedPresets)
-// Открыть пресет, найденный поиском по коду. Поиск кладёт найденное в
-// `_foundByCodeCache`, а открытие искало в `window._privatePresetCache`, в
-// который не писал никто: всякий пресет, которого нет среди общих — чужой
-// неопубликованный или отозванный, — отвечал «Пресет не найден» (Константин,
-// 26.09.2026, код из журнала действий). Чужой неопубликованный открывается на
-// просмотр: править его не даёт `canEditPublic`, а запись отклонит и база.
 function openSharedPresetByCode(shortCode) {
-  const cached = _sharedPresets.find(p => p.short_code === shortCode || p.id === shortCode);
-  if (cached) { openSharedPreset(shortCode); return; }
-  const sp = _foundByCodeCache[shortCode];
-  if (sp) {
-    _sharedPresets.push(sp);
-    openSharedPreset(sp.short_code);
-    return;
-  }
-  showToast('Пресет не найден');
+  return openSharedPreset(shortCode);
 }
 
 /* ── Напоминание сохранить расчёт ─────────────────────────────────────────
@@ -43447,7 +43448,7 @@ function значокКнопкиПресетов() {
 function отрисоватьЗначокПресета() {
   updateSidePresetCode();
   try { значокКнопкиПресетов(); } catch (e) {}
-  сообщитьОтпечатокДоске();
+  запланироватьЗаказчикаДоски();
   const { з, к } = элементыЗначка();
   const режим = режимЗначка();
   const было = _значокРежим;
@@ -49682,11 +49683,27 @@ function закрытьДиалогиДоски() {
   });
 })();
 
-// Отпечаток нынешнего расчёта — в базу, для пометки «Изменён после
-// согласования» на доске. Шлётся, только когда он поменялся, и с паузой:
-// значок мини-окна перерисовывается на каждом нажатии.
-const _доскаОтпечатки = new Map();
-let _доскаОтпТаймер = null;
+// Перерисовка и открытие ничего не говорят о правках. Берём отпечаток
+// вместе с сохраняемым состоянием, отправляем только после записи ссылки.
+function отпечатокДляЗаписи(код) {
+  if (!код || _раскладкаРасчёта || _идётВосстановление || _безЗаписиВОбщий) return '';
+  const а = согласованиеПресета() || строкаДоски(код);
+  if (!а || а.signed_at || String(_активныйПресетКод()) !== String(код)) return '';
+  return отпечатокСостава(составДляСогласования());
+}
+async function сообщитьСохранённыйСостав(код, отп) {
+  if (!отп) return;
+  const записи = [строкаДоски(код), _согласование.код === String(код) && _согласование.строка].filter(Boolean);
+  if (записи.some(а => а.signed_at) || (записи.length && записи.every(а => а.current_print === отп))) return;
+  try {
+    const {error} = await _sb.rpc('preset_approval_print', { p_code: код, p_print: отп });
+    if (error) throw error;
+    for (const а of записи) а.current_print = отп;
+    if (доскаОткрыта()) отрисоватьДоску();
+    обновитьСчётДоски();
+  } catch (e) { console.warn('[доска] не обновился состав', e?.message); }
+}
+let _таймерЗаказчика = null;
 // Заказчик карточки доски — фамилия с инициалами, как в подписи договора
 // (свернутьФИО), из реквизитов открытого пресета. Пишет автор или
 // администратор с редактором (preset_approval_client); шлётся, когда
@@ -49702,22 +49719,12 @@ function сообщитьЗаказчикаДоске(код, а) {
   _доскаЗаказчики.set(код, кл);
   _sb.rpc('preset_approval_client', { p_code: код, p_client: кл }).then(({ error }) => { if (error) _доскаЗаказчики.delete(код); });
 }
-function сообщитьОтпечатокДоске() {
-  clearTimeout(_доскаОтпТаймер);
-  _доскаОтпТаймер = setTimeout(() => {
-    try {
-      if (!_sb || !_sbUser) return;
-      const а = согласованиеПресета();
-      if (!а || а.signed_at || !_согласование.когда) return;
-      const код = String(_согласование.код || '');
-      сообщитьЗаказчикаДоске(код, а);
-      const отп = отпечатокСостава(составДляСогласования());
-      if (!код || !/^v1-[0-9a-f]{16}$/.test(отп)) return;
-      if (_доскаОтпечатки.get(код) === отп) return;
-      _доскаОтпечатки.set(код, отп);
-      if (а.current_print === отп) return;
-      _sb.rpc('preset_approval_print', { p_code: код, p_print: отп }).then(({ error }) => { if (error) _доскаОтпечатки.delete(код); });
-    } catch (e) {}
+function запланироватьЗаказчикаДоски() {
+  clearTimeout(_таймерЗаказчика);
+  _таймерЗаказчика = setTimeout(() => {
+    const а = согласованиеПресета();
+    if (_sb && _sbUser && а && !а.signed_at && _согласование.когда)
+      сообщитьЗаказчикаДоске(String(_согласование.код || ''), а);
   }, 4000);
 }
 // Из колокольчика — в пресет и сразу на вкладку «Проверка».
@@ -49726,12 +49733,7 @@ async function открытьСогласование(код, вкладка='c'
   if (!код) return;
   закрытьОкноУведомлений();
   const свой = Object.entries(loadAllPresets()).find(([, p]) => p && (p.shortCode === код || p.sharedId === код));
-  if (свой) loadPreset(свой[0]);
-  else {
-    const sp = строкаПоКоду(код) || await fetchPrivatePresetByCode(код);
-    if (!sp) { showToast('Пресет с кодом ' + кодКрасиво(код) + ' не найден'); return; }
-    openSharedPresetByCode(код);
-  }
+  if (!await (свой ? loadPreset(свой[0]) : openSharedPresetByCode(код))) return;
   _пкВкладка = вкладка;
   setTimeout(() => {
     загрузитьСогласование(true);
@@ -49768,12 +49770,7 @@ async function открытьУпоминание(код, ид) {
   const тот = !!(о && String(о.код) === код);
   if (!тот) {
     const свой = Object.entries(loadAllPresets()).find(([, p]) => p && (p.shortCode === код || p.sharedId === код));
-    if (свой) loadPreset(свой[0]);
-    else {
-      const sp = строкаПоКоду(код) || await fetchPrivatePresetByCode(код);
-      if (!sp) { showToast('Пресет с кодом ' + кодКрасиво(код) + ' не найден'); return; }
-      openSharedPresetByCode(код);
-    }
+    if (!await (свой ? loadPreset(свой[0]) : openSharedPresetByCode(код))) return;
   }
   _пкВкладка = 'm';
   setTimeout(async () => {
@@ -51803,7 +51800,7 @@ async function открытьСвойВОбщих() {
   await дописатьПравкуПресета();
   if (activePresetId !== о.id || _activeSharedCode) return;
   if (!_sharedPresets.find(x => x.short_code === о.код)) { showToast('Общая копия ещё не загружена — попробуйте через минуту'); return; }
-  openSharedPreset(о.код);
+  await openSharedPreset(о.код);
 }
 // Правка, отложенная автосохранением, уходит сразу, и её ждут: и переход в
 // «Общие», и открытие замка берут общую копию, которая иначе отстала бы.
@@ -51998,6 +51995,7 @@ async function collabWriteSection(section) {
   }
   const code = _activeSharedCode;
   const state = collectState();
+  const отпечаток = section === 'spec' || section === 'disc' ? отпечатокДляЗаписи(code) : '';
   // Картинки в общий пресет уходили целиком, в base64: две фотографии с телефона —
   // мегабайты в одной строке, и так на каждую правку. Хуже того, адресов в строке
   // не оставалось вовсе, и после первой же чужой правки снимки пропадали у всех,
@@ -52043,7 +52041,7 @@ async function collabWriteSection(section) {
   try {
     const { error } = await _sb.from('preset_links')
       .update(payload)
-      .eq('short_code', code);
+      .eq('short_code', code).select('short_code').single();
     if (error) {
       // Отказ уходил только в консоль браузера. Человек при этом правит чужой
       // расчёт, видит правку на экране и уверен, что она сохранилась, — а база
@@ -52053,7 +52051,7 @@ async function collabWriteSection(section) {
       const свежо = Date.now() - (window._отказЗаписиКогда || 0) > 4000;
       window._отказЗаписиКогда = Date.now();
       if (свежо && typeof showToast === 'function')
-        showToast('Правка не сохранена: этот расчёт чужой и не опубликован');
+        showToast('Правка не сохранена. Проверьте связь и доступ к пресету.');
     } else {
       запланироватьУборкуСнимков();
       if (_activeSharedCode === code) _collabLastState[key] = cur;
@@ -52061,6 +52059,7 @@ async function collabWriteSection(section) {
       const idx = _sharedPresets.findIndex(p => p.short_code === code);
       if (idx !== -1) Object.assign(_sharedPresets[idx], payload);
       обновитьИмяНаДоске(code, payload.name);
+      await сообщитьСохранённыйСостав(code, отпечаток);
       // Свой пресет, открытый из «Общих», — правка сразу и в «Мои».
       const св = idx !== -1 ? _sharedPresets[idx] : null;
       if (св && св.author_id === _sbUser.id && св.preset_id) {
@@ -52068,7 +52067,7 @@ async function collabWriteSection(section) {
           .catch(() => {});
       }
     }
-  } catch(e) { console.warn('[collab write failed]', section, e?.message); }
+  } catch(e) { console.warn('[collab write failed]', section, e?.message); showToast('Правка не сохранена. Проверьте связь и доступ к пресету.'); }
 }
 
 // Exit shared mode (called when user loads a local preset or creates a new one)
@@ -52085,7 +52084,7 @@ function exitSharedMode() {
 
 
 // Legacy alias — kept for any old onclick references still in markup
-function useSharedPreset(shortCode) { openSharedPreset(shortCode); }
+function useSharedPreset(shortCode) { return openSharedPreset(shortCode); }
 
 // ── Download a shared preset as JSON ──
 function downloadSharedPreset(shortCode) {
@@ -52355,7 +52354,7 @@ function renderGlobalSearch() {
             <span class="shared-author-date">${date}</span>
           </div>
           <div class="shared-pcard-actions">
-            <button class="btn-shared-use" onclick="openSharedPreset('${sc}')">Открыть</button>
+            <button class="btn-shared-use" onclick="useSharedPreset('${sc}')">Открыть</button>
           </div>
           <div class="pcard-code-row">
             <span class="pcard-code-label">Код</span>
@@ -52422,7 +52421,7 @@ function renderGlobalSearch() {
             <span class="shared-author-date">${date}</span>
           </div>
           <div class="shared-pcard-actions">
-            <button class="btn-shared-use" onclick="openSharedPreset('${sp.id}')">Открыть</button>
+            <button class="btn-shared-use" onclick="useSharedPreset('${sp.id}')">Открыть</button>
           </div>
           ${sp.short_code ? `<div class="pcard-code-row">
             <span class="pcard-code-label">Код</span>
@@ -52583,7 +52582,7 @@ async function submitNewPassword() {
     hideLoginScreen();
     setTimeout(предзагрузитьСправку, 1200);
     // Пресеты уже подтянуты — можно раскладывать открытый.
-    try { восстановитьОткрытыйПресет(); } catch (e) { console.warn('[пресеты] восстановление не удалось', e); }
+    try { await восстановитьОткрытыйПресет(); } catch (e) { console.warn('[пресеты] восстановление не удалось', e); }
     setTimeout(() => { try { освежитьУведомления(true); } catch (e) {} }, 900);
     setTimeout(preloadGuide, 600);
   } catch(e) {
@@ -52734,11 +52733,13 @@ function updateAuthUI() {
   if (settingsTab === 'acc') renderSettingsBody();
 }
 
-async function sbSavePreset(preset) {
+async function sbSavePreset(preset, отпечаток = '') {
   // Возвращает, легла ли строка в базу: пресеты хранятся там. Не легла — пресет
   // встаёт в очередь в браузере и уйдёт в базу, когда появится связь.
   if (!preset) return false;
+  const опубликован = опубликованныйПресет(preset);
   if (!_sbUser || !_sb) { _вОчередь(preset); return false; }
+  if (опубликован && (!(preset.shortCode || preset.sharedId) || своёОткрытоВОбщих(preset.id))) return false;
   let ок = true;
   try {
     const stateVal = typeof preset.state === 'string' ? JSON.parse(preset.state) : (preset.state || {});
@@ -52765,13 +52766,17 @@ async function sbSavePreset(preset) {
           p_code: shortCode, p_name: preset.name || null, p_state: stateVal,
           p_spec: granular.spec_state, p_req: granular.requisites,
           p_disc: granular.discount, p_plan: granular.payment_plan });
-        if (linkErr) console.warn('[preset_links sync error]', shortCode, linkErr.message);
+        if (linkErr || !легло) {
+          if (опубликован) ок = false;
+          console.warn('[preset_links sync error]', shortCode, linkErr?.message || 'запись не подтверждена');
+        }
         else if (легло === true) {
+          await сообщитьСохранённыйСостав(shortCode, отпечаток);
           const св = _sharedPresets.find(sp => sp.short_code === shortCode);
           if (св) Object.assign(св, { state: stateVal, ...granular, name: preset.name, updated_at: new Date().toISOString() });
           обновитьИмяНаДоске(shortCode, preset.name);
         }
-      } catch(e) { console.warn('[preset_links sync failed]', shortCode, e?.message); }
+      } catch(e) { if (опубликован) ок = false; console.warn('[preset_links sync failed]', shortCode, e?.message); }
     }
   } catch(e) { ок = false; console.warn('[sbSavePreset failed]', preset.id, e?.message); }
   if (ок) _изОчереди(preset.id, _когдаСохранён(preset));
@@ -53500,14 +53505,12 @@ function copyPresetLink(btn, text) {
 
 async function openPresetByShortCode(code) {
   if (!_sb) return;
-  // First check local _sharedPresets cache
-  const local = _sharedPresets.find(sp => sp.short_code === code);
-  if (local && local.is_public) {
+  const ссылка = await fetchPrivatePresetByCode(code);
+  if (ссылка?.is_public) {
     openPresetPanel();
     switchPresetTab('shared');
     const input = document.getElementById('sharedSearchInput');
     if (input) { input.value = code; syncPresetSearch(input); }
-    renderSharedList();
     return;
   }
   // Среди общих его нет — значит, он не опубликован. Прямое чтение таблицы
@@ -53736,7 +53739,9 @@ async function sbSyncPresets(silent = false) {
     const cloudIds = new Set((cloudPresets || []).map(p => p.id));
     const toUpload = Object.values(local)
       .filter(p => !cloudIds.has(p.id) && !удалённые.has(p.id));
-    await Promise.allSettled(toUpload.map(p => withTimeout(sbSavePreset(p), 8000, 'save preset ' + p.id)));
+    const опубликованы = await опубликованныеИды(toUpload.map(p => p.id));
+    await Promise.allSettled(toUpload.filter(p => !опубликованы.has(p.id) && !опубликованныйПресет(p))
+      .map(p => withTimeout(sbSavePreset(p), 8000, 'save preset ' + p.id)));
     // Очередь в браузере — сохранённое без связи и старая копия пресетов —
     // уходит в базу и снимается оттуда по мере подтверждения.
     await выгрузитьОчередь();
@@ -53876,7 +53881,7 @@ _sb.auth.onAuthStateChange(async (event, session) => {
     startKeepalive();
     hideLoginScreen();
     // Пресеты уже подтянуты — можно раскладывать открытый.
-    try { восстановитьОткрытыйПресет(); } catch (e) { console.warn('[пресеты] восстановление не удалось', e); }
+    try { await восстановитьОткрытыйПресет(); } catch (e) { console.warn('[пресеты] восстановление не удалось', e); }
     setTimeout(() => { try { освежитьУведомления(true); } catch (e) {} }, 900);
     setTimeout(предзагрузитьСправку, 1200);
     setTimeout(preloadGuide, 600);
@@ -53924,7 +53929,7 @@ _sb.auth.onAuthStateChange(async (event, session) => {
     startKeepalive();
     hideLoginScreen();
     // Пресеты уже подтянуты — можно раскладывать открытый.
-    try { восстановитьОткрытыйПресет(); } catch (e) { console.warn('[пресеты] восстановление не удалось', e); }
+    try { await восстановитьОткрытыйПресет(); } catch (e) { console.warn('[пресеты] восстановление не удалось', e); }
     setTimeout(() => { try { освежитьУведомления(true); } catch (e) {} }, 900);
     setTimeout(предзагрузитьСправку, 1200);
     setTimeout(preloadGuide, 600);
