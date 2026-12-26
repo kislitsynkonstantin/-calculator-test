@@ -202,6 +202,14 @@ def check(browser, url, width):
     expect(go).to_have_text('Скачать одним PDF')
     expect(split).to_have_text('Скачать отдельными PDF 10')
     expect(split).to_be_enabled()
+    # Проверка комплекта не должна отправлять файлы после отмены.
+    expect(menu.locator('.kit-check')).to_contain_text('Не указаны ФИО')
+    for button in (go,split):
+        page.once('dialog',lambda d: d.dismiss())
+        button.click()
+        expect(menu).to_be_visible()
+        assert not downloads and page.evaluate('!printJobs.length && !сборкаPDF')
+    page.on('dialog',lambda d: d.accept() if d.type=='confirm' else d.dismiss())
     go.click()
     page.wait_for_function('printJobs.length===1')
     assert page.evaluate("printJobs[0].title.startsWith('Комплект_') && printJobs[0].html.includes('71452')")
@@ -209,6 +217,7 @@ def check(browser, url, width):
     assert not downloads
     page.locator('#printAllBtn').click()
     menu.locator('.pa-all').click()
+    expect(menu.locator('.kit-check')).to_be_hidden()
     expect(go).to_be_disabled()
     expect(split).to_be_disabled()
     expect(split.locator('b')).to_have_text('0')

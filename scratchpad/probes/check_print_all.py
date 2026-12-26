@@ -228,6 +228,7 @@ def прогон(бр, порт, ш, полный):
         стр.locator("#printAllBtn").click(); стр.wait_for_timeout(300)
     if полный:
         стр.evaluate("() => { window.__комплект = null; window.напечататьВКадре = (h, t) => { window.__комплект = { h, t }; }; }")
+        стр.on("dialog", lambda d: d.accept())
         стр.locator("#printAllMenu .pa-go").click(); стр.wait_for_timeout(4000)
         к_ = стр.evaluate("() => window.__комплект")
         if not к_:
