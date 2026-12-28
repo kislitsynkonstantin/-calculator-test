@@ -44,7 +44,7 @@ def плохо(т):
       отозвать: !!о, бледная: о ? о.getAttribute('aria-disabled') === 'true' : null, прозрачность: о ? +getComputedStyle(о).opacity : null }];
   }));
   const нажать = async код => { тосты.length = 0; const о = document.querySelector('#sharedPresetList .shared-pcard[data-scode="' + код + '"] .btn-retract');
-    о && о.click(); await ждать(250);
+    if (о) throw Error('list revoke'); retractPreset(код); await ждать(250);
     const д = document.getElementById('confirmDialog'), окно = !!(д && д.classList.contains('show'));
     if (окно) document.getElementById('confirmDialogCancel').click();
     await ждать(100); return { окно, тост: тосты.slice(-1)[0] || '' }; };
@@ -59,9 +59,9 @@ def плохо(т):
   const мой = document.querySelector('#presetList [data-pid="p-проба-сг"] .pcard-retract');
   // Мини-окно: меню «Снять с публикации».
   const доступ = () => менюОтзыва({вид:'pub'}) && менюОтзыва({вид:'other',sp:{is_public:true}});
-  if (!мой || !доступ() || менюОтзыва({вид:'other',sp:{is_public:false}})) throw Error('admin menu');
+  if (мой || !document.querySelector('#presetList [data-pid="p-проба-сг"]') || !доступ() || менюОтзыва({вид:'other',sp:{is_public:false}})) throw Error('admin menu');
   if (!без.окно || !Object.entries(нажатия).every(([k,v])=>v.окно===(k!=='633333')) || вызовы.length) throw Error('confirmation');
-  if (менюОтзыва({вид:'pub',код:'633333'}) || кнопкаПубликации({publishedAs:'user'},'633333')) throw Error('signed menu');
+  if (менюОтзыва({вид:'pub',код:'633333'}) || кнопкаПубликации({publishedAs:'user'}) || !кнопкаПубликации({id:'draft'})) throw Error('signed menu');
   await снятьСПубликации('633333');
   if (вызовы.length) throw Error('signed RPC');
   for(const role of ['manager','editor','specialist','admin']){
@@ -103,7 +103,7 @@ def главная():
                 for код, д in к.items():
                     if д["скачать"]:
                         плохо(f"{н} {код}: на общей карточке есть «Скачать»")
-                assert len(к)==6 and all(x['отозвать']==(k!='633333') and not x['бледная'] for k,x in к.items()), к
+                assert len(к)==6 and not any(x['отозвать'] for x in к.values()), к
                 стр.screenshot(path=str(pathlib.Path("/tmp") / f"retract-approval-{ш}.png"))
                 for о in [о for о in ош if "supabase.co" not in о][:3]:
                     плохо(f"{н} ошибка страницы: {о[:160]}")
