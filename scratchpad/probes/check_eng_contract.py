@@ -32,25 +32,40 @@ SEED = """async () => {
   const eng=getPPContracts().find(c=>c.id===7);
   ppInitContract(eng);
   const amounts=()=>getContractVarsKar(7).paymentRows.map(r=>r.amount).join(',');
-  if(amounts()!=='37037,86419')throw Error('Default: '+amounts());
+  if(amounts()!=='80000,43456')throw Error('Default: '+amounts());
   if(eng.payments.some(p=>p.final || p.finalFixed) || ppState[7].hasFinal)throw Error('Unexpected final');
   if(getContractVarsKar(7).paymentRows.map(r=>r.term).join('|')!=='Задаток в день подписания Договора|Оплата перед началом черновых инженерных работ')throw Error('Terms');
-  for(const [total,deposit] of [[1490000,447000],[123455,37037],[0,0]]){
+  for(const [total,deposit] of [[488500,320000],[1490000,970000],[123455,80000],[123450,80000],[4999,0],[50000,35000],[0,0]]){
     ppInitContract(eng,total);
     if(ppState[7].amounts.join(',')!==[deposit,total-deposit].join(','))throw Error('Rounding '+total);
   }
   ppInitContract(eng);
+  ppState[7].amounts=[80246,43210];
+  if(ppПланОтстал(eng) || amounts()!=='80246,43210')throw Error('Saved plan changed');
+  for(const separate of [false,true]){
+    const st={amounts:separate?[30000,12345]:[30000,12345,57655],pcts:[],hasFinal:separate};
+    ppПервый(st,100000,32200);
+    if(st.amounts[0]!==30000 || st.amounts[1]!==12345 || (separate?st.finalAmt:st.amounts[2])!==57655)throw Error('Middle payment changed');
+  }
+  ppOnPctBlur(7,0,'65');
+  if(amounts()!=='80000,43456')throw Error('Percentage input');
+  ppOnAmtBlur(7,0,'72123');
+  if(amounts()!=='70000,53456')throw Error('Amount input');
+  const legacy={...eng,payments:eng.payments.map((p,i)=>({...p,pct:i?70:30}))};
+  ppInitContract(legacy,488500);
+  if(ppState[7].amounts.join(',')!=='145000,343500')throw Error('Legacy split changed');
+  ppInitContract(eng);
   ppAddStage(7);
-  ppState[7].amounts=[37037,76419,10000];
+  ppState[7].amounts=[80246,33210,10000];
   ppПравкаРуками(7);
-  if(amounts()!=='37037,76419,10000'||getContractVarsKar(7).paymentRows[2].term!=='Финальный платёж')throw Error('Custom final');
+  if(amounts()!=='80246,33210,10000'||getContractVarsKar(7).paymentRows[2].term!=='Финальный платёж')throw Error('Custom final');
   ppRemoveStage(7,2);
   ppState[7].amounts=[70000,53456];
   ppПравкаРуками(7);
   if(amounts()!=='70000,53456')throw Error('Manual: '+amounts());
   delete contractsConfig.find(c=>c.id===7).payments;
   ppInitContract(getPPContracts().find(c=>c.id===7));
-  if(amounts()!=='37037,86419')throw Error('Reset: '+amounts());
+  if(amounts()!=='80000,43456')throw Error('Reset: '+amounts());
   const state=collectState();
   // Older presets do not have an explicit engineering term.
   delete state.contractData.termDays.eng;
@@ -106,7 +121,7 @@ def check(browser, url, width):
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(url) else r.abort())
     page.add_init_script(fixture.ЗАГЛУШКА + "\n" + fixture.ТАБЛИЦЫ_JS)
-    page.goto(url + "index.html")
+    page.goto(url + "index.html", timeout=90000)
     page.wait_for_function("window._sbProfile && !!_sbUser")
     page.evaluate(SEED)
     field = page.locator("#contractTermInput")
