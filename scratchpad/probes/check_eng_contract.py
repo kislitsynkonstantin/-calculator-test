@@ -32,13 +32,25 @@ SEED = """async () => {
   const eng=getPPContracts().find(c=>c.id===7);
   ppInitContract(eng);
   const amounts=()=>getContractVarsKar(7).paymentRows.map(r=>r.amount).join(',');
-  if(amounts()!=='86419,37037')throw Error('Default: '+amounts());
-  ppState[7].amounts=[70000]; ppState[7].finalAmt=53456;
+  if(amounts()!=='37037,86419')throw Error('Default: '+amounts());
+  if(eng.payments.some(p=>p.final || p.finalFixed) || ppState[7].hasFinal)throw Error('Unexpected final');
+  if(getContractVarsKar(7).paymentRows.map(r=>r.term).join('|')!=='Задаток в день подписания Договора|Оплата перед началом черновых инженерных работ')throw Error('Terms');
+  for(const [total,deposit] of [[1490000,447000],[123455,37037],[0,0]]){
+    ppInitContract(eng,total);
+    if(ppState[7].amounts.join(',')!==[deposit,total-deposit].join(','))throw Error('Rounding '+total);
+  }
+  ppInitContract(eng);
+  ppAddStage(7);
+  ppState[7].amounts=[37037,76419,10000];
+  ppПравкаРуками(7);
+  if(amounts()!=='37037,76419,10000'||getContractVarsKar(7).paymentRows[2].term!=='Финальный платёж')throw Error('Custom final');
+  ppRemoveStage(7,2);
+  ppState[7].amounts=[70000,53456];
   ppПравкаРуками(7);
   if(amounts()!=='70000,53456')throw Error('Manual: '+amounts());
   delete contractsConfig.find(c=>c.id===7).payments;
   ppInitContract(getPPContracts().find(c=>c.id===7));
-  if(amounts()!=='86419,37037')throw Error('Reset: '+amounts());
+  if(amounts()!=='37037,86419')throw Error('Reset: '+amounts());
   const state=collectState();
   // Older presets do not have an explicit engineering term.
   delete state.contractData.termDays.eng;
