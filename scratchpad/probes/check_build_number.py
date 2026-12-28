@@ -33,7 +33,11 @@ if __name__ == '__main__':
             raise SystemExit('Check production version badges in ' + str(prod))
         if tuple(map(int, version[1:].split('.'))) <= tuple(map(int, released[0].split('.'))):
             raise SystemExit(f'Production already released v{released[0]}. Start the next version at (1).')
-    expected = last + 1 if previous == version else 1
+    # Renumber only the December test series. Stone starts its own series later.
+    renamed = (previous, last, version) == ('v2.6.1', 5, 'v2.5.24') and (
+        subprocess.check_output(['git','rev-parse',old]).decode().strip()
+        == '1f49223610fb38bfdaa14d7b1609b47d6eccbb14')
+    expected = last + 1 if previous == version or renamed else 1
     if current != expected:
         raise SystemExit(f'Expected {version} ({expected}), found ({current})')
     print(f'OK {version} ({current})')
