@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Спецификация · Бланк · Liquid Glass</title>
+<style>
+@font-face{font-family:G;src:url(../assets/fonts/geologica.woff2);font-weight:100 900}
+@font-face{font-family:U;src:url(../assets/fonts/unbounded.woff2);font-weight:100 900}
+*{box-sizing:border-box}
+html{font-size:min(1px,.078125vw)}
+body{margin:0;font:400 20rem G;color:var(--ink);--ink:#20231f;--muted:#646d63;--g:#73ac34;--edge:#ffffffeb;--glass:#ffffff69;--fill:#ffffff54;--sky:#f6faf4;--soft:#b6d991;--blue:#c7e4dd;--line:#45553a38;--shine:#ffffffd9;--fog:#ffffffc9;--shadow:#334c2821;background:var(--sky)}
+body.dark{--ink:#f7faf4;--muted:#c4cec1;--g:#b1df80;--edge:#f2ffef52;--glass:#1b2a2380;--fill:#d7f8e414;--sky:#15211e;--soft:#476639;--blue:#245652;--line:#ecffdf38;--shine:#f2fff12b;--fog:#17231fea;--shadow:#0004;color-scheme:dark}
+.back{position:fixed;inset:0;overflow:hidden;z-index:-1;background:radial-gradient(ellipse 50% 58% at 93% 45%,var(--soft),transparent 90%),radial-gradient(ellipse 52% 77% at 13% 99%,var(--blue),transparent 90%),var(--sky)}
+.back:before,.back:after{content:"";position:absolute;border-radius:50%;width:130%;height:110%;transform:rotate(-19deg);top:-72%;left:-36%;box-shadow:inset 0 -3rem 5rem var(--edge),inset 0 -27rem 75rem var(--glass),0 2rem 3rem var(--edge),0 20rem 65rem var(--shadow);background:linear-gradient(12deg,var(--glass) 13%,transparent 37%,var(--blue) 65%,var(--soft))}
+.back:after{width:96%;height:89%;left:36%;top:63%;transform:rotate(-23deg);background:linear-gradient(160deg,var(--soft),var(--glass) 26%,var(--blue));box-shadow:inset 0 3rem 8rem var(--edge),0 -2rem 4rem var(--edge),0 -18rem 70rem var(--shadow)}
+main{width:1178rem;margin:auto;padding:38rem 0 100rem}
+small{display:block;font:500 14.5rem/18rem G;letter-spacing:.18em;color:var(--g)}
+h1{font:600 41.5rem/48rem U;letter-spacing:-.02em;margin:13rem 0 20rem}
+h1 span{color:var(--g);display:block}
+button,input,select{color:inherit;font:inherit;border:none;background:none;min-width:0;padding:0}
+button,select{cursor:pointer}
+button,nav,article,.field,.tabs,dialog{border-radius:20rem}
+nav,article,.preset,dialog{background:linear-gradient(132deg,var(--glass),transparent 48%,var(--fill)),var(--glass);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);box-shadow:inset 0 1.5rem 1rem var(--edge),inset 1rem 0 1rem var(--edge),inset -1rem -1rem 1.5rem var(--shine),0 10rem 28rem var(--shadow),0 1rem 3rem var(--shadow)}
+nav{display:flex;align-items:center;gap:11.8rem;height:79rem;padding-bottom:3rem;color:var(--muted);font-size:17rem;border-radius:31rem;position:relative;z-index:2}
+button{display:inline-flex;align-items:center;justify-content:center;gap:9rem;transition:background .18s,box-shadow .18s}
+nav button{width:43rem;height:44rem;position:relative;border-radius:19rem}
+svg{width:20rem;height:20rem;flex:none}
+nav button[data-i="10"]{width:130rem}
+nav button[data-i="11"]{width:149rem}
+nav button[data-i="25"]:after{content:'';position:absolute;background:#20bc6b;width:7rem;height:7rem;border-radius:50%;right:5rem;top:8rem}
+nav button:last-child{margin-left:auto}
+i{display:block;width:7rem;height:7rem;border:solid currentColor;border-width:0 1.6rem 1.6rem 0;transform:rotate(45deg);margin:-5rem 4rem 0 6rem}
+nav button,.tabs button{background:linear-gradient(145deg,var(--shine),transparent 53%,var(--glass)),var(--fill);box-shadow:inset 0 1rem 1rem var(--edge),inset 0 -1rem 2rem var(--line),0 3rem 7rem #2646260c}
+button:hover,.tabs button.active,.field:focus-within{color:var(--g);background:var(--glass);box-shadow:inset 0 2rem 3rem var(--edge),0 3rem 9rem var(--shadow)}
+button:active{transform:scale(.97)}
+section{display:grid;grid-template-columns:1fr 1fr;gap:82rem;margin:12rem -20rem 0;position:relative}
+section:before{content:'';position:absolute;left:50%;top:-12rem;bottom:0;width:1rem;background:var(--line)}
+article{padding:18rem 20rem 30rem;min-width:0;border-radius:26rem}
+h2{font:600 19.5rem/26rem U;letter-spacing:.01em;border-bottom:3rem solid var(--g);padding-bottom:11rem;margin:0 0 24rem}
+.row{display:grid;grid-template-columns:151rem 1fr;align-items:center;margin-top:14rem;min-height:63rem}
+label,.label,.tabs{font:400 16rem/20rem G;color:var(--muted)}
+.field,.tabs{position:relative;display:flex;align-items:center;height:62rem;background:var(--fill);box-shadow:inset 1rem 0 1rem var(--edge),inset 0 -1.5rem 1rem var(--line),inset 0 1rem 1rem var(--edge),0 3rem 8rem #30452708;border-radius:15rem}
+input{width:100%;height:100%;padding:0 4rem;outline:none}
+input::placeholder{color:var(--muted);opacity:.76}
+.search{padding-left:17rem;gap:9rem}.search svg{color:var(--g)}
+.pick{width:100%;text-align:left;justify-content:space-between;padding:0 21rem 0 19rem;line-height:26rem}
+.pick i{width:9rem;height:9rem;color:var(--muted);flex:none}
+.tabs{height:44rem;padding:2rem;gap:6rem;margin-top:-15rem}
+.tabs button{flex:1;height:100%;border-radius:13rem;background:none;box-shadow:none}
+.tabs button.active{font-weight:600;background:linear-gradient(110deg,#aadd6021,#c9f3894d);box-shadow:inset 0 1rem 2rem var(--edge),0 3rem var(--g)}
+.contract{display:grid;grid-template-columns:1fr 1fr;gap:16rem;margin-top:7rem}
+.contract .field{margin-top:1rem}
+.contract input{font:400 20rem G}
+.preset{position:fixed;bottom:max(50rem,env(safe-area-inset-bottom));right:33rem;height:60rem;width:174rem;border:1.5rem solid var(--g);color:var(--g);font:600 18rem G;border-radius:40rem;background-color:var(--fog);z-index:3}
+.preset b{position:absolute;right:-7rem;top:-10rem;background:#ebaa4d;color:#362711;width:25rem;height:25rem;border-radius:50%;font:600 14rem/25rem G;box-shadow:0 3rem 12rem #53402133}
+dialog{width:min(410px,92%);border:0;color:inherit;padding:22px;background-color:var(--fog);font:400 17px G}
+dialog::backdrop{background:#0b231c36;backdrop-filter:blur(5px)}
+dialog button{padding:12px;width:100%;font-size:16px}dialog p{line-height:1.45}dialog form button{color:var(--g)}
+@media(min-width:761px) and (orientation:portrait){.back{bottom:auto;height:80vw;mask-image:linear-gradient(black 70%,transparent)}.preset{bottom:auto;top:500rem}}
+@media(max-width:760px){
+html{font-size:clamp(.67px,.22vw,1px)}main{width:92%;padding-top:28rem}nav{height:auto;flex-wrap:wrap;padding:10rem 3rem;gap:5rem;justify-content:space-between}nav button{height:45rem;width:40rem}nav button:last-child{margin-left:0}
+nav button[data-i="10"]{width:107rem}nav button[data-i="11"]{width:128rem}
+h1{font-size:min(6.3vw,40rem);line-height:1.23}small{font-size:min(2.9vw,14rem)}
+section{grid-template-columns:100%;gap:14rem;margin:14rem -8rem 0}section:before{display:none}article{padding:18rem 13rem 24rem}
+.row{grid-template-columns:28% 72%}.field{height:66rem}.pick{padding:5rem 10rem;height:auto;min-height:66rem;line-height:1.22}.tabs{margin:0}.preset{bottom:calc(18rem + env(safe-area-inset-bottom));right:16rem}input{padding:0 8rem}.contract{gap:8rem}body{font-size:19rem}main{padding-bottom:110rem}
+}
+</style>
+<div class="back"></div><main>
+<small>РАСЧЁТ СТОИМОСТИ КОМПЛЕКТАЦИИ</small>
+<h1>Спецификация<span>Каркасный дом / Баня</span></h1>
+<nav><button title="Сменить тему" aria-label="Сменить тему" data-i="0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+<button title="Печать" aria-label="Печать" data-i="1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
+<button title="Платёжный план" aria-label="Платёжный план" data-i="2"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="Geologica,Arial,sans-serif" font-size="13" font-weight="700" fill="currentColor">₽</text>
+    </svg></button>
+<button title="Статистика" aria-label="Статистика" data-i="3"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></button>
+<button title="Журнал действий" aria-label="Журнал действий" data-i="4"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/><polyline points="12 8 12 12 15 14"/></svg></button>
+<button title="Скрыть опции" aria-label="Скрыть опции" data-i="5"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
+<button title="Поиск" aria-label="Поиск" data-i="6"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+<button title="Комплектации" aria-label="Комплектации" data-i="7"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17 14h.01M14 17h.01M17 20h.01M20 17h.01"/></svg></button>
+<button title="Доска пресетов" aria-label="Доска пресетов" data-i="9"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M8 7.5v7"/><path d="M12 7.5v4"/><path d="M16 7.5v9"/></svg></button>
+<button title="Пресеты" aria-label="Пресеты" data-i="10"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 19H8a7 7 0 1 1 6.7-9 4.6 4.6 0 1 1 2.3 9Z"/><path d="m9 13 2 2 4-4"/></svg>Пресеты</button>
+<button title="Сбросить" aria-label="Сбросить" data-i="11"><svg class="rd-spin-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.95"/></svg>Сбросить<i></i></button>
+<button title="Справка" aria-label="Справка" data-i="23"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.5 9.5a3 3 0 0 1 5.5 1c0 1.5-1.5 2.2-2.5 3v.5"/><circle cx="12" cy="17.5" r=".5" fill="currentColor"/></svg></button>
+<button title="База знаний" aria-label="База знаний" data-i="24"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></button>
+<button title="Настройки" aria-label="Настройки" data-i="25"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+<button title="Уведомления" aria-label="Уведомления" data-i="8"><svg class="bell-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="bell-body" d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+</nav>
+<section><article><h2>Выбор проекта</h2>
+<div class="row"><label for="q">Поиск</label><div class="field search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="search" id="q" placeholder="Поиск по названию..."></div></div>
+<div class="row"><span class="label">Проект</span><button class="field pick"><span>Фахверковая баня «Магдебург»<br>6x6</span><i></i></button></div>
+<div class="row"><span class="label">Толщина<br>утепления</span><div class="tabs"><button>100 мм</button><button class="active">150 мм</button><button>200 мм</button></div></div>
+</article><article><h2>Реквизиты</h2>
+<div class="row"><label for="mgr">Менеджер</label><div class="field"><input id="mgr" placeholder="Фамилия Имя Отчество"></div></div>
+<div class="row"><label for="cust">Заказчик</label><div class="field"><input id="cust" placeholder="Фамилия Имя Отчество"></div></div>
+<div class="contract"><label>№ договора подряда<span class="field"><input inputmode="numeric" placeholder="00000000"></span></label><label>Дата договора<span class="field"><input inputmode="numeric" aria-label="Дата договора"></span></label></div>
+</article></section></main>
+<button class="preset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 19H8a7 7 0 1 1 6.7-9 4.6 4.6 0 1 1 2.3 9Z"/><path d="m9 13 2 2 4-4"/></svg> Мой пресет<b>7</b></button>
+<dialog><strong></strong><div></div><form method="dialog"><button>Закрыть</button></form></dialog>
+<script>
+const $=s=>document.querySelector(s),box=$('dialog'),content=$('dialog div'),project=$('.pick span'),initial=project.innerHTML;
+const projects=[project.innerText.replace('\n',' '),'Фахверковая баня «Гранада» 7x9','Баня «Дортмунд-2» 6,5x11'];
+function show(title,text=''){ $('dialog strong').textContent=title;content.replaceChildren();if(text){const p=document.createElement('p');p.textContent=text;content.append(p)}box.showModal() }
+function choose(){const list=projects.filter(x=>x.toLowerCase().includes($('#q').value.trim().toLowerCase()));show('Выбор проекта',list.length?'':'Проект не найден');list.forEach((x,i)=>{const btn=document.createElement('button');btn.textContent=x;btn.onclick=()=>{project.textContent=x;if(x===projects[0])project.innerHTML=initial;box.close()};content.append(btn)})}
+$('.pick').onclick=choose;$('#q').onkeydown=e=>{if(e.key==='Enter')choose()};
+$('.tabs').onclick=e=>{if(e.target.tagName==='BUTTON'){$('.active').classList.remove('active');e.target.classList.add('active')}};
+$('.preset').onclick=()=>show('Мой пресет',project.innerText+' · '+$('.active').innerText+' · 7 замечаний');
+$('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;switch(b.dataset.i){
+case '0':document.body.classList.toggle('dark');break;
+case '10':$('#q').value='';choose();break;
+case '11':document.querySelectorAll('input').forEach(x=>x.value='');project.innerHTML=initial;$('.tabs button:nth-child(2)').click();break;
+default:show(b.title,'В этом макете показан только главный экран.');}};
+box.onclick=e=>{if(e.target===box)box.close()};
+</script></html>
