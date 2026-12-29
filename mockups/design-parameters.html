@@ -793,7 +793,7 @@ if(location.hash==='#linked'){
  setClient(profileFields(sample),sample.id)
  document.fonts.ready.then(()=>{
   const field=id('client').getBoundingClientRect()
-  window.scrollBy(0,field.top-Math.min(innerHeight*.54,innerWidth<=760?420:320))
+  if(innerWidth<=760)window.scrollBy(0,field.top-Math.min(innerHeight*.54,420))
  })
 }
 if(['#contacts','#profile','#contract','#details'].includes(location.hash)){
