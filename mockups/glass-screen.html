@@ -41,9 +41,9 @@ label,.label,.tabs{font:400 16rem/20rem G;color:var(--muted)}
 input{width:100%;height:100%;padding:0 4rem;outline:none}
 input::placeholder{color:var(--muted);opacity:.76}
 .search{padding-left:17rem;gap:9rem}.search svg{color:var(--g)}
-.pick{width:100%;text-align:left;justify-content:space-between;padding:0 21rem 0 19rem;line-height:26rem}
+.pick{gap:0;letter-spacing:-.012em;width:100%;text-align:left;justify-content:space-between;padding:0 18rem 0 19rem;line-height:26rem}
 .pick i{width:9rem;height:9rem;color:var(--muted);flex:none}
-.tabs{height:44rem;padding:2rem;gap:6rem;margin-top:-15rem}
+.tabs{height:44rem;top:2rem;padding:2rem;gap:6rem;margin-top:-15rem}
 .tabs button{flex:1;height:100%;border-radius:13rem;background:none;box-shadow:none}
 .tabs button.active{font-weight:600;background:linear-gradient(110deg,#aadd6021,#c9f3894d);box-shadow:inset 0 1rem 2rem var(--edge),0 3rem var(--g)}
 .contract{display:grid;grid-template-columns:1fr 1fr;gap:16rem;margin-top:7rem}
@@ -56,8 +56,8 @@ dialog::backdrop{background:#0b231c36;backdrop-filter:blur(5px)}
 dialog button{padding:12px;width:100%;font-size:16px}dialog p{line-height:1.45}dialog form button{color:var(--g)}
 @media(min-width:761px) and (orientation:portrait){.back{bottom:auto;height:80vw;mask-image:linear-gradient(black 70%,transparent)}.preset{bottom:auto;top:500rem}}
 @media(max-width:760px){
-html{font-size:clamp(.67px,.22vw,1px)}main{width:92%;padding-top:28rem}nav{height:auto;flex-wrap:wrap;padding:10rem 3rem;gap:5rem;justify-content:space-between}nav button{height:45rem;width:40rem}nav button:last-child{margin-left:0}
-nav button[data-i="10"]{width:107rem}nav button[data-i="11"]{width:128rem}
+html{font-size:clamp(.67px,.22vw,1px)}main{width:92%;padding-top:28rem}nav{height:auto;flex-wrap:wrap;padding:10rem 3rem;gap:4rem;justify-content:space-between}nav button{height:45rem;width:39rem}nav button:last-child{margin-left:0}
+nav button[data-i="10"]{width:104rem}nav button[data-i="11"]{width:121rem}
 h1{font-size:min(6.3vw,40rem);line-height:1.23}small{font-size:min(2.9vw,14rem)}
 section{grid-template-columns:100%;gap:14rem;margin:14rem -8rem 0}section:before{display:none}article{padding:18rem 13rem 24rem}
 .row{grid-template-columns:28% 72%}.field{height:66rem}.pick{padding:5rem 10rem;height:auto;min-height:66rem;line-height:1.22}.tabs{margin:0}.preset{bottom:calc(18rem + env(safe-area-inset-bottom));right:16rem}input{padding:0 8rem}.contract{gap:8rem}body{font-size:19rem}main{padding-bottom:110rem}
