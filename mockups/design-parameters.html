@@ -115,9 +115,13 @@ dialog .spread{flex-wrap:wrap}
 .grid{display:block}article:first-child,article+article{padding:20px 0;border:none}h2{font-size:15px;margin-bottom:10px}.row{min-height:49px}.row>span{width:28%;font-size:12px}.tabs button{font-size:13px;padding:0 3px}.bar{margin-top:16px}.part label{font-size:13px}.part button{padding:0 1px 0 4px}.step{font-size:13px}.note{font-size:12px}.price{font-size:13px}.pair input{font-size:14px}input:focus,select:focus{font-size:16px}#calcRow>span{width:22%}}
 @media(max-width:370px){nav{gap:1px}nav button{min-width:29px;padding:0 4px}.tabs button{font-size:12px}.part label{font-size:12px}.part button{font-size:11px}.minor{font-size:10px}.row>span{width:30%}.pair label{font-size:11px}}
 #details{scroll-margin-top:28px}
-#details>h2{display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative}
-#book{min-height:38px;margin:-9px 0 -7px;padding:4px 10px;color:var(--text);border-color:var(--g);font:500 13px G}
-#book svg,.directory svg{width:17px;height:17px;flex:none}
+.customer-field{position:relative}
+.customer-field label.row #client{min-height:44px;padding-right:45px}
+.customer-field label.row + #book{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;padding:0;color:var(--text);border-radius:50%;background:radial-gradient(circle,var(--soft) 53%,transparent 55%)}
+.customer-field label.row + #book:hover{background:var(--soft)}
+#book svg{width:19px;height:19px}
+.directory svg{width:17px;height:17px;flex:none}
+@media(max-width:370px){#client::placeholder{font-size:12px}}
 #current{display:flex;justify-content:flex-end}
 #attached{font-size:12px;min-height:36px;max-width:100%;overflow-wrap:anywhere}
 .directory{width:min(488px,94%);padding:17px 20px 20px;overscroll-behavior:contain}
@@ -166,7 +170,6 @@ dialog .spread{flex-wrap:wrap}
  .identity strong{font-size:15px}
  .related{font-size:13px}
  .directory .search input::placeholder{font-size:13px}
- #book{font-size:12px;min-height:36px}
 }
 /* Contract data uses the calculator's two fixed bars and one scrolling body. */
 dialog.cd[open]{display:flex;flex-direction:column;width:min(720px,calc(100% - 30px));max-width:none;max-height:min(89vh,calc(100dvh - 40px));padding:0;overflow:hidden;border:0;border-radius:16px;box-shadow:0 12px 48px #0005}
@@ -264,9 +267,12 @@ dialog.cd[open]{display:flex;flex-direction:column;width:min(720px,calc(100% - 3
 <button id="adjust" class="link">Изменить сумму</button>
 </article>
 <article id="details">
-<h2>Реквизиты<button id="book" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="16" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M9 17c0-4 8-4 8 0"/><circle cx="13" cy="9" r="2.4"/></svg>Контакты</button></h2>
+<h2>Реквизиты</h2>
 <label class="row"><span>Менеджер</span><input placeholder="Фамилия Имя Отчество" id="manager"></label>
+<div class="customer-field">
 <label class="row"><span>Заказчик</span><input placeholder="Фамилия Имя Отчество" id="client"></label>
+<button id="book" aria-label="Контакты" title="Контакты" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="16" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M9 17c0-4 8-4 8 0"/><circle cx="13" cy="9" r="2.4"/></svg></button>
+</div>
 <div id="current" hidden><button class="link" id="attached"></button></div>
 <div class="pair"><label>№ договора подряда<input id="num" placeholder="00000000"></label><label>Дата договора<input id="date" type="date" required></label></div>
 <div class="actions"><button id="contract"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h5"/></svg>Данные для договора</button><span class="pill" id="filled">Не заполнено</span></div>
@@ -782,6 +788,14 @@ $('nav').onclick=e=>{
  }
 }
 parts()
+if(location.hash==='#linked'){
+ const sample=byId(4)
+ setClient(profileFields(sample),sample.id)
+ document.fonts.ready.then(()=>{
+  const field=id('client').getBoundingClientRect()
+  window.scrollBy(0,field.top-Math.min(innerHeight*.54,innerWidth<=760?420:320))
+ })
+}
 if(['#contacts','#profile','#contract','#details'].includes(location.hash)){
  document.fonts.ready.then(()=>{
   id('details').scrollIntoView({block:'nearest'})
