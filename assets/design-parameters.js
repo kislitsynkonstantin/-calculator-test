@@ -1,0 +1,377 @@
+// Проектирование. Состояние расчёта хранится в пресете, раскрытие списков — только в интерфейсе.
+(() => {
+  'use strict';
+  const get = id => document.getElementById(id);
+  const buildings = ['Баня','Дом','Другое'];
+  const technologies = ['Клеёный брус','Каркас','Камень','Другая'];
+  const kinds = ['Эскизный проект','Архитектурный проект','Конструктивный проект','Рабочий проект','Свой состав'];
+  const sections=[
+   ['Архитектурный проект','АР',['3D-визуализация','Посадка здания на участок с учётом расположения предполагаемого дома','Эскиз','Виды в перспективе','План этажей, отделочный план и экспликация полов','Разрезы и высотные отметки','План кровли','Спецификация применяемых отделочных материалов']],
+   ['Конструктивный проект','КР',['План фундамента','Кладочный план с перемычками','План кровли (стропильная система)','Спецификация окон и дверей','Развёртка стен','Узлы и соединения','Спецификация материалов']],
+   ['Разбрусовка','',['Пояснительная записка','Порядовые схемы (планы венцов)','Узлы и детали','Спецификация элементов','Монтажная схема']],
+   ['Инженерные сети','ОВиВК',['Отопление (радиаторы и тёплые полы)','Водоснабжение','Вентиляция','Канализация (внутренние сети)','Котельная','Тепломеханическая схема','Ведомости оборудования']],
+   ['Электрооборудование','ЭОМ',['Схема распределительного щита','План электрооборудования','План электроосвещения','Общий вид ЩР','Кабельный журнал','Спецификация электрооборудования и осветительных приборов']]
+  ];
+  const defaults = () => ({
+    building: buildings[0], other: '', area: '64', technology: technologies[0],
+    kind: kinds[3], selected: [0,1,2,3,4], override: null
+  });
+  let state = defaults(), initialized = false, menu = null;
+  const expanded = new Set();
+  const snapshot = () => ({...state, selected: state.selected.slice()});
+  const available = () => state.technology === technologies[0] ? [0,1,2,3,4] : [0,1,3,4];
+  const isStandard = () => state.kind === kinds[3] && state.technology === technologies[0]
+    && state.building === buildings[0] && state.selected.length === 5;
+  const parseArea = () => /^\d+([.,]\d{1,2})?$/.test(state.area.trim()) ? Number(state.area.replace(',','.')) : 0;
+  const empty = () => state.kind !== kinds[0] && !state.selected.length;
+  function total() {
+    const area = parseArea();
+    if (!area || empty()) return 0;
+    if (state.override) return state.override;
+    // Единственная известная ставка относится к полному рабочему проекту бани из клеёного бруса от 64 м².
+    return isStandard() && area >= 64 ? 220000 + Math.round((area - 64) * 3500) : 0;
+  }
+  function title() {
+    const object = state.building === buildings[2] ? (state.other.trim() || 'Объект') : state.building;
+    return [object, parseArea() ? parseArea().toLocaleString('ru-RU') + ' м²' : '', state.technology, state.kind].filter(Boolean).join(' · ');
+  }
+  function valid() {
+    let warning, target;
+    if (state.building === buildings[2] && !state.other.trim()) {
+      warning = 'Укажите название объекта.'; target = 'dpOther';
+    } else if (!parseArea() || !total()) {
+      warning = get('dpHint').textContent; target = !parseArea() ? 'dpArea' : empty() ? 'dpKind' : 'dpAdjust';
+    }
+    if (!warning) return true;
+    get(target).focus();
+    if (typeof showToast === 'function') showToast(warning);
+    return false;
+  }
+
+  // Общие классы меню калькулятора. Клавиатурный фокус всегда остаётся на кнопке.
+  const arrow = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 9 7 7 7-7"/></svg>';
+  function selectField(key, label, values) {
+    const options = values.map((v, i) => '<div class="custom-select-option" role="option" id="'+key+i+'">'+v+'</div>');
+    return '<div class="field"><label id="'+key+'Label" for="'+key+'">'+label+'</label><div class="custom-select-wrap">'+
+      '<button type="button" id="'+key+'" class="custom-select-trigger" role="combobox" aria-expanded="false" aria-controls="'+key+'List" aria-haspopup="listbox" aria-labelledby="'+key+'Label"><span></span>'+arrow+'</button>'+
+      '<div id="'+key+'List" role="listbox" aria-labelledby="'+key+'Label" class="custom-select-dropdown">'+options.join('')+'</div></div></div>';
+  }
+  function bindMenu(key, values, prop) {
+    const trigger = get(key), list = get(key+'List'), wrap = trigger.parentElement;
+    const items = Array.from(list.children);
+    let cursor;
+    function sync() {
+      trigger.firstElementChild.textContent = state[prop];
+      items.forEach((el, i) => {
+        const selected = state[prop] === values[i];
+        el.setAttribute('aria-selected', String(selected));
+        el.classList.toggle('selected', selected);
+      });
+    }
+    function close() {
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.removeAttribute('aria-activedescendant');
+      wrap.classList.remove('open');
+      menu = null;
+    }
+    function position() {
+      const rect = trigger.getBoundingClientRect(), vv = window.visualViewport;
+      const top = vv?.offsetTop || 0;
+      const above = rect.top - top - 12, below = top + (vv?.height || innerHeight) - rect.bottom - 12;
+      const up = below < Math.min(280, list.scrollHeight+2) && above > below;
+      list.style.top = up ? 'auto' : 'calc(100% + 4px)';
+      list.style.bottom = up ? 'calc(100% + 4px)' : 'auto';
+      list.style.maxHeight = Math.max(48, Math.min(280, up ? above : below)) + 'px';
+    }
+    function mark(i, keyboard) {
+      cursor = i;
+      items.forEach((el, j) => el.classList.toggle('dp-key', keyboard && j === i));
+      const el = items[i];
+      trigger.setAttribute('aria-activedescendant', el.id);
+      if (el.offsetTop < list.scrollTop) list.scrollTop = el.offsetTop;
+      if (el.offsetTop + el.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = el.offsetTop + el.offsetHeight - list.clientHeight;
+    }
+    function open(keyboard) {
+      menu?.close();
+      menu = {wrap, close, position};
+      wrap.classList.add('open');
+      trigger.setAttribute('aria-expanded', 'true');
+      position();
+      mark(values.indexOf(state[prop]), keyboard);
+    }
+    function choose(i) {
+      close();
+      trigger.focus({preventScroll:true});
+      if (values[i] === state[prop]) return;
+      state[prop] = values[i];
+      state.selected = [[], [0], [1], available(), available().filter(j => state.selected.includes(j))][kinds.indexOf(state.kind)];
+      expanded.clear();
+      changed();
+    }
+    items.forEach((el, i) => el.onclick = () => choose(i));
+    trigger.onclick = () => menu?.wrap === wrap ? close() : open(false);
+    trigger.onkeydown = e => {
+      const k = e.key, active = menu?.wrap === wrap;
+      if (k === 'Tab') { if (active) close(); return; }
+      if (!['Escape','Enter',' ','ArrowDown','ArrowUp','Home','End'].includes(k) || (k === 'Escape' && !active)) return;
+      e.preventDefault(); e.stopPropagation();
+      if (k === 'Escape') return close();
+      if (!active) return open(true);
+      if (k === 'Enter' || k === ' ') return choose(cursor);
+      const index = k === 'Home' ? 0 : k === 'End' ? items.length-1 : cursor + (k === 'ArrowUp' ? -1 : 1);
+      if (items[index]) mark(index, true);
+    };
+    return sync;
+  }
+
+  let syncTechnology, syncKind;
+  function renderSections() {
+    const sketch = state.kind === kinds[0];
+    const all = available();
+    get('dpCounter').textContent = sketch ? 'Состав проекта' : 'Разделы · '+state.selected.length+' из '+all.length;
+    get('dpExpand').hidden = sketch;
+    get('dpExpand').textContent = all.every(i => expanded.has(i)) ? 'Свернуть все' : 'Раскрыть все';
+    get('dpSketch').hidden = !sketch;
+    sections.forEach((_, i) => {
+      const row = get('dpSection'+i);
+      row.hidden = sketch || !all.includes(i);
+      row.querySelector('input').checked = state.selected.includes(i);
+      row.querySelector('button').setAttribute('aria-expanded', String(expanded.has(i)));
+      row.querySelector('ul').hidden = !expanded.has(i);
+    });
+  }
+  function renderStages() {
+    const steps = [], has = i => state.selected.includes(i);
+    if (has(0)) steps.push([sections[0][0], 'С даты подписания договора', 20]);
+    const kr = [1,2].filter(has), eng = [3,4].filter(has);
+    if (kr.length) steps.push([kr.length === 2 ? 'КР и разбрусовка' : sections[kr[0]][0], has(0) ? 'После готовности АР' : '', kr.length === 2 ? 25 : null]);
+    if (eng.length) steps.push([eng.map(i => sections[i][1]).join(' и '), 'Внутренние сети', eng.length === 2 ? 20 : null]);
+    get('dpSteps').innerHTML = steps.map(([name, desc, days], i) =>
+      '<div class="dp-step"><span>0'+(i+1)+'</span><div>'+name+'<small>'+desc+'</small></div><b>'+(days ? days+' раб. дн.' : 'Уточнить')+'</b></div>').join('');
+    get('dpTerm').textContent = steps.length ? 'Сроки по образцу договора. Время на согласование заказчиком не входит.' : 'Этапы и сроки пока не определены.';
+  }
+  function renderPrice() {
+    const price = total();
+    const invalid = !parseArea();
+    get('dpPrice').textContent = price ? price.toLocaleString('ru-RU') + ' ₽' : '—';
+    get('dpArea').setAttribute('aria-invalid', String(invalid));
+    get('dpHint').textContent = invalid ? 'Введите площадь больше нуля, до двух знаков после запятой.'
+      : empty() ? 'Выберите хотя бы один раздел.'
+      : state.override ? 'Сумма задана вручную для этого варианта.'
+      : price ? 'Предварительно по образцу договора. 64 м² — 220 000 ₽. Каждый дополнительный м² — 3 500 ₽.'
+      : 'Для этого варианта нет базовой цены. Укажите сумму вручную.';
+    get('dpAdjust').disabled = invalid || empty();
+    get('dpAdjust').textContent = price ? 'Изменить сумму' : 'Указать сумму';
+  }
+  function render() {
+    syncTechnology();
+    syncKind();
+    for (const el of get('dpBuilding').children) {
+      const active = el.textContent === state.building;
+      el.classList.toggle('active', active);
+      el.setAttribute('aria-pressed', String(active));
+    }
+    get('dpOtherRow').hidden = state.building !== buildings[2];
+    renderSections();
+    renderStages();
+    renderPrice();
+  }
+  function changed() {
+    state.override = null;
+    render();
+    designChanged();
+  }
+  function restore(saved) {
+    if (!initialized) init();
+    menu?.close();
+    if (get('dpDialog').open) get('dpDialog').close();
+    state = defaults();
+    if (saved && typeof saved === 'object') {
+      if (buildings.includes(saved.building)) state.building = saved.building;
+      if (technologies.includes(saved.technology)) state.technology = saved.technology;
+      if (kinds.includes(saved.kind)) state.kind = saved.kind;
+      state.area = String(saved.area ?? '').slice(0,8);
+      state.other = typeof saved.other === 'string' ? saved.other.slice(0,100) : '';
+      state.selected = [[], [0], [1], available(), available().filter(i => Array.isArray(saved.selected) && saved.selected.includes(i))][kinds.indexOf(state.kind)];
+      if (Number.isSafeInteger(saved.override) && saved.override > 0) state.override = saved.override;
+    }
+    expanded.clear();
+    get('dpArea').value = state.area;
+    get('dpOther').value = state.other;
+    render();
+  }
+  function init() {
+    if (initialized) return;
+    const root = get('designParameters'), stages = get('designStages');
+    if (!root || !stages) return;
+    initialized = true;
+    const style = document.createElement('style');
+    style.textContent = styles;
+    document.head.append(style);
+    const rows = sections.map(([name, code, list], index) =>
+      '<div class="dp-part" id="dpSection'+index+'">'+
+      '<div><label><input type="checkbox" data-section="'+index+'">'+name+'</label>'+
+      '<button type="button" aria-label="Состав: '+name+'" aria-controls="dpList'+index+'" data-open="'+index+'">'+(code ? code+' · ' : '')+list.length+arrow+'</button></div>'+
+      '<ul hidden id="dpList'+index+'">'+list.map(t => '<li>'+t+'</li>').join('')+'</ul></div>');
+    root.innerHTML =
+      '<div class="card-title"><span class="dot"></span>Параметры проекта</div>'+
+      '<div class="field"><label id="dpObject">Объект</label><div id="dpBuilding" class="roof-tabs" role="group" aria-labelledby="dpObject">'+
+      buildings.map(name => '<button type="button" class="roof-btn">'+name+'</button>').join('')+'</div></div>'+
+      '<div class="field" id="dpOtherRow" hidden><label for="dpOther">Название</label><input type="text" id="dpOther" maxlength="100" placeholder="Укажите объект"></div>'+
+      '<div class="field"><label for="dpArea">Площадь</label><div class="dp-unit"><input id="dpArea" type="text" inputmode="decimal" maxlength="8" autocomplete="off" aria-label="Общая площадь, м²" aria-describedby="dpHint"><span>м²</span></div></div>'+
+      selectField('dpTechnology', 'Технология', technologies)+selectField('dpKind', 'Проект', kinds)+
+      '<div class="dp-bar"><span id="dpCounter"></span><button type="button" class="dp-link" id="dpExpand"></button></div>'+
+      '<div id="dpParts"><p class="dp-note" id="dpSketch" hidden>Эскиз входит в АР. Состав самостоятельного эскизного проекта нужно согласовать.</p>'+rows.join('')+'</div>'+
+      '<div class="dp-price"><span>Стоимость проекта</span><strong id="dpPrice" aria-live="polite"></strong></div>'+
+      '<p id="dpHint" class="dp-note"></p><button type="button" class="dp-link" id="dpAdjust" aria-haspopup="dialog"></button>';
+    stages.innerHTML =
+      '<div class="card-title"><span class="dot"></span>Этапы проектирования</div>'+
+      '<div id="dpSteps"></div><p id="dpTerm" class="dp-note"></p>'+
+      '<button type="button" class="dp-primary" id="dpSave">Сохранить пресет</button>';
+    const dialog = document.createElement('dialog');
+    dialog.id = 'dpDialog';
+    dialog.setAttribute('aria-labelledby', 'dpTitle');
+    dialog.innerHTML =
+      '<form><div class="card-title" id="dpTitle">Стоимость проекта'+
+      '<button type="button" class="ovl-x" aria-label="Закрыть"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>'+
+      '<div class="field"><label for="dpAmount">Сумма, ₽</label><input id="dpAmount" type="text" inputmode="numeric" autocomplete="off" autofocus></div>'+
+      '<p id="dpWarning" role="alert"></p><button class="dp-primary" id="dpApply">Применить</button></form>';
+    document.body.append(dialog);
+    dialog.querySelector('.ovl-x').onclick = () => dialog.close();
+    dialog.querySelector('form').onsubmit = e => {
+      e.preventDefault();
+      const raw = get('dpAmount').value.replace(/\s/g, '');
+      if (!/^\d+$/.test(raw) || !Number.isSafeInteger(+raw) || +raw < 1) {
+        get('dpWarning').textContent = 'Введите целую сумму в рублях больше нуля.';
+        get('dpAmount').focus();
+        return;
+      }
+      state.override = +raw;
+      renderPrice();
+      dialog.close();
+      designChanged();
+    };
+    get('dpAdjust').onclick = () => {
+      get('dpAmount').value = total() || '';
+      get('dpWarning').textContent = '';
+      dialog.showModal();
+      get('dpAmount').select();
+    };
+    get('dpSave').onclick = () => { if (valid()) designSave(); };
+    get('dpBuilding').onclick = e => {
+      const button = e.target.closest('button');
+      if (!button || state.building === button.textContent) return;
+      state.building = button.textContent;
+      changed();
+    };
+    get('dpArea').oninput = e => {
+      state.area = e.target.value;
+      state.override = null;
+      renderPrice();
+      designChanged();
+    };
+    get('dpOther').oninput = e => { state.other = e.target.value; designChanged(); };
+    get('dpParts').onchange = e => {
+      const checked = new Set(state.selected), index = +e.target.dataset.section;
+      if (e.target.checked) checked.add(index); else checked.delete(index);
+      state.selected = available().filter(i => checked.has(i));
+      state.kind = kinds[checked.size === available().length ? 3 :
+        checked.size === 1 && checked.has(0) ? 1 : checked.size === 1 && checked.has(1) ? 2 : 4];
+      changed();
+    };
+    get('dpParts').onclick = e => {
+      const button = e.target.closest('button');
+      if (!button) return;
+      const index = +button.dataset.open;
+      if (expanded.has(index)) expanded.delete(index); else expanded.add(index);
+      renderSections();
+    };
+    get('dpExpand').onclick = () => {
+      const all = available(), collapse = all.every(i => expanded.has(i));
+      expanded.clear();
+      if (!collapse) all.forEach(i => expanded.add(i));
+      renderSections();
+    };
+    syncTechnology = bindMenu('dpTechnology', technologies, 'technology');
+    syncKind = bindMenu('dpKind', kinds, 'kind');
+    const dismiss = e => { if (menu && !menu.wrap.contains(e.target)) menu.close(); };
+    document.addEventListener('pointerdown', dismiss, true);
+    document.addEventListener('focusin', dismiss);
+    document.addEventListener('click', dismiss, true);
+    window.addEventListener('resize', () => menu?.position());
+    window.visualViewport?.addEventListener('resize', () => menu?.position());
+    restore();
+  }
+  const styles = `
+  :is(#designParameters,#designStages,#dpDialog){
+    --dp-ink:var(--bl-ink,var(--black));--dp-muted:var(--bl-ink3,var(--gray));
+    --dp-rule:var(--bl-rule,color-mix(in srgb,var(--black) 14%,transparent));
+    --dp-line:var(--bl-rule2,color-mix(in srgb,var(--black) 24%,transparent));
+    --dp-accent:var(--bl-acc,var(--green-dark));color:var(--dp-ink);min-width:0;
+  }
+  body.dark :is(#designParameters,#designStages,#dpDialog){--dp-accent:var(--bl-acc,var(--green-pale))}
+  :is(#designParameters,#designStages,#dpDialog) :focus-visible{outline:2px solid var(--dp-accent);outline-offset:2px}
+  #designParameters [hidden]{display:none!important}
+  #designParameters .custom-select-trigger{
+    width:100%;height:auto;min-height:44px;text-align:left;gap:6px;line-height:1.35;overflow-wrap:anywhere;
+  }
+  body.ui-blank #designParameters .custom-select-trigger{padding:6px 4px 6px 2px}
+  #designParameters .custom-select-trigger svg,#dpParts button svg{opacity:.65;flex:none;transition:transform .15s}
+  #designParameters [aria-expanded=true] svg{transform:rotate(180deg)}
+  #designParameters .custom-select-option{min-height:44px;overflow-wrap:anywhere}
+  #designParameters .custom-select-dropdown{overscroll-behavior:contain}
+  #designParameters .dp-key{outline:2px solid var(--dp-accent);outline-offset:-2px}
+  #dpBuilding button{min-height:44px;font-size:.81rem;padding-inline:3px;min-width:0;font-family:'Geologica',sans-serif}
+  #dpBuilding button::before{content:none}
+  #designParameters .dp-unit{position:relative;min-width:0}
+  #designParameters #dpArea{padding-right:40px;min-height:44px}
+  #designParameters .dp-unit span{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:.82rem;color:var(--dp-muted);pointer-events:none}
+  .dp-bar,.dp-price,.dp-part>div,.dp-part label,.dp-part button,.dp-step{display:flex;align-items:center;gap:8px}
+  .dp-bar{margin:14px 0 2px;justify-content:space-between}
+  #dpCounter{font-size:.7rem;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:var(--dp-muted)}
+  #designParameters .dp-link,.dp-part button{background:none;border:0;font:500 .82rem 'Geologica',sans-serif;color:var(--dp-accent);padding:0;cursor:pointer;min-height:44px}
+  #designParameters .dp-link:disabled{opacity:.55;cursor:default}
+  #designParameters .dp-link:enabled:hover{text-decoration:underline}
+  .dp-part,.dp-step{border-bottom:1px solid var(--dp-rule)}
+  .dp-part>div{min-height:49px}
+  .dp-part label{cursor:pointer;min-height:44px;flex:1;font-size:.86rem;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+  .dp-part button{font-size:.76rem;font-weight:400;color:var(--dp-muted);min-width:44px;justify-content:flex-end;gap:5px}
+  .dp-part input{appearance:none;width:17px;height:17px;border:1px solid var(--dp-line);margin:0;border-radius:4px;flex:none;display:grid;place-items:center;cursor:pointer}
+  .dp-part input:checked{background:var(--dp-accent);border-color:var(--dp-accent)}
+  .dp-part input:checked:before{content:'';width:5px;height:9px;border:solid var(--card-bg);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(43deg)}
+  .dp-part ul{margin:0;padding:4px 6px 14px 42px;font-size:.82rem;line-height:1.45;overflow-wrap:anywhere}
+  .dp-part li{padding:3px 0}
+  .dp-part li::marker{color:var(--dp-accent)}
+  .dp-price{margin:14px 0 6px;font-size:.88rem}
+  .dp-price:before{content:"";order:1;flex:1;border-bottom:2px dotted var(--dp-line);margin-top:7px}
+  .dp-price strong{order:2;font:600 1.25rem 'Unbounded',sans-serif;letter-spacing:-.02em;text-align:right;min-width:0;overflow-wrap:anywhere}
+  .dp-note,.dp-step small{color:var(--dp-muted);font-size:.76rem;line-height:1.5}
+  .dp-note{margin:6px 0 10px}
+  #designStages{margin-top:24px;border-top:1px solid var(--dp-rule);padding-top:24px}
+  .dp-step{align-items:baseline;gap:10px;padding:13px 0;font-size:.86rem;line-height:1.35}
+  .dp-step span{color:var(--dp-accent);font:600 .81rem 'Unbounded',sans-serif}
+  .dp-step div{min-width:0;overflow-wrap:anywhere}
+  .dp-step small{display:block;margin-top:4px}
+  .dp-step b{margin-left:auto;white-space:nowrap;font-weight:500}
+  .dp-primary{display:block;width:100%;min-height:44px;cursor:pointer;border:0;border-radius:8px;background:var(--dp-accent);color:var(--card-bg);font:550 .9rem 'Geologica',sans-serif;margin-top:16px}
+  .dp-primary:hover{filter:brightness(1.06)}
+  #dpDialog{background:var(--card-bg);width:min(430px,94vw);border:none;margin:auto;border-radius:16px;padding:20px}
+  #dpDialog::backdrop{background:rgba(0,0,0,.55)}
+  #dpDialog .ovl-x{background:none;color:var(--dp-muted);border:1px solid var(--dp-rule)}
+  #dpDialog #dpAmount{min-height:44px;font-size:16px}
+  #dpWarning{color:var(--dp-muted);font-size:.82rem}
+  @media(max-width:950px){
+    .dp-price{font-size:.8rem}.dp-price strong{font-size:1.1rem}
+    .dp-part label,.dp-step{font-size:.81rem}
+    .dp-part>div{gap:4px}
+    .dp-part button{gap:2px}
+  }
+  @media(max-width:370px){
+    #dpBuilding button{font-size:.74rem}
+    .dp-part label,.dp-step{font-size:.77rem}
+    .dp-part button{font-size:.7rem}
+    .dp-step{gap:6px}
+  }
+  `;
+  window.DesignParams = {init, snapshot, restore, reset: () => restore(), total, title, valid, isStandard};
+})();

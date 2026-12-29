@@ -1,0 +1,27 @@
+body:not(.tech-design) :is(#designParameters,#designStages,#designStatus),
+body.tech-design #projectCard > :not(#designParameters),
+body.tech-design :is(#designHeading,#resultCard,#imageCanvasCard,#breakdownCard,#optionSections,#sideNav,#totalStrip,#presetChip,#resetDropdownMenu>:not(.reset-all-item)) { display:none!important }
+.tech-dot.t-design{background:#658ba7}
+body.tech-design #projectCard {overflow:visible}
+body.tech-design .contract-data-row {flex-wrap:wrap}
+body.tech-design #designStatus{margin:12px 0 0;font-size:.79rem;line-height:1.5;color:var(--bl-ink3,var(--gray))}
+body.tech-design #headerBtns :is(#globalHideBtn,#komplBtn){pointer-events:none;opacity:.45}
+body.tech-design #techTitle{color:inherit;font-style:normal}
+#boardPanel.show-design :is(#boardTabs,#boardCols,.dsk-bar>.dsk-seg:not(#boardKind)){display:none!important}
+#designBoard .dsk-board{grid-template-columns:repeat(3,minmax(210px,1fr))}
+#designBoard .design-board-card{padding:14px;background:var(--pc-bg);border:1px solid var(--pc-line);border-radius:11px}
+#designBoard button.design-load{display:grid;text-align:left;gap:6px;width:100%;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;overflow-wrap:anywhere}
+#designBoard .dsk-foot button{background:none;padding:4px 6px;color:var(--pc-acc);font:500 .8rem Geologica,sans-serif;border:0;cursor:pointer;min-height:38px}
+#designBoard button:focus-visible,#designBoard button:hover{outline:1px solid var(--pc-acc);outline-offset:2px;border-radius:6px}
+#boardKind button{min-height:34px}
+@media(max-width:700px){
+  #designBoard .dsk-board{grid-template-columns:minmax(0,1fr)}
+  #boardKind{width:100%}
+  #boardKind button{padding:0 3px;flex:1}
+  #boardPanel .dsk-srch.open{max-width:100%}
+}
+@media(min-width:365px){
+  body.tech-design .page-wrap .field.contract-field{min-width:0;flex:1 1 0}
+}
+#designBoard .design-load .dsk-cl{font-weight:600}
+#designBoard .design-load .dsk-nm2{line-height:1.45}

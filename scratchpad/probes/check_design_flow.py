@@ -1,0 +1,90 @@
+"""Офлайн-проверка проектирования на вымышленных данных, без запросов в базу."""
+import os
+from pathlib import Path
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright
+from check_shared_lock_btn import ЗАГЛУШКА, ТАБЛИЦЫ_JS
+
+ROOT = Path(__file__).resolve().parents[2]
+ORIGIN = 'https://test.calculator.baniamsk.ru/'
+
+
+def serve(route):
+    path = ROOT / (urlparse(route.request.url).path.lstrip('/') or 'index.html')
+    if route.request.url.startswith(ORIGIN) and path.resolve().is_relative_to(ROOT) and path.is_file():
+        return route.fulfill(path=path)
+    return route.abort()
+
+
+def run(p):
+    errors = []
+    p.on('pageerror', lambda e: errors.append(str(e)))
+    p.route('**/*', serve)
+    p.add_init_script(ЗАГЛУШКА + '\n' + ТАБЛИЦЫ_JS)
+    p.set_default_timeout(10000)
+    def login():
+        p.goto(ORIGIN, timeout=35000)
+        p.wait_for_function('!!window._sbProfile && !!_sbUser')
+        p.wait_for_timeout(900)
+        p.evaluate("Object.assign(window._sbProfile,{role:'manager',is_active:true})")
+        p.evaluate("applyUiStyle('blank',false)")
+    login()
+    p.click('#techSelectTrigger')
+    p.click('[data-tech=design]')
+    p.wait_for_selector('#dpArea')
+    assert p.evaluate('designPrice()') == 220000
+    p.fill('#dpArea', '65')
+    assert p.evaluate('ppState[1].amounts') == [111750, 55875, 55875]
+    p.click('#btnContractData')
+    p.fill('#dcClient', 'Тестовый Клиент')
+    p.fill('#cdPhone', '70001234567')
+    p.fill('#cdEmail', 'test@example.org')
+    p.fill('#designNum', '12345678')
+    p.fill('#designDate', '2026-12-06')
+    p.click('#dcStore')
+    contact = p.evaluate('DesignContacts.snapshot()')
+    assert contact
+    p.evaluate('closeContractDataModal()')
+    p.click('#dpSave')
+    p.click('.design-board-card .dsk-foot button:first-child')
+    key = p.evaluate('activePresetId')
+    assert p.evaluate('designRecords()[activePresetId].designStage') == 'active'
+    p.click('.design-load')
+    p.click('#paymentPlanBtn')
+    parts = p.locator('#designPayPlan input')
+    parts.nth(0).fill('40')
+    parts.nth(1).fill('35')
+    p.click('#designPayPlan button')
+    p.fill('#contractNumber', '12345679')
+    p.evaluate('автосохранитьПресет()')
+    assert p.evaluate('designRecords()[activePresetId].state.contractNumber') == '12345679'
+    assert p.evaluate('!_пресеты[activePresetId] && !_очередь()[activePresetId]')
+    login()
+    p.evaluate('id=>loadPreset(id)', key)
+    p.wait_for_selector('#dpArea')
+    assert p.evaluate('DesignContacts.snapshot()') == contact
+    assert p.evaluate('designPrice()') == 223500
+    assert p.evaluate('invoiceAccess() && !markAccess("contract")')
+    assert p.evaluate('invoiceModel().total') == 89400
+    p.click('#printPreviewWrap')
+    p.wait_for_selector('#invoicePanel')
+    p.evaluate('closePrintPreview()')
+    p.evaluate("switchTech('frame',{вЖурнал:true})")
+    assert p.evaluate("currentTech==='frame' && !activePresetId")
+    assert p.evaluate("DesignContacts.snapshot()") == contact
+    assert not p.input_value('#contractNumber')
+    p.evaluate("switchTech('steam',{вЖурнал:true})")
+    assert p.evaluate("currentTech==='steam' && !document.body.classList.contains('tech-design')")
+    p.evaluate('id=>loadPreset(id)', key)
+    assert p.evaluate('invoiceModel().total') == 89400
+    p.evaluate('window._sbProfile.is_active=false')
+    assert not p.evaluate('invoiceAccess() || markAccess("invoice")')
+    assert not errors, errors
+    print('OK: Design, contact, board, payment, reload, invoice, frame, steam and access')
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv('BM_CHROMIUM', '/usr/bin/chromium'))
+        run(browser.new_page(viewport={'width': 390, 'height': 844}, locale='ru-RU'))
+        browser.close()
