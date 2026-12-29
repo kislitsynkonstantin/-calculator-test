@@ -420,7 +420,10 @@ function parts(){
  }).join('')
  update()
 }
+const contactChosen='Контакт выбран. Сохраните пресет, чтобы он появился в карточке заказчика.'
+const defaultStatus=id('status').textContent
 function update(){
+ if(!link&&id('status').textContent===contactChosen)id('status').textContent=defaultStatus
  const m=Number(value('area').replace(',','.')),valid=/^\d+([.,]\d{1,2})?$/.test(value('area'))&&m>0
  const base=sample()&&m>=64,empty=!selected.length&&kind.selectedIndex!==0
  amount=(!valid||empty)?null:(override??(base?220000+Math.round((m-64)*3500):null))
@@ -550,7 +553,7 @@ function applyPerson(c){
 }
 function fillClient(fields,key){
  setClient(fields,key);close()
- id('status').textContent=key?'Контакт выбран. Сохраните пресет, чтобы он появился в карточке заказчика.':'Данные заполнены только для этого пресета.'
+ id('status').textContent=key?contactChosen:'Данные заполнены только для этого пресета.'
  id('details').scrollIntoView({block:'nearest'})
 }
 function contactFields(){
