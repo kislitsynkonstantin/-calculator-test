@@ -34,7 +34,7 @@ def check(b):
    const c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=230;c.height=body.stamp?230:155;
    ctx.fillStyle=ctx.strokeStyle='#224bc0';ctx.lineWidth=4;ctx.font='bold 32px Arial';ctx.fillText('ОБРАЗЕЦ',32,c.height/2);
    if(body.stamp){ctx.beginPath();ctx.arc(115,115,105,0,2*Math.PI);ctx.stroke()}
-   return {data:{[Object.keys(body)[0]]:c.toDataURL()}}}};
+   return {data:{[body.stamp?'stamp':'signature']:c.toDataURL()}}}};
  window.alerts=[];showToast=s=>alerts.push(s);window.confirm=()=>true;
  }""")
  p.wait_for_timeout(1400)
@@ -70,7 +70,33 @@ def check(b):
   assert e("htmlОткрытогоДокумента().includes('vega-signature') && htmlОткрытогоДокумента().includes('vega-stamp')")
   e("switchPaymentMode('cash')")
   assert not e("!!currentMarks('cash')")
-  toggle('cash','signature');toggle('cash','stamp');shot('cash')
+  assert e('''()=>{
+    const profile=window._sbProfile,role=profile.role,active=profile.is_active;
+    try{
+      for(const r of ['manager','editor','admin','specialist']){
+        profile.role=r;
+        const ok=['admin','specialist'].includes(r);
+        if(markAccess('cash')!==ok || !!markControls('cash','')!==ok ||
+           batchMarks([{к:'cash'}]).has('cash')!==ok)return false;
+      }
+      profile.role='admin';profile.is_active=false;
+      return !markAccess('cash')&&!currentMarks('cash');
+    }finally{profile.role=role;profile.is_active=active}
+  }''')
+  shot('cash-off')
+  toggle('cash','signature');shot('cash-sign')
+  toggle('cash','stamp');shot('cash')
+  sig=p.locator('[data-marks="cash"] [data-mark="signature"]:visible')
+  sig.uncheck()
+  assert e("!htmlОткрытогоДокумента().includes('vega-signature') && htmlОткрытогоДокумента().includes('vega-stamp')")
+  shot('cash-stamp')
+  toggle('cash','signature')
+  p.wait_for_timeout(500)
+  frame=p.frame_locator('#contractPreviewDoc iframe')
+  frame.locator('.rc .mp .vega-stamp').wait_for(state='attached')
+  p.locator('#contractPreviewDoc iframe').evaluate("el=>el.scrollIntoView({block:'end'})")
+  shot('cash-sheet')
+  p.locator('[data-marks="cash"]').evaluate("el=>el.scrollIntoView({block:'center'})")
   assert e("""()=>{
     const docs=[{к:'cash'},{к:'invoice'},{к:'contract-1'}], saved=currentMarks('batch');
     const all=batchMarks(docs);
@@ -82,13 +108,19 @@ def check(b):
   print(w,errors,e('alerts'))
   for k in ['cash','invoice','spec','contract-1','rules','consent']:
    print(k,e("""async k=>{const h=await htmlДокументаКомплекта(k);try{const html=markDocument(h,k,currentMarks('batch'));return [html.length,(html.match(/vega-signature/g)||[]).length,(html.match(/vega-stamp/g)||[]).length]}catch(err){return String(err)}}""",k))
-  assert e("""()=>{const d=new DOMParser().parseFromString(htmlОткрытогоДокумента(),'text/html');return d.querySelectorAll('.sg .vega-signature').length===2&&[...d.querySelectorAll('.sg .vega-signature')].every(i=>i.closest('.sg').innerText.includes('бухгалтер'))}""")
+  assert e("""()=>{const d=new DOMParser().parseFromString(htmlОткрытогоДокумента(),'text/html');return d.querySelectorAll('.rc .mp .vega-stamp').length===1 &&
+    d.querySelectorAll('.vega-stamp').length===1 &&
+    [...d.querySelectorAll('.sg:not([data-accountant])')].every(x=>!x.querySelector('img')&&!x.querySelector('.n').textContent.trim()) &&
+    d.querySelectorAll('.sg .vega-signature').length===2&&[...d.querySelectorAll('.sg .vega-signature')].every(i=>i.closest('.sg').innerText.includes('бухгалтер'))}""")
   if w==1440:
    e("printMarks.delete(markKey('cash'));printMarks.delete(markKey('invoice'))")
    with p.expect_download(timeout=60000) as download:
     print(e("""async()=>{const d=документыКомплекта().filter(x=>['contract-1','spec','spec-1','cash'].includes(x.к));await downloadMarkedBatch(d,batchMarks(d));return alerts}"""))
    file=download.value.path()
-   with fitz.open(file) as doc:print('pages',len(doc))
+   with fitz.open(file) as doc:
+    print('pages',len(doc))
+    widths=sorted(round((item['bbox'][2]-item['bbox'][0])*25.4/72,1) for item in doc[-1].get_image_info() if item['width']==230)
+    assert widths==[28,28,39.6],widths
    if os.getenv('BM_SHOTS'):download.value.save_as('/tmp/kitmarks-test.pdf')
    e("switchPaymentMode('invoice')")
    with p.expect_download(timeout=60000) as down:

@@ -27,8 +27,7 @@ function designChanged(resetPlan=false){
   if(currentTech !== 'design')return;
   if(resetPlan){
     ppState={};
-    delete _ордер.отмечены[1];
-    delete _ордер.суммы[1];
+    designClearPaymentSelection();
   }
   designCalc();
   пометитьПресетГрязным();
@@ -69,10 +68,11 @@ function designSnapshot(){
     design:DesignParams.snapshot(),project:{name:designTitle(),data:[...designProject]},
     totalNum:price,total:fmt(price),checkedOptions:{},customOptions:{},
     manager:designEl('managerName').value, client:designEl('clientName').value.trim(),
-    contractNumber:designEl('contractNumber').value.trim(),contractDate:designEl('contractDate').value,
+    contractNumber:designContractBase(designEl('contractNumber').value),contractDate:designEl('contractDate').value,
     contactId:window.DesignContacts?.snapshot() || null,
     contractData:Object.fromEntries(CD_FIELDS.map(([k])=>[k,designEl(k).value])),
     contractsConfig:structuredClone(contractsConfig),ppState:structuredClone(ppState),
+    paymentOverride:paymentOverride && {...paymentOverride},
     cashOrder:ордерДляСохранения(),invoice:structuredClone(invoiceState)
   };
 }
@@ -89,8 +89,15 @@ function designRestore(state) {
   contractsConfig=составПоУмолчанию();
   contractsNextId=2;
   ppState=structuredClone(state.ppState||{});
+  const steps=state.contractsConfig?.[0]?.payments;
+  if (Array.isArray(steps) && steps.length && steps.length===ppState[1]?.amounts?.length) {
+    contractsConfig[0].payments=steps.map((step,i)=>({
+      label:String(step?.label||'Этап '+(i+1)),sub:String(step?.sub||''),
+      pct:ppState[1].pcts?.[i]||0,custom:!!step?.custom
+    }));
+  }
   invoiceState=state.invoice?.byContract ? structuredClone(state.invoice) : {byContract:{}};
-  paymentOverride=null;
+  paymentOverride=state.paymentOverride?.mode==='cash' ? {base:'invoice',mode:'cash'} : null;
   ордерИзСохранённого(state.cashOrder);
   designEl('designStatus').textContent=designHint;
   designCalc();

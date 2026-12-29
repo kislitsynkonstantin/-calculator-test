@@ -101,11 +101,11 @@
     done(person);
   }
   function show(title, html) {
-    dialog.innerHTML = `<header><h2 id="dcTitle">${title}</h2><button type="button" id="dcClose" aria-label="Закрыть">${icon('close')}</button></header>${html}<div id="dcError" role="status"></div>`;
+    dialog.innerHTML = `<header><h2 id="dcTitle">${title}</h2><button type="button" id="dcClose" class="ovl-x" aria-label="Закрыть"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></header>${html}<div id="dcError" role="status"></div>`;
     el('dcClose').onclick = () => dialog.close();
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
-    el('dcClose').focus({preventScroll:true});
+    dialog.focus({preventScroll:true});
   }
   const avatar = c => '<span class="dc-avatar" aria-hidden="true">' + esc(c.clientName.split(/\s+/).slice(0,2).map(t => t[0]).join('').toUpperCase()) + '</span>';
   function related() {
@@ -189,7 +189,7 @@
     style.textContent = `
       .dc-wrap {position:relative;min-width:0;flex:1}
       .dc-wrap #clientName {padding-right:45px!important;min-height:44px}
-      :is(#dcBook,#dcAttached,#dcActions button,#dcNotice button,#dcDialog button) {display:inline-flex;justify-content:center;align-items:center;gap:7px;min-height:40px;border:none;background:none;padding:0;cursor:pointer;color:var(--bl-acc,var(--green-dark));font:500 13px Geologica,sans-serif}
+      :is(#dcBook,#dcAttached,#dcActions button,#dcNotice button,#dcDialog button:where(:not(.ovl-x))) {display:inline-flex;justify-content:center;align-items:center;gap:7px;min-height:40px;border:none;background:none;padding:0;cursor:pointer;color:var(--bl-acc,var(--green-dark));font:500 13px Geologica,sans-serif}
       button#dcBook {position:absolute;top:50%;transform:translateY(-50%);right:0;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,var(--bl-tint,var(--green-bg)) 53%,transparent 55%)}
       #dcBook svg {width:19px;height:19px}
       #dcAttached {align-self:flex-end;justify-self:end;min-height:36px;font-size:12px}
@@ -199,7 +199,9 @@
       #dcDialog {position:fixed;inset:0;margin:auto;width:min(488px,94%);max-height:90dvh;padding:17px 20px 20px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--bl-rule2,var(--green-pale));border-radius:16px;background:var(--bl-sheet,var(--card-bg));color:var(--bl-ink,var(--black));font:400 14px/1.45 Geologica,sans-serif;overflow-wrap:anywhere}
       #dcDialog::backdrop {background:rgba(0,0,0,.48)}
       #dcDialog h2 {font:600 16px Unbounded,sans-serif;margin:0;color:inherit}
-      #dcClose {width:40px;flex:none;margin-right:-9px}
+      #dcDialog .ovl-x {border:1px solid var(--bl-rule,var(--border));color:var(--bl-ink2,var(--gray));background:none;box-shadow:none}
+      #dcDialog .ovl-x svg {color:inherit}
+      #dcDialog .ovl-x:focus-visible {outline-offset:2px;border-radius:8px}
       #dcDialog svg {flex:none}
       #dcDialog :is(p,small,label,svg),#dcNotice,#dcError,.dc-minor {color:var(--bl-ink2,var(--gray));font-size:12px}
       #dcDialog p,#dcNotice:not(:empty),#dcError:not(:empty) {margin-top:10px}

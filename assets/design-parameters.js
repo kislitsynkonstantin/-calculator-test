@@ -14,22 +14,23 @@
   ];
   const defaults = () => ({
     building: buildings[0], other: '', area: '64', technology: technologies[0],
-    kind: kinds[3], selected: [0,1,2,3,4], override: null
+    kind: kinds[3], selected: [0,1,2,3,4], override: null, days: {}
   });
   let state = defaults(), initialized = false, menu = null;
   const expanded = new Set();
-  const snapshot = () => ({...state, selected: state.selected.slice()});
+  const snapshot = () => ({...state, selected: state.selected.slice(), days: {...state.days}});
   const available = () => state.technology === technologies[0] ? [0,1,2,3,4] : [0,1,3,4];
   const isStandard = () => state.kind === kinds[3] && state.technology === technologies[0]
     && state.building === buildings[0] && state.selected.length === 5;
   const parseArea = () => /^\d+([.,]\d{1,2})?$/.test(state.area.trim()) ? Number(state.area.replace(',','.')) : 0;
   const empty = () => state.kind !== kinds[0] && !state.selected.length;
-  function total() {
+  function calculatedPrice() {
     const area = parseArea();
-    if (!area || empty()) return 0;
-    if (state.override) return state.override;
     // Единственная известная ставка относится к полному рабочему проекту бани из клеёного бруса от 64 м².
     return isStandard() && area >= 64 ? 220000 + Math.round((area - 64) * 3500) : 0;
+  }
+  function total() {
+    return parseArea() && !empty() ? state.override ?? calculatedPrice() : 0;
   }
   function title() {
     const object = state.building === buildings[2] ? (state.other.trim() || 'Объект') : state.building;
@@ -40,7 +41,7 @@
     if (state.building === buildings[2] && !state.other.trim()) {
       warning = 'Укажите название объекта.'; target = 'dpOther';
     } else if (!parseArea() || !total()) {
-      warning = get('dpHint').textContent; target = !parseArea() ? 'dpArea' : empty() ? 'dpKind' : 'dpAdjust';
+      warning = get('dpHint').textContent; target = !parseArea() ? 'dpArea' : empty() ? 'dpKind' : 'dpAmount';
     }
     if (!warning) return true;
     get(target).focus();
@@ -140,28 +141,74 @@
       row.querySelector('ul').hidden = !expanded.has(i);
     });
   }
+  // Срок принадлежит составу этапа, а не его месту в списке.
   function renderStages() {
     const steps = [], has = i => state.selected.includes(i);
-    if (has(0)) steps.push([sections[0][0], 'С даты подписания договора', 20]);
+    if (state.kind === kinds[0]) steps.push(['sketch', kinds[0], '', null]);
+    if (has(0)) steps.push(['ar', sections[0][0], 'С даты подписания договора', 20]);
     const kr = [1,2].filter(has), eng = [3,4].filter(has);
-    if (kr.length) steps.push([kr.length === 2 ? 'КР и разбрусовка' : sections[kr[0]][0], has(0) ? 'После готовности АР' : '', kr.length === 2 ? 25 : null]);
-    if (eng.length) steps.push([eng.map(i => sections[i][1]).join(' и '), 'Внутренние сети', eng.length === 2 ? 20 : null]);
-    get('dpSteps').innerHTML = steps.map(([name, desc, days], i) =>
-      '<div class="dp-step"><span>0'+(i+1)+'</span><div>'+name+'<small>'+desc+'</small></div><b>'+(days ? days+' раб. дн.' : 'Уточнить')+'</b></div>').join('');
-    get('dpTerm').textContent = steps.length ? 'Сроки по образцу договора. Время на согласование заказчиком не входит.' : 'Этапы и сроки пока не определены.';
+    if (kr.length) steps.push([kr.length === 2 ? 'kr' : has(1) ? 'structure' : 'timber',
+      kr.length === 2 ? 'КР и разбрусовка' : sections[kr[0]][0], has(0) ? 'После готовности АР' : '', kr.length === 2 ? 25 : null]);
+    if (eng.length) steps.push([eng.length === 2 ? 'eng' : has(3) ? 'networks' : 'electric',
+      eng.map(i => sections[i][1]).join(' и '), 'Внутренние сети', eng.length === 2 ? 20 : null]);
+    get('dpSteps').innerHTML = steps.map(([key, name, desc, days], i) =>
+      '<div class="dp-step"><span>0'+(i+1)+'</span><div>'+name+(desc ? '<small>'+desc+'</small>' : '')+'</div>'+
+      '<label><input class="pp-pct" data-stage="'+key+'" data-default="'+(days ?? '')+'" aria-label="'+name+', рабочих дней" '+
+      'type="text" inputmode="numeric" autocomplete="off" placeholder="—" value="'+(state.days[key] ?? days ?? '')+'">раб. дн.</label></div>').join('');
+    get('dpTerm').textContent = steps.length ? 'Время на согласование заказчиком не входит в срок проектирования.' : 'Этапы и сроки пока не определены.';
   }
-  function renderPrice() {
-    const price = total();
+  function renderPrice(editing = false) {
+    const price = total(), amount = get('dpAmount');
     const invalid = !parseArea();
-    get('dpPrice').textContent = price ? price.toLocaleString('ru-RU') + ' ₽' : '—';
+    if (!editing) amount.value = price ? price.toLocaleString('ru-RU') : '';
+    amount.disabled = invalid || empty();
     get('dpArea').setAttribute('aria-invalid', String(invalid));
     get('dpHint').textContent = invalid ? 'Введите площадь больше нуля, до двух знаков после запятой.'
       : empty() ? 'Выберите хотя бы один раздел.'
       : state.override ? 'Сумма задана вручную для этого варианта.'
       : price ? 'Предварительно по образцу договора. 64 м² — 220 000 ₽. Каждый дополнительный м² — 3 500 ₽.'
       : 'Для этого варианта нет базовой цены. Укажите сумму вручную.';
-    get('dpAdjust').disabled = invalid || empty();
-    get('dpAdjust').textContent = price ? 'Изменить сумму' : 'Указать сумму';
+    get('dpAuto').hidden = !state.override || !calculatedPrice();
+  }
+  function bindNumbers(root) {
+    const field = el => el.id === 'dpAmount' || el.hasAttribute('data-stage');
+    root.addEventListener('focusin', e => {
+      if (field(e.target)) e.target.select();
+    });
+    root.addEventListener('keydown', e => {
+      if (field(e.target) && e.key === 'Enter') {
+        e.preventDefault();
+        e.target.blur();
+      }
+    });
+    root.addEventListener('input', e => {
+      const input = e.target;
+      if (!field(input)) return;
+      const raw = input.value.replace(/\s/g, '');
+      const invalid = raw !== '' && (!/^\d+$/.test(raw) || !Number.isSafeInteger(+raw) || +raw <= 0);
+      input.setAttribute('aria-invalid', String(invalid));
+      if (invalid) return;
+      if (input.id === 'dpAmount') {
+        fmtInput(input);
+        state.override = raw ? +raw : null;
+        renderPrice(true);
+        designChanged();
+      } else {
+        if (raw) state.days[input.dataset.stage] = +raw;
+        else delete state.days[input.dataset.stage];
+        пометитьПресетГрязным();
+      }
+    });
+    root.addEventListener('focusout', e => {
+      const input = e.target;
+      if (!field(input)) return;
+      if (input.getAttribute('aria-invalid') === 'true') {
+        input.removeAttribute('aria-invalid');
+        showToast('Введите целое число больше нуля');
+      }
+      if (input.id === 'dpAmount') renderPrice();
+      else input.value = state.days[input.dataset.stage] ?? input.dataset.default;
+    });
   }
   function render() {
     syncTechnology();
@@ -184,7 +231,6 @@
   function restore(saved) {
     if (!initialized) init();
     menu?.close();
-    if (get('dpDialog').open) get('dpDialog').close();
     state = defaults();
     if (saved && typeof saved === 'object') {
       if (buildings.includes(saved.building)) state.building = saved.building;
@@ -193,6 +239,9 @@
       state.area = String(saved.area ?? '').slice(0,8);
       state.other = typeof saved.other === 'string' ? saved.other.slice(0,100) : '';
       state.selected = [[], [0], [1], available(), available().filter(i => Array.isArray(saved.selected) && saved.selected.includes(i))][kinds.indexOf(state.kind)];
+      for (const key of ['ar','kr','eng','structure','timber','networks','electric','sketch']) {
+        if (Number.isSafeInteger(saved.days?.[key]) && saved.days[key] > 0) state.days[key] = saved.days[key];
+      }
       if (Number.isSafeInteger(saved.override) && saved.override > 0) state.override = saved.override;
     }
     expanded.clear();
@@ -222,40 +271,20 @@
       selectField('dpTechnology', 'Технология', technologies)+selectField('dpKind', 'Проект', kinds)+
       '<div class="dp-bar"><span id="dpCounter"></span><button type="button" class="dp-link" id="dpExpand"></button></div>'+
       '<div id="dpParts"><p class="dp-note" id="dpSketch" hidden>Эскиз входит в АР. Состав самостоятельного эскизного проекта нужно согласовать.</p>'+rows.join('')+'</div>'+
-      '<div class="dp-price"><span>Стоимость проекта</span><strong id="dpPrice" aria-live="polite"></strong></div>'+
-      '<p id="dpHint" class="dp-note"></p><button type="button" class="dp-link" id="dpAdjust" aria-haspopup="dialog"></button>';
+      '<label class="dp-price"><span>Стоимость проекта</span><strong id="dpPrice">'+
+      '<input type="text" inputmode="numeric" autocomplete="off" aria-label="Стоимость проекта, ₽" aria-describedby="dpHint" id="dpAmount" class="pp-amt" placeholder="Сумма">₽</strong></label>'+
+      '<p id="dpHint" class="dp-note"></p><button type="button" class="dp-link" id="dpAuto" hidden>Вернуть расчётную стоимость</button>';
     stages.innerHTML =
       '<div class="card-title"><span class="dot"></span>Этапы проектирования</div>'+
       '<div id="dpSteps"></div><p id="dpTerm" class="dp-note"></p>'+
       '<button type="button" class="dp-primary" id="dpSave">Сохранить пресет</button>';
-    const dialog = document.createElement('dialog');
-    dialog.id = 'dpDialog';
-    dialog.setAttribute('aria-labelledby', 'dpTitle');
-    dialog.innerHTML =
-      '<form><div class="card-title" id="dpTitle">Стоимость проекта'+
-      '<button type="button" class="ovl-x" aria-label="Закрыть"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>'+
-      '<div class="field"><label for="dpAmount">Сумма, ₽</label><input id="dpAmount" type="text" inputmode="numeric" autocomplete="off" autofocus></div>'+
-      '<p id="dpWarning" role="alert"></p><button class="dp-primary" id="dpApply">Применить</button></form>';
-    document.body.append(dialog);
-    dialog.querySelector('.ovl-x').onclick = () => dialog.close();
-    dialog.querySelector('form').onsubmit = e => {
-      e.preventDefault();
-      const raw = get('dpAmount').value.replace(/\s/g, '');
-      if (!/^\d+$/.test(raw) || !Number.isSafeInteger(+raw) || +raw < 1) {
-        get('dpWarning').textContent = 'Введите целую сумму в рублях больше нуля.';
-        get('dpAmount').focus();
-        return;
-      }
-      state.override = +raw;
+    bindNumbers(root);
+    bindNumbers(stages);
+    get('dpAuto').onclick = () => {
+      state.override = null;
       renderPrice();
-      dialog.close();
       designChanged();
-    };
-    get('dpAdjust').onclick = () => {
-      get('dpAmount').value = total() || '';
-      get('dpWarning').textContent = '';
-      dialog.showModal();
-      get('dpAmount').select();
+      get('dpAmount').focus();
     };
     get('dpSave').onclick = () => { if (valid()) designSave(); };
     get('dpBuilding').onclick = e => {
@@ -303,14 +332,14 @@
     restore();
   }
   const styles = `
-  :is(#designParameters,#designStages,#dpDialog){
+  :is(#designParameters,#designStages){
     --dp-ink:var(--bl-ink,var(--black));--dp-muted:var(--bl-ink3,var(--gray));
     --dp-rule:var(--bl-rule,color-mix(in srgb,var(--black) 14%,transparent));
     --dp-line:var(--bl-rule2,color-mix(in srgb,var(--black) 24%,transparent));
     --dp-accent:var(--bl-acc,var(--green-dark));color:var(--dp-ink);min-width:0;
   }
-  body.dark :is(#designParameters,#designStages,#dpDialog){--dp-accent:var(--bl-acc,var(--green-pale))}
-  :is(#designParameters,#designStages,#dpDialog) :focus-visible{outline:2px solid var(--dp-accent);outline-offset:2px}
+  body.dark :is(#designParameters,#designStages){--dp-accent:var(--bl-acc,var(--green-pale))}
+  :is(#designParameters,#designStages) :focus-visible{outline:2px solid var(--dp-accent);outline-offset:2px}
   #designParameters [hidden]{display:none!important}
   #designParameters .custom-select-trigger{
     width:100%;height:auto;min-height:44px;text-align:left;gap:6px;line-height:1.35;overflow-wrap:anywhere;
@@ -344,7 +373,10 @@
   .dp-part li::marker{color:var(--dp-accent)}
   .dp-price{margin:14px 0 6px;font-size:.88rem}
   .dp-price:before{content:"";order:1;flex:1;border-bottom:2px dotted var(--dp-line);margin-top:7px}
-  .dp-price strong{order:2;font:600 1.25rem 'Unbounded',sans-serif;letter-spacing:-.02em;text-align:right;min-width:0;overflow-wrap:anywhere}
+  .dp-price strong{order:2;display:flex;align-items:baseline;gap:5px;font:600 1.15rem 'Unbounded',sans-serif;letter-spacing:-.02em;min-width:0}
+  #designParameters #dpAmount{font:inherit;letter-spacing:inherit;min-width:0;width:100%;max-width:9em;min-height:44px}
+  #designStages [data-stage]{width:3.3em!important;min-height:44px;text-align:center;font-size:16px}
+  #designParameters #dpAmount[aria-invalid=true],#designStages [data-stage][aria-invalid=true]{border-color:var(--red,#c34f44)}
   .dp-note,.dp-step small{color:var(--dp-muted);font-size:.76rem;line-height:1.5}
   .dp-note{margin:6px 0 10px}
   #designStages{margin-top:24px;border-top:1px solid var(--dp-rule);padding-top:24px}
@@ -352,16 +384,12 @@
   .dp-step span{color:var(--dp-accent);font:600 .81rem 'Unbounded',sans-serif}
   .dp-step div{min-width:0;overflow-wrap:anywhere}
   .dp-step small{display:block;margin-top:4px}
-  .dp-step b{margin-left:auto;white-space:nowrap;font-weight:500}
+  .dp-step label{display:flex;align-items:baseline;gap:5px;margin-left:auto;white-space:nowrap;font-weight:500;color:var(--dp-muted)}
   .dp-primary{display:block;width:100%;min-height:44px;cursor:pointer;border:0;border-radius:8px;background:var(--dp-accent);color:var(--card-bg);font:550 .9rem 'Geologica',sans-serif;margin-top:16px}
   .dp-primary:hover{filter:brightness(1.06)}
-  #dpDialog{background:var(--card-bg);width:min(430px,94vw);border:none;margin:auto;border-radius:16px;padding:20px}
-  #dpDialog::backdrop{background:rgba(0,0,0,.55)}
-  #dpDialog .ovl-x{background:none;color:var(--dp-muted);border:1px solid var(--dp-rule)}
-  #dpDialog #dpAmount{min-height:44px;font-size:16px}
-  #dpWarning{color:var(--dp-muted);font-size:.82rem}
   @media(max-width:950px){
-    .dp-price{font-size:.8rem}.dp-price strong{font-size:1.1rem}
+    .dp-price{font-size:.8rem}.dp-price strong{font-size:1rem}
+    #designParameters #dpAmount{max-width:8.2em}
     .dp-part label,.dp-step{font-size:.81rem}
     .dp-part>div{gap:4px}
     .dp-part button{gap:2px}

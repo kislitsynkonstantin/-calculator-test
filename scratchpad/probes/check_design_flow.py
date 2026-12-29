@@ -33,14 +33,29 @@ def run(p):
     p.click('[data-tech=design]')
     p.wait_for_selector('#dpArea')
     assert p.evaluate('designPrice()') == 220000
+    assert not p.is_visible('#dcAttached')
+    assert 'radial-gradient' in p.evaluate("getComputedStyle(document.getElementById('dcBook')).backgroundImage")
+    p.click('#dcBook')
+    assert p.locator('#dcClose').bounding_box()['width'] == 28
+    p.click('#dcClose')
     p.fill('#dpArea', '65')
     assert p.evaluate('ppState[1].amounts') == [111750, 55875, 55875]
+    p.fill('#dpAmount', '310000')
+    p.locator('#dpAmount').blur()
+    assert p.evaluate('designPrice()') == 310000
+    p.click('#dpAuto')
+    assert p.evaluate('designPrice()') == 223500
+    p.fill('#dpSteps input[data-stage=ar]', '18')
+    p.fill('#contractDate', '2026-12-06')
     p.click('#btnContractData')
     p.fill('#dcClient', 'Тестовый Клиент')
     p.fill('#cdPhone', '70001234567')
     p.fill('#cdEmail', 'test@example.org')
     p.fill('#designNum', '12345678')
-    p.fill('#designDate', '2026-12-06')
+    p.locator('#designNum').blur()
+    assert not p.locator('#designDate').count()
+    assert p.input_value('#designNum') == '12345678-ПР'
+    assert p.input_value('#contractDate') == '2026-12-06'
     p.click('#dcStore')
     contact = p.evaluate('DesignContacts.snapshot()')
     assert contact
@@ -51,10 +66,18 @@ def run(p):
     assert p.evaluate('designRecords()[activePresetId].designStage') == 'active'
     p.click('.design-load')
     p.click('#paymentPlanBtn')
-    parts = p.locator('#designPayPlan input')
-    parts.nth(0).fill('40')
-    parts.nth(1).fill('35')
-    p.click('#designPayPlan button')
+    p.click('#ppPanel .pp-addwrap button')
+    assert p.evaluate('ppState[1].amounts.length') == 4
+    p.click('#ppPanel [onclick^=ppReset]')
+    assert not p.evaluate('designPlanBalanced()')
+    p.click('#ppPanel [onclick^=ppDistribute]')
+    assert p.evaluate('ppState[1].amounts') == [111750,55875,55875]
+    for i, value in enumerate(['40','35']):
+        part = p.locator(f'#pprow_1_{i} .pp-pct')
+        part.fill(value)
+        part.blur()
+    assert p.evaluate('ppState[1].amounts') == [89400,78225,55875]
+    p.evaluate('closePaymentPlan()')
     p.fill('#contractNumber', '12345679')
     p.evaluate('автосохранитьПресет()')
     assert p.evaluate('designRecords()[activePresetId].state.contractNumber') == '12345679'
@@ -62,6 +85,7 @@ def run(p):
     login()
     p.evaluate('id=>loadPreset(id)', key)
     p.wait_for_selector('#dpArea')
+    assert p.input_value('#dpSteps input[data-stage=ar]') == '18'
     assert p.evaluate('DesignContacts.snapshot()') == contact
     assert p.evaluate('designPrice()') == 223500
     assert p.evaluate('invoiceAccess() && !markAccess("contract")')
@@ -78,7 +102,21 @@ def run(p):
             return paper && Math.abs(paper.getBoundingClientRect().width -
                 Math.min(frame.clientWidth, 210*96/25.4)) < 2;
         }''')
+    assert p.evaluate('invoiceModel().number') == '12345679-ПР/1'
+    p.click('[data-payment-mode=cash]')
+    p.wait_for_selector('#koNum')
+    assert not p.locator('[data-marks=cash]').count()
+    assert p.evaluate('previewEntity') == 'cash'
+    assert p.evaluate("документыКомплекта().filter(x=>x.можно).map(x=>x.к)") == ['cash']
+    assert '12345679-ПР' in p.evaluate('htmlОткрытогоДокумента()')
+    assert p.evaluate('платежиОрдера()[0].amount') == 89400
+    for role in ['manager','admin','editor','specialist']:
+        p.evaluate("role=>{window._sbProfile.role=role;refreshContractPreview()}", role)
+        assert p.locator('[data-marks=cash] input').count() == (2 if role in ('admin','specialist') else 0)
+    p.evaluate("window._sbProfile.role='manager'")
+    p.fill('#koNum', '817')
     p.evaluate('closePrintPreview()')
+    p.evaluate('автосохранитьПресет()')
     p.evaluate("switchTech('frame',{вЖурнал:true})")
     assert p.evaluate("currentTech==='frame' && !activePresetId")
     assert p.evaluate("DesignContacts.snapshot()") == contact
@@ -87,6 +125,7 @@ def run(p):
     assert p.evaluate("currentTech==='steam' && !document.body.classList.contains('tech-design')")
     p.evaluate('id=>loadPreset(id)', key)
     assert p.evaluate('invoiceModel().total') == 89400
+    assert p.evaluate("paymentMode()==='cash' && _ордер.номер==='817'")
     p.fill('#dpArea', '66')
     assert p.evaluate('ppState[1].amounts') == [113500, 56750, 56750]
     p.evaluate('designSyncPlan([0,50,50])')
