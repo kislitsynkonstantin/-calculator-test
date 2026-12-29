@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Проектирование · Параметры проекта · Баня МСК</title>
+<style>
+@font-face{font-family:G;src:url(../assets/fonts/geologica.woff2);font-weight:100 900}
+@font-face{font-family:U;src:url(../assets/fonts/unbounded.woff2);font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;--bg:#fff;--ink:#20221e;--muted:#71756e;--g:#76a934;--text:#527d20;--soft:#f0f6e8;--line:#e1e4de;--edge:#c9cec5;background:var(--bg);color:var(--ink);font:400 15px/1.45 G,Arial,sans-serif}
+body.dark{color-scheme:dark;--bg:#1b201c;--ink:#f1f4eb;--muted:#afb6ad;--g:#a7d776;--text:#b7df8c;--soft:#293724;--line:#3a4338;--edge:#53604f}
+main{max-width:1136px;padding:32px 44px 95px;margin:auto}
+header,.spread,.row,.tabs,.inline,.bar,summary,.pair{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header img{width:110px;display:block}
+small,.note,.row>span,.pair label,footer{font-size:13px;color:var(--muted)}
+.cap,.minor{font:500 12px G;letter-spacing:.16em;text-transform:uppercase;color:var(--text)}
+.cap{margin:30px 0 9px;color:var(--g)}
+h1,h2,h3{font-family:U;margin:0;font-weight:600}
+h1{font-size:clamp(23px,3.3vw,36px);line-height:1.18;letter-spacing:-.023em;margin:0 0 18px}
+h1 span{color:var(--g)}
+h2{font-size:17px;border-bottom:2px solid var(--g);padding-bottom:10px;margin-bottom:14px}
+h3{font-size:15px}
+button,input,select{font:inherit;color:inherit;border:0;background:none;padding:0;min-width:0}
+button,select,summary,input[type=checkbox]{cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:500;min-height:38px;border:1px solid var(--edge);border-radius:7px;padding:6px 12px}
+button:hover,summary:hover,.link:hover{background:var(--soft);color:var(--text)}
+button:disabled{opacity:.56;cursor:default;background:transparent}
+:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.primary{background:var(--g);border-color:var(--g);color:#fff}
+.dark .primary{color:#16220e}
+.primary:hover{background:var(--text);color:var(--bg)}
+svg{height:17px;width:17px;flex:none}
+nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:12px 0;border-block:1px solid var(--line)}
+nav button{position:relative;min-width:39px;height:39px;border:none;padding:0 10px;color:var(--muted);font-weight:400}
+nav [data-tool="8"]{order:2;margin-left:auto}
+nav [data-tool="25"]:after{content:'';position:absolute;width:6px;height:6px;border-radius:50%;background:#26b66a;top:6px;right:5px}
+i{display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:-4px 5px 0;flex:none}
+.grid{display:grid;grid-template-columns:1fr 1fr}
+article{min-width:0;padding:24px 0}
+article:first-child{padding-right:clamp(25px,4vw,50px);border-right:1px solid var(--line)}
+article+article{padding-left:clamp(25px,4vw,50px)}
+.row{min-height:52px;gap:0}
+.row>span{width:29%;flex:none;padding-right:5px}
+.row>input,.row>select,.row>.inline,.row>.tabs,.pair input,.full{width:100%;border-bottom:1px solid var(--edge);min-height:42px;border-radius:0}
+input{width:100%;min-height:40px}
+input::placeholder{color:var(--muted);opacity:.75}
+select{appearance:none;background:linear-gradient(45deg,transparent 45%,var(--muted) 45% 60%,transparent 60%) calc(100% - 14px) 51%/6px 6px no-repeat,linear-gradient(-45deg,transparent 45%,var(--muted) 45% 60%,transparent 60%) calc(100% - 10px) 51%/6px 6px no-repeat;padding:0 25px 0 1px}
+option{background:var(--bg)}
+.tabs{gap:6px}
+.tabs button{flex:1;border:0;border-bottom:2px solid transparent;border-radius:0;font-size:14px;color:var(--muted);white-space:nowrap;padding:0 6px;min-height:42px}
+.tabs .on{color:var(--text);border-color:var(--g)}
+.inline{color:var(--muted);padding-right:10px;white-space:nowrap}
+.inline input{color:var(--ink);font-variant-numeric:tabular-nums}
+.minor{color:var(--muted);letter-spacing:.11em;font-size:11px}
+.bar{margin:20px 0 6px}
+.link{border:0;color:var(--text);min-height:32px;padding:2px 0;font-size:13px}
+.part{border-bottom:1px solid var(--line)}
+.part>div:first-child{display:flex;align-items:center;min-height:49px;gap:6px}
+.part label{flex:1;display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-size:14px;font-weight:500}
+input[type=checkbox]{appearance:none;border-radius:4px;min-height:0;width:17px;height:17px;flex:none;border:1px solid var(--edge);margin:0;display:grid;place-items:center}
+input:checked{background:var(--g);border-color:var(--g)}
+input:checked:before{content:'';width:5px;height:9px;border:solid white;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(43deg)}
+.part button{border:none;padding:0 3px 0 9px;min-height:42px;color:var(--muted);font-size:12px;font-weight:400;gap:7px}
+.part button[aria-expanded=true] i{transform:rotate(225deg);margin-top:4px}
+ul{margin:0;padding:4px 6px 14px 44px;font-size:13px}
+li{padding:3px 0}li::marker{color:var(--g)}
+.price{margin:14px 0 6px;display:flex;align-items:center;gap:10px}
+.price:before{content:"";order:1;flex:1;border-bottom:2px dotted var(--edge);margin-top:7px}
+.price strong{order:2;font:600 21px U;letter-spacing:-.02em}
+.note{font-size:12px;margin:6px 0 12px;line-height:1.55}
+.pair{gap:15px;align-items:start;margin-top:9px}
+.pair label{flex:1;min-width:0}
+.pair input{display:block;font-size:15px;color:var(--ink);margin-top:4px}
+#date:invalid:not(:focus){color:transparent}
+.actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:13px 0 21px;border-top:1px dashed var(--line);padding-top:14px}
+.actions button{border-color:var(--g)}
+.pill{font-size:11px;color:var(--text);background:var(--soft);border-radius:20px;padding:5px 9px}
+#calcRow{margin:5px 0 18px;border-bottom:1px solid var(--line);padding-bottom:19px}
+#calcRow span{width:19%}
+#calcRow select{font-weight:500}
+#timing{margin-top:26px}
+.step{display:flex;align-items:baseline;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14px}
+.step>span{color:var(--g);font:600 13px U}
+.step b{margin-left:auto;white-space:nowrap;font-weight:500}
+.step small{display:block;margin-top:3px;font-size:12px}
+footer{padding-top:16px;border-top:1px solid var(--line);font-size:12px}
+dialog{width:min(460px,94%);border:1px solid var(--line);border-radius:15px;color:inherit;background:var(--bg);padding:19px;box-shadow:0 15px 50px #0002;max-height:89dvh}
+dialog::backdrop{background:#1119}
+dialog h2{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px}
+dialog h2 button{min-height:32px;width:32px;padding:0;font-size:22px;color:var(--muted);font-family:G;font-weight:300}
+dialog p{font-size:14px;line-height:1.55}
+dialog .primary{width:100%;margin-top:16px}
+dialog .row>span{width:35%}
+dialog .spread{flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.chips button{border-radius:22px;font-size:12px;padding:5px 11px;min-height:32px}
+.chips .on{color:var(--text);border-color:var(--g);background:var(--soft)}
+.card{padding:15px;border:1px solid var(--line);border-radius:12px;margin:12px 0}
+.card button{margin-top:8px}
+#save{width:100%;margin:12px 0}
+[hidden]{display:none!important}
+@media(max-width:950px){main{padding:25px 24px 72px}nav{gap:3px}nav button{padding:0 6px;min-width:34px}article:first-child{padding-right:21px}article+article{padding-left:21px}.row>span{width:30%}.part label{font-size:13px}.part button{gap:2px}.price strong{font-size:18px}body{font-size:14px}}
+@media(max-width:760px){main{padding:25px 16px 70px}header img{width:91px}header small{font-size:11px}.cap{font-size:10px;margin-top:24px}h1{font-size:clamp(21px,6.1vw,26px);margin-bottom:14px}nav{padding:7px 0;gap:1px 4px}nav button{min-width:32px;height:36px;min-height:36px;padding:0 6px;font-size:12px}nav svg{width:15px;height:15px}nav [data-tool="8"]{order:0;margin:0}nav [data-tool="25"]{order:-1}nav button:nth-child(-n+9){order:-2}
+.grid{display:block}article:first-child,article+article{padding:20px 0;border:none}h2{font-size:15px;margin-bottom:10px}.row{min-height:49px}.row>span{width:28%;font-size:12px}.tabs button{font-size:13px;padding:0 3px}.bar{margin-top:16px}.part label{font-size:13px}.part button{padding:0 1px 0 4px}.step{font-size:13px}.note{font-size:12px}.price{font-size:13px}.pair input{font-size:14px}input:focus,select:focus{font-size:16px}#calcRow span{width:22%}}
+@media(max-width:370px){nav{gap:1px}nav button{min-width:29px;padding:0 4px}.tabs button{font-size:12px}.part label{font-size:12px}.part button{font-size:11px}.minor{font-size:10px}.row>span{width:30%}.pair label{font-size:11px}}
+</style></head><body>
+<main>
+<header><img src="../assets/logo-bmsk-dark-bmsk.png" alt="Баня МСК"><small>Макет · Параметры проекта</small></header>
+<div class="cap">Расчёт стоимости</div>
+<h1>Проектирование<span></span></h1>
+<nav aria-label="Инструменты"><button title="Сменить тему" aria-label="Сменить тему" data-tool="0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+<button title="Печать" aria-label="Печать" data-tool="1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
+<button title="Платёжный план" aria-label="Платёжный план" data-tool="2"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="Geologica,Arial,sans-serif" font-size="13" font-weight="700" fill="currentColor">₽</text>
+    </svg></button>
+<button title="Статистика" aria-label="Статистика" data-tool="3"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></button>
+<button title="Журнал действий" aria-label="Журнал действий" data-tool="4"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/><polyline points="12 8 12 12 15 14"/></svg></button>
+<button title="Скрыть опции" aria-label="Скрыть опции" data-tool="5"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
+<button title="Поиск по составу" aria-label="Поиск по составу" data-tool="6"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+<button title="Комплектации" aria-label="Комплектации" data-tool="7"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17 14h.01M14 17h.01M17 20h.01M20 17h.01"/></svg></button>
+<button title="Уведомления" aria-label="Уведомления" data-tool="8"><svg class="bell-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="bell-body" d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+<button title="Доска пресетов" aria-label="Доска пресетов" data-tool="9"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M8 7.5v7"/><path d="M12 7.5v4"/><path d="M16 7.5v9"/></svg></button>
+<button title="Пресеты" aria-label="Пресеты" data-tool="10"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M17 19H8a7 7 0 1 1 6.7-9 4.6 4.6 0 1 1 2.3 9Z"/><path d="m9 13 2 2 4-4"/></svg>Пресеты</button>
+<button title="Сбросить" aria-label="Сбросить" data-tool="11"><svg class="rd-spin-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.95"/></svg>Сбросить<i></i></button>
+<button title="Справка" aria-label="Справка" data-tool="23"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.5 9.5a3 3 0 0 1 5.5 1c0 1.5-1.5 2.2-2.5 3v.5"/><circle cx="12" cy="17.5" r=".5" fill="currentColor"/></svg></button>
+<button title="База знаний" aria-label="База знаний" data-tool="24"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></button>
+<button title="Настройки" aria-label="Настройки" data-tool="25"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+</nav>
+<div class="grid">
+<article id="parameters">
+<h2>Параметры проекта</h2>
+<div class="row"><span>Объект</span><div class="tabs" id="building"><button class="on">Баня</button><button>Дом</button><button>Другое</button></div></div>
+<label class="row" hidden id="otherRow"><span>Название</span><input id="other" placeholder="Укажите объект"></label>
+<label class="row"><span>Площадь</span><span class="inline" style="flex:1"><input id="area" inputmode="decimal" value="64" maxlength="8" aria-label="Общая площадь">м²</span></label>
+<label class="row"><span>Технология</span><select id="tech"><option>Клеёный брус</option><option>Каркас</option><option>Камень</option><option>Другая</option></select></label>
+<label class="row"><span>Проект</span><select id="kind"><option>Эскизный проект</option><option>Архитектурный проект</option><option>Конструктивный проект</option><option selected>Рабочий проект</option><option>Свой состав</option></select></label>
+<div class="bar"><div class="minor" id="counter"></div><button class="link" id="expand">Раскрыть все</button></div>
+<div id="parts"></div>
+<div class="price"><span>Стоимость проекта</span><strong id="price"></strong></div>
+<div class="note" id="hint"></div>
+<button id="adjust" class="link">Изменить сумму</button>
+</article>
+<article id="details">
+<h2>Реквизиты</h2>
+<label class="row"><span>Менеджер</span><input placeholder="Фамилия Имя Отчество" id="manager"></label>
+<label class="row"><span>Заказчик</span><input placeholder="Фамилия Имя Отчество" id="client"></label>
+<div class="pair"><label>№ договора подряда<input id="num" placeholder="00000000"></label><label>Дата договора<input id="date" type="date" required></label></div>
+<div class="actions"><button id="contract"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h5"/></svg>Данные для договора</button><span class="pill" id="filled">Не заполнено</span></div>
+<label class="row" id="calcRow"><span>Расчёт</span><select id="calc"><option>Каркас</option><option>Клеёный брус</option><option>Парная</option><option disabled>Камень · в разработке</option><option selected>Проектирование</option></select></label>
+<div id="timing"><h2>Этапы проектирования</h2><div id="stages"></div><p class="note" id="term"></p></div>
+<button class="primary" id="save">Сохранить пресет</button>
+<p id="status" class="note" role="status">После заполнения реквизитов и сохранения пресет появится на доске проектирования.</p>
+</article></div>
+<footer>Отдельный макет · Только учебные данные. Изменения доступны до перезагрузки страницы.</footer>
+</main>
+<dialog><h2><span></span><button aria-label="Закрыть">×</button></h2><div id="inside"></div></dialog>
+<script>
+const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s)),id=s=>document.getElementById(s)
+const sections=[
+ ['Архитектурный проект','АР',['3D-визуализация','Посадка здания на участок с учётом расположения предполагаемого дома','Эскиз','Виды в перспективе','План этажей, отделочный план и экспликация полов','Разрезы и высотные отметки','План кровли','Спецификация применяемых отделочных материалов']],
+ ['Конструктивный проект','КР',['План фундамента','Кладочный план с перемычками','План кровли (стропильная система)','Спецификация окон и дверей','Развёртка стен','Узлы и соединения','Спецификация материалов']],
+ ['Разбрусовка','',['Пояснительная записка','Порядовые схемы (планы венцов)','Узлы и детали','Спецификация элементов','Монтажная схема']],
+ ['Инженерные сети','ОВиВК',['Отопление (радиаторы и тёплые полы)','Водоснабжение','Вентиляция','Канализация (внутренние сети)','Котельная','Тепломеханическая схема','Ведомости оборудования']],
+ ['Электрооборудование','ЭОМ',['Схема распределительного щита','План электрооборудования','План электроосвещения','Общий вид ЩР','Кабельный журнал','Спецификация электрооборудования и осветительных приборов']]
+]
+const area=id('area'),tech=id('tech'),kind=id('kind'),box=$('dialog'),inner=id('inside'),rub=n=>Math.round(n).toLocaleString('ru-RU')+' ₽',value=k=>id(k).value.trim()
+const inputs=['area','tech','kind','manager','client','num','date','other']
+let selected=[0,1,2,3,4],opened=new Set(),amount=null,override=null,split=[50,25,25],customer=['',''],contact=null,link=false,presets=[],active=null
+const isWood=()=>tech.selectedIndex===0,available=()=>isWood()?[0,1,2,3,4]:[0,1,3,4]
+const sample=()=>kind.selectedIndex===3&&isWood()&&selected.length===5&&$('#building .on').textContent==='Баня'
+function show(title,html){
+ $('dialog h2 span').textContent=title;inner.innerHTML=html
+ if(!box.open)box.showModal()
+ box.scrollTop=0
+}
+function close(){box.close()}
+$('dialog h2 button').onclick=close
+box.onclick=e=>{if(e.target===box&&e.clientX<box.getBoundingClientRect().left)close()}
+function parts(){
+ const sketch=kind.selectedIndex===0
+ id('counter').textContent=sketch?'Состав проекта':'Разделы · '+selected.length+' из '+available().length
+ id('expand').hidden=sketch
+ id('expand').textContent=available().every(i=>opened.has(i))?'Свернуть все':'Раскрыть все'
+ id('parts').innerHTML=sketch?'<p class="note">Эскиз входит в АР. Состав самостоятельного эскизного проекта нужно согласовать.</p>':available().map(i=>{
+  const [name,code,list]=sections[i]
+  return '<div class="part"><div><label><input type="checkbox" data-idx="'+i+'" '+(selected.includes(i)?'checked':'')+'>'+name+'</label><button aria-label="Состав: '+name+'" aria-expanded="'+opened.has(i)+'" data-open="'+i+'">'+(code?code+' · ':'')+list.length+'<i></i></button></div><ul '+(opened.has(i)?'':'hidden')+'>'+list.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>'
+ }).join('')
+ update()
+}
+function update(){
+ const m=Number(value('area').replace(',','.')),valid=/^\d+([.,]\d{1,2})?$/.test(value('area'))&&m>0
+ const base=sample()&&m>=64,empty=!selected.length&&kind.selectedIndex!==0
+ amount=(!valid||empty)?null:(override??(base?220000+Math.round((m-64)*3500):null))
+ id('price').textContent=amount?rub(amount):'—'
+ id('hint').textContent=!valid?'Введите площадь больше нуля, до двух знаков после запятой.':empty?'Выберите хотя бы один раздел.':override?'Сумма задана вручную для этого варианта.':base?'Пример договора: 64 м² — 220 000 ₽. Каждый дополнительный м² — 3 500 ₽.':'Для этого варианта в образце нет цены. Укажите её вручную.'
+ id('adjust').disabled=empty||!valid
+ id('adjust').textContent=amount?'Изменить сумму':'Указать сумму'
+ const steps=[]
+ if(selected.includes(0))steps.push(['Архитектурный проект','С даты подписания договора',20])
+ const kr=[1,2].filter(i=>selected.includes(i))
+ if(kr.length)steps.push([kr.length===2?'КР и разбрусовка':sections[kr[0]][0],'После готовности АР',kr.length===2?25:null])
+ const eng=[3,4].filter(i=>selected.includes(i))
+ if(eng.length)steps.push([eng.map(i=>sections[i][1]).join(' и '),'Внутренние сети',eng.length===2?20:null])
+ id('stages').innerHTML=steps.map(([a,b,n],i)=>'<div class="step"><span>0'+(i+1)+'</span><div>'+a+'<small>'+b+'</small></div><b>'+(n?n+' раб. дн.':'Уточнить')+'</b></div>').join('')
+ id('term').textContent=steps.length?'Сроки из образца. Время на согласование заказчиком не входит.':'Этапы и сроки пока не определены.'
+ const count=[...customer,value('client'),value('num'),value('date')].filter(Boolean).length
+ id('filled').textContent=count?'Заполнено '+count+' из 5':'Не заполнено'
+}
+function changed(){override=null;split=[50,25,25];id('status').textContent='Изменения не сохранены.';update()}
+function setType(){
+ selected=[[],[0],[1],available(),selected][kind.selectedIndex].slice()
+ opened.clear();changed();parts()
+}
+id('parts').onchange=e=>{
+ const i=+e.target.dataset.idx
+ selected=e.target.checked?[...selected,i].sort():selected.filter(x=>x!==i)
+ kind.selectedIndex=selected.length===available().length?3:selected.join()==='0'?1:selected.join()==='1'?2:4
+ changed();parts()
+}
+id('parts').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return
+ const i=+b.dataset.open;opened.has(i)?opened.delete(i):opened.add(i);parts()
+}
+id('expand').onclick=()=>{opened=available().every(i=>opened.has(i))?new Set():new Set(available());parts()}
+function building(btn){$('#building .on').classList.remove('on');btn.classList.add('on');id('otherRow').hidden=btn.textContent!=='Другое'}
+id('building').onclick=e=>{if(e.target.closest('button')){building(e.target);changed()}}
+area.oninput=changed;kind.onchange=setType
+tech.onchange=()=>{selected=selected.filter(i=>available().includes(i));setType()}
+id('adjust').onclick=()=>{
+ show('Стоимость проекта','<label class="row"><span>Сумма, ₽</span><input id="amount" inputmode="numeric" value="'+(amount||'')+'"></label><button class="primary" id="apply">Применить</button>')
+ id('apply').onclick=()=>{const n=+value('amount').replace(/\s/g,'');if(!Number.isSafeInteger(n)||n<1){id('amount').value='';id('amount').placeholder='Введите целую сумму';return}override=n;update();close()}
+}
+function pay(){
+ if(!amount)return show('Платёжный план','<p>Сначала укажите стоимость проекта.</p>')
+ const labels=sample()?['В день подписания','По готовности АР','По готовности КР и разбрусовки']:['Первый платёж','Второй платёж','Третий платёж']
+ show('Платёжный план','<p>'+rub(amount)+(sample()?' · По образцу договора':' · Пример распределения')+'</p>'+labels.map((s,i)=>'<label class="row"><span>'+s+'</span><span class="inline" style="flex:1"><input inputmode="numeric" class="share" value="'+split[i]+'">% <b></b></span></label>').join('')+'<p id="sum"></p><button id="apply" class="primary">Применить</button>')
+ function sync(){
+ const a=all('.share').map(el=>Number(el.value)),sum=a.reduce((x,y)=>x+y,0)
+ let left=amount
+ a.forEach((n,i)=>{const v=i===2&&sum===100?left:Math.round(n*amount/100);left-=v;all('.share')[i].nextElementSibling.textContent=Number.isFinite(v)?rub(v):'—'})
+ id('apply').disabled=sum!==100||a.some(x=>x<0||!Number.isInteger(x))||Math.round(a[0]*amount/100)+Math.round(a[1]*amount/100)>amount
+ id('sum').textContent=id('apply').disabled?'Укажите целые доли с суммой 100 %.':'Итого 100 % · '+rub(amount)
+ }
+ inner.oninput=()=>{if(id('sum'))sync()};sync()
+ id('apply').onclick=()=>{split=all('.share').map(x=>+x.value);close()}
+}
+let contactId=0
+function contacts(){
+ show('Данные для договора','<div class="spread"><b>Контакт заказчика</b><button id="use" class="link">Выбрать контакт</button></div><p class="note">Для примера используйте вымышленные данные. Участок, номер и дата остаются в пресете.</p>'+['Заказчик','Телефон','Эл. почта'].map((name,i)=>'<label class="row"><span>'+name+'</span><input id="c'+i+'" autocomplete="off"></label>').join('')+'<p class="note" id="help">Один контакт можно использовать в нескольких пресетах.</p><button class="primary" id="store">Сохранить в контакты</button><button class="link" id="only">Только для этого пресета</button>')
+ function fill(arr){arr.forEach((x,i)=>id('c'+i).value=x)}
+ const related=presets.map((p,i)=>({p,i})).filter(({p})=>p.link&&p.link===(link||contactId))
+ if(related.length){
+ const title=document.createElement('p')
+ title.textContent='Пресеты '+(link?'этого':'сохранённого')+' контакта · '+related.length
+ inner.append(title)
+ for(const {p,i} of related){
+ const btn=document.createElement('button')
+ btn.textContent=p.fields[2]+' · № '+p.fields[5];btn.onclick=()=>load(i)
+ inner.append(btn)
+ }
+ }
+ fill([value('client'),...customer])
+ id('use').onclick=()=>{fill(contact||['Тестовый заказчик','+7 000 000-00-00','demo@example.com']);id('help').textContent='Проверьте данные и сохраните контакт.'}
+ function apply(save){
+ const a=[0,1,2].map(i=>value('c'+i))
+ if(save&&(!a[0]||!a[1])){id('help').textContent='Для контакта нужны имя и телефон.';return}
+ if(save){if(!contact||contact[1]!==a[1])contactId++;contact=a;link=contactId}else link=false
+ id('client').value=a[0];customer=a.slice(1);update();close()
+ id('status').textContent=save?'Контакт сохранён для повторного выбора в этой вкладке.':'Данные заполнены для этого пресета.'
+ }
+ id('store').onclick=()=>apply(true);id('only').onclick=()=>apply(false)
+}
+id('contract').onclick=contacts
+for(const k of ['client','manager','date','num'])id(k).oninput=()=>{if(k==='client')link=false;update()}
+const clone=x=>JSON.parse(JSON.stringify(x))
+function save(){
+ if(!amount||!value('client')||!value('num')||!value('date')||customer.some(x=>!x)||(!id('otherRow').hidden&&!value('other'))){
+ id('status').textContent='Укажите объект, стоимость, заказчика, телефон, почту, номер и дату договора. Для макета используйте вымышленные данные.';return
+ }
+ const p=clone({fields:inputs.map(value),building:$('#building .on').textContent,selected,customer,link,override,split,amount})
+ if(active===null)active=presets.length
+ presets[active]=p
+ id('status').textContent='Пресет сохранён и добавлен на доску проектирования.'
+ board(true)
+}
+id('save').onclick=save
+function load(i){
+ const p=clone(presets[i]);active=i
+ inputs.forEach((k,j)=>id(k).value=p.fields[j])
+ building(all('#building button').find(b=>b.textContent===p.building))
+ ;({selected,customer,link,override,split}=p)
+ opened.clear();parts();close();id('status').textContent='Пресет загружен.';window.scrollTo(0,0)
+}
+function board(isBoard){
+ const types=isBoard?['Строительство','Проектирование']:['Все','Каркас','Брус','Парная','Камень','Проектирование']
+ show(isBoard?'Доска пресетов':'Пресеты','<div class="minor">'+(isBoard?'Доска':'Расчёт')+'</div><div class="chips">'+types.map(t=>'<button class="'+(t==='Проектирование'?'on':'')+'">'+t+'</button>').join('')+'</div><div id="cards"></div>')
+ function render(type){
+ const root=id('cards');root.replaceChildren()
+ if(!['Все','Проектирование'].includes(type)){root.textContent='В этом макете показано только проектирование.';return}
+ if(isBoard)root.innerHTML='<p><b>Новые · '+presets.length+'</b></p>'
+ if(!presets.length)root.innerHTML+='<p class="note">Здесь появится первый сохранённый пресет проектирования.</p>'
+ presets.forEach((p,i)=>{
+ const card=document.createElement('div');card.className='card'
+ const title=document.createElement('b');title.textContent=p.building+' · '+p.fields[0]+' м² · '+p.fields[2]
+ const line=document.createElement('p');line.textContent='№ '+p.fields[5]+' · '+p.fields[4]+' · '+rub(p.amount)
+ const btn=document.createElement('button');btn.textContent='Загрузить';btn.onclick=()=>load(i)
+ card.append(title,line,btn);root.append(card)
+ })
+ }
+ render('Проектирование')
+ all('.chips button').forEach(b=>b.onclick=()=>{$('.chips .on').classList.remove('on');b.classList.add('on');render(b.textContent)})
+}
+function reset(){
+ inputs.forEach(k=>id(k).value=id(k).defaultValue||'')
+ tech.selectedIndex=0;kind.selectedIndex=3;building($('#building button'));customer=['',''];link=false;active=null;setType()
+ id('status').textContent='Новый расчёт. Сохранённый контакт доступен в данных для договора.'
+}
+id('calc').onchange=()=>{
+ const t=value('calc');id('calc').selectedIndex=4
+ if(t!=='Проектирование')show(t,'<p>В рабочем калькуляторе здесь откроется расчёт «'+t+'». В макете доступно только проектирование.</p>')
+}
+$('nav').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return
+ switch(b.dataset.tool){
+ case '0':$('header img').src='../assets/logo-bmsk-'+(document.body.classList.toggle('dark')?'light':'dark')+'-bmsk.png';break
+ case '1':show('Печать комплекта','<h3>Договор на проектирование</h3><p>Заглушка. Состав и этапы войдут в договор. Отдельная спецификация не предусмотрена.</p><button disabled>Печать / PDF</button>');break
+ case '2':pay();break
+ case '9':board(true);break
+ case '10':board(false);break
+ case '11':reset();break
+ case '5':case '6':id('parts').scrollIntoView({block:'center'});if(b.dataset.tool==='6')opened=new Set(available());else opened.clear();parts();break
+ case '7':kind.focus();break
+ default:show(b.title,'<p>В макете прорабатываем только параметры проектирования.</p>')
+ }
+}
+parts()
+if(location.hash==='#contacts')contacts()
+if(location.hash==='#plan')pay()
+if(location.hash==='#scope'){opened.add(0);parts();id('counter').scrollIntoView()}
+</script></body></html>
