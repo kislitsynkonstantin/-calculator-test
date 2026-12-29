@@ -33079,12 +33079,14 @@ function optSearchScrollTo(type, id) {
   closeOptSearch();
   scrollToOptionRow(el);
 }
+const optionFlashTimers = new WeakMap();
 function scrollToOptionRow(el) {
   setTimeout(() => {
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     // Та же гаснущая заливка, что у перехода из замечания проверки.
     el.classList.remove('pc-flash-row'); void el.offsetWidth; el.classList.add('pc-flash-row');
-    setTimeout(() => el.classList.remove('pc-flash-row'), 2500);
+    clearTimeout(optionFlashTimers.get(el));
+    optionFlashTimers.set(el, setTimeout(() => el.classList.remove("pc-flash-row"), 2500));
   }, 200);
 }
 
