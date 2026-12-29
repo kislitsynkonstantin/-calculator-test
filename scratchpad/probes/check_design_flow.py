@@ -17,6 +17,21 @@ def serve(route):
 
 
 def check_contact_editor(p, key, contact):
+    def check_save_button():
+        initial = p.viewport_size
+        for width in (1440, 834, 390, 320):
+            p.set_viewport_size({'width': width, 'height': 844})
+            bounds = p.locator('#dcForm [type=submit]').evaluate('''button => {
+                const box = button.getBoundingClientRect(), footer = button.closest('footer');
+                const text = document.createRange();
+                text.selectNodeContents(button);
+                return [box.width - text.getBoundingClientRect().width, box.height,
+                        footer.getBoundingClientRect().right - box.right, box.bottom];
+            }''')
+            padding, height, gap, bottom = bounds
+            assert 20 <= padding <= 48 and height >= 44 and abs(gap) < 1 and bottom <= 844, (width, bounds)
+        p.set_viewport_size(initial)
+
     # Изменение справочника не должно менять открытый расчёт и связанный пресет.
     original = p.evaluate('key => designRecords()[key].state', key)
     expected = dict(clientName='Пример Елена Павловна', cdPhone='+7 000 123 45 67',
@@ -27,10 +42,12 @@ def check_contact_editor(p, key, contact):
     before = current()
     p.click('#dcBook')
     p.click('#dcAdd')
+    check_save_button()
     assert p.evaluate('Array.from(new FormData(dcForm).values())') == [''] * 9
     p.click('#dcBack')
     p.click('.dc-person')
     p.click('#dcEdit')
+    check_save_button()
     p.evaluate("""() => {
         window.restoreScan = [распознатьПаспорт, файлыВЧатПресета];
         window.scanSent = false;

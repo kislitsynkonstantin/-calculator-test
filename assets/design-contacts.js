@@ -280,8 +280,11 @@
       #dcDialog #dcScan {min-height:28px;border:1px solid var(--bl-acc,var(--green-mid));padding:5px 9px;color:inherit;font-size:12px}
       #dcDialog #dcScan svg {color:inherit}
       #dcDialog #dcFile {display:none}
-      #dcDialog #dcForm footer {flex:none;border-top:1px solid var(--bl-rule,var(--border))}
-      #dcDialog #dcForm .dc-primary {margin-top:10px}
+      #dcForm footer {flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;padding-top:12px;border-top:1px solid var(--bl-rule,var(--border))}
+      #dcForm #dcError:empty {display:none}
+      #dcForm #dcError {flex-basis:100%;margin:0}
+      #dcDialog #dcForm footer p {flex:1 1 18rem;margin:0}
+      #dcDialog #dcForm .dc-primary {width:fit-content;max-width:100%;padding-inline:18px;margin:0 0 0 auto}
       #dcDialog .dc-fields {overflow:auto;padding:0 4px 14px;margin:0 -4px;scroll-padding-block:10px}
       #dcDialog .dc-fields label {display:flex;flex-direction:column;justify-content:space-between;min-width:0;gap:4px}
       #dcDialog .dc-fields :is(input,textarea) {box-sizing:border-box;width:100%;max-width:100%;min-width:0;padding:5px 2px;border-radius:0}
