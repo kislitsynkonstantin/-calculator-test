@@ -157,29 +157,74 @@
     }));
   }
   function edit(person) {
-    const data = person || customer();
-    show(person ? 'Изменить контакт' : 'Новый контакт', `<button id="dcBack">${icon('back')}${person ? 'К карточке' : 'Контакты'}</button>
-      <form novalidate autocomplete="off">
-        <label>Заказчик<input id="dcName" placeholder="Фамилия Имя Отчество"></label>
-        <label>Телефон<input id="dcPhone" type="tel" placeholder="+7 000 000-00-00"></label>
-        <label>Эл. почта<input id="dcEmail" type="email" placeholder="name@example.com"></label>
-        <p>${person ? 'Данные в сохранённых пресетах останутся прежними.' : 'Контакт доступен только в вашем профиле в этом браузере.'}</p>
-        <button class="dc-primary">Сохранить контакт</button>
+    const data = person || (link ? {} : customer());
+    show(person ? 'Изменить контакт' : 'Новый контакт', `
+      <div class="dc-tools">
+        <button id="dcBack">${icon('back')}${person ? 'К карточке' : 'Контакты'}</button>
+        <button type="button" class="cd-passport-btn" id="dcScan">${el('cdPassportBtn').querySelector('svg').outerHTML}Загрузить паспорт</button>
+        <input type="file" id="dcFile" accept="image/*" hidden>
+      </div>
+      <form id="dcForm" autocomplete="off" novalidate>
+        <div class="dc-fields">
+          <div class="dc-pair">
+            <label>Телефон<input name="cdPhone" id="dcPhone" type="tel" placeholder="+7 999 123 45 67"></label>
+            <label>E-mail<input name="cdEmail" id="dcEmail" type="email" placeholder="client@mail.ru"></label>
+          </div>
+          <label>Адрес регистрации (с индексом)<input name="cdRegAddress" id="dcRegAddress" placeholder="123456, г. Москва, ул. Ленина, д. 1, кв. 10"></label>
+          <div class="dc-dates">
+            <label>Дата рождения<input name="cdBirthDate" id="dcBirthDate" type="date"></label>
+            <label>Паспорт серия+номер<input name="cdPassport" id="dcPassport" inputmode="numeric" placeholder="0000 000000"></label>
+            <label>Когда выдан<input name="cdPassportDate" id="dcPassportDate" type="date"></label>
+          </div>
+          <div class="dc-issuer">
+            <label>Кем выдан<textarea name="cdPassportIssuer" id="dcPassportIssuer" rows="2" placeholder="ОВД района ..."></textarea></label>
+            <label>Код подразделения<input name="cdPassportCode" id="dcPassportCode" inputmode="numeric" placeholder="000-000"></label>
+          </div>
+          <label>ФИО заказчика<input name="clientName" id="dcName" placeholder="Фамилия Имя Отчество"></label>
+        </div>
+        <footer>
+          <p>${person ? 'Данные в сохранённых пресетах останутся прежними.' : 'Контакт доступен только в вашем профиле в этом браузере.'}</p>
+          <button class="dc-primary" type="submit">Сохранить контакт</button>
+        </footer>
       </form>`);
+    const form = el('dcForm'), input = key => form.elements.namedItem(key);
+    const note = el('dcError');
+    form.querySelector('footer').prepend(note);
     el('dcBack').onclick = guard(() => person ? profile(person) : directory());
-    el('dcName').value = data.clientName;
-    el('dcPhone').value = data.cdPhone;
-    el('dcEmail').value = data.cdEmail;
-    el('dcName').oninput = e => безЦифр(e.target);
-    el('dcPhone').oninput = e => maskPhone(e.target);
-    dialog.querySelector('form').onsubmit = e => {
+    for (const key of fields) input(key).value = data[key] || '';
+    for (const [key, mask] of Object.entries({clientName:безЦифр, cdPhone:maskPhone, cdPassport:maskPassport, cdPassportCode:maskPassportCode})) {
+      input(key).oninput = e => mask(e.target);
+    }
+    const scan = el('dcScan'), file = el('dcFile'), submit = form.querySelector('[type=submit]');
+    scan.onclick = guard(() => file.click());
+    // В адресной книге снимок только распознаётся. Не отправляем его в чат открытого расчёта.
+    file.onchange = async () => {
+      const image = file.files[0];
+      file.value = '';
+      if (!image || !form.isConnected || owner !== who() || !editable()) return;
+      if (!image.type.startsWith('image/')) { note.textContent = 'Выберите фото или скан паспорта.'; return; }
+      scan.disabled = submit.disabled = true;
+      form.querySelector('.dc-fields').inert = true;
+      note.textContent = 'Распознаю паспорт…';
+      try {
+        const result = await распознатьПаспорт(image);
+        if (!dialog.open || !form.isConnected || owner !== who() || !editable()) return;
+        const info = result && заполнитьИзПаспорта(result, input);
+        note.textContent = info?.заполнено.length
+          ? 'Сверьте данные с паспортом перед сохранением.' + (info.очищено.length ? ' Заполните вручную поля, которые не удалось прочитать.' : '')
+          : 'Паспорт не распознан. Выберите другой снимок или заполните поля вручную.';
+      } catch {
+        note.textContent = 'Не удалось распознать паспорт. Заполните поля вручную.';
+      } finally {
+        form.querySelector('.dc-fields').inert = false;
+        scan.disabled = submit.disabled = false;
+      }
+    };
+    form.onsubmit = e => {
       e.preventDefault();
-      // Паспорт сохраняется только явной командой из формы договора.
-      const values = Object.fromEntries(fields.map(k => [k, person?.[k] || '']));
-      values.clientName = el('dcName').value.trim();
-      values.cdPhone = el('dcPhone').value.trim();
-      values.cdEmail = el('dcEmail').value.trim();
-      guard(() => save(values, person?.id, el('dcError'), profile))();
+      if (submit.disabled) return;
+      const values = Object.fromEntries(fields.map(k => [k, input(k).value.trim()]));
+      guard(() => save(values, person?.id, note, profile))();
     };
   }
   function init() {
@@ -228,6 +273,32 @@
       #dcDialog .dc-primary {width:100%;margin-top:18px;min-height:44px}
       #dcDialog .dc-primary svg {color:inherit}
       #dcDialog :focus-visible,#dcBook:focus-visible,#dcAttached:focus-visible,#dcActions button:focus-visible {outline:2px solid var(--bl-acc,var(--green-dark));outline-offset:2px}
+      #dcDialog:has(#dcForm) {width:min(720px,94%);overflow:hidden;box-sizing:border-box}
+      #dcDialog:has(#dcForm)[open],#dcDialog #dcForm {display:flex;flex-direction:column;min-height:0}
+      #dcDialog:has(#dcForm) header {border-bottom:2px solid var(--bl-acc,var(--green-mid));padding-bottom:14px;flex:none}
+      #dcDialog .dc-tools {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--dp-rule,var(--border));flex:none}
+      #dcDialog #dcScan {min-height:28px;border:1px solid var(--bl-acc,var(--green-mid));padding:5px 9px;color:inherit;font-size:12px}
+      #dcDialog #dcScan svg {color:inherit}
+      #dcDialog #dcFile {display:none}
+      #dcDialog #dcForm footer {flex:none;border-top:1px solid var(--bl-rule,var(--border))}
+      #dcDialog #dcForm .dc-primary {margin-top:10px}
+      #dcDialog .dc-fields {overflow:auto;padding:0 4px 14px;margin:0 -4px;scroll-padding-block:10px}
+      #dcDialog .dc-fields label {display:flex;flex-direction:column;justify-content:space-between;min-width:0;gap:4px}
+      #dcDialog .dc-fields :is(input,textarea) {box-sizing:border-box;width:100%;max-width:100%;min-width:0;padding:5px 2px;border-radius:0}
+      body.dark #dcDialog input[type=date] {color-scheme:dark}
+      #dcDialog .dc-fields textarea {font:400 16px/1.3 Geologica,sans-serif;resize:vertical;background:transparent;color:var(--bl-ink,var(--black));border:none;border-bottom:1px solid var(--bl-rule2,var(--green-pale))}
+      #dcDialog :is(.dc-pair,.dc-dates,.dc-issuer) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+      #dcDialog .dc-dates {grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+      #dcDialog .dc-issuer {grid-template-columns:minmax(0,2fr) minmax(110px,1fr)}
+      #dcDialog #dcForm button:disabled,#dcDialog #dcScan:disabled {opacity:.6;cursor:progress}
+      @media(max-width:370px) {
+        #dcDialog :is(.dc-pair,.dc-issuer) {grid-template-columns:1fr}
+        #dcDialog #dcScan,#dcDialog #dcBack {font-size:11px;gap:3px}
+      }
+      @media(max-height:520px) {
+        #dcDialog:has(#dcForm)[open] {display:block;overflow:auto}
+        #dcDialog .dc-fields {overflow:visible}
+      }
       @media (max-width:480px) {
         #dcDialog {padding:13px 14px 16px}
         #dcDialog h2,#dcDialog strong {font-size:14px}

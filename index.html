@@ -12759,7 +12759,7 @@ body.manager-sim .sim-roles input:checked + span{background:var(--green-mid);col
 
 <link rel="stylesheet" href="assets/design-workflow.css?v=65">
 <script src="assets/design-parameters.js?v=66"></script>
-<script src="assets/design-contacts.js?v=59"></script>
+<script src="assets/design-contacts.js?v=68"></script>
 <script src="assets/design-workflow.js?v=65"></script>
 <script>
 // ============================================================
@@ -49100,16 +49100,17 @@ async function распознатьПаспорт(файл) {
 // «Другой» — когда прочитанные ФИО, дата рождения или номер расходятся с уже
 // вписанными; «кем выдан» в сравнение не идёт: его распознавание читает с
 // ошибками и у одного и того же паспорта.
-function заполнитьИзПаспорта(р) {
+function заполнитьИзПаспорта(р, полеКонтакта) {
+  const найти = полеКонтакта || (ид => document.getElementById(ид));
   const заполнено = [], очищено = [];
   const поля = [['clientName', р.фио, 'ФИО'], ['cdBirthDate', р.рождение, 'дата рождения'],
     ['cdPassport', р.серия && р.номер ? р.серия + ' ' + р.номер : '', 'серия и номер'], ['cdPassportDate', р.выдан, 'дата выдачи'],
     ['cdPassportCode', р.код, 'код подразделения'], ['cdPassportIssuer', р.кем, 'кем выдан']];
-  const знач = ид => String((document.getElementById(ид) || {}).value || '').trim();
+  const знач = ид => String((найти(ид) || {}).value || '').trim();
   const норм = с => String(с || '').toUpperCase().replace(/Ё/g, 'Е').replace(/[^А-ЯA-Z0-9]/g, '');
   const другой = поля.slice(0, 3).some(([ид, з]) => з && знач(ид) && норм(знач(ид)) !== норм(з));
   const задать = (ид, з) => {
-    const э = document.getElementById(ид);
+    const э = найти(ид);
     if (!э) return;
     э.value = з;
     э.dispatchEvent(new Event('input', { bubbles: true }));
@@ -49121,7 +49122,7 @@ function заполнитьИзПаспорта(р) {
     if (з) { задать(ид, з); заполнено.push(имя); }
     else if (другой && знач(ид)) { задать(ид, ''); очищено.push(имя); }
   });
-  try { onContractDataInput(); } catch (e) {}
+  if (!полеКонтакта) { try { onContractDataInput(); } catch (e) {} }
   return { заполнено, очищено };
 }
 async function загрузитьПаспорт(поле) {

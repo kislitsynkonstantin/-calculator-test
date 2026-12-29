@@ -16,6 +16,54 @@ def serve(route):
     return route.abort()
 
 
+def check_contact_editor(p, key, contact):
+    # Изменение справочника не должно менять открытый расчёт и связанный пресет.
+    original = p.evaluate('key => designRecords()[key].state', key)
+    expected = dict(clientName='Пример Елена Павловна', cdPhone='+7 000 123 45 67',
+                    cdEmail='test@example.org', cdRegAddress='123456, ул. Примерная, д. 1',
+                    cdBirthDate='1994-08-06', cdPassport='0000 123456', cdPassportDate='2020-08-21',
+                    cdPassportCode='000-001', cdPassportIssuer='ОВД района Примерный')
+    current = lambda: p.evaluate('keys => keys.map(k => document.getElementById(k).value)', list(expected))
+    before = current()
+    p.click('#dcBook')
+    p.click('#dcAdd')
+    assert p.evaluate('Array.from(new FormData(dcForm).values())') == [''] * 9
+    p.click('#dcBack')
+    p.click('.dc-person')
+    p.click('#dcEdit')
+    p.evaluate("""() => {
+        window.restoreScan = [распознатьПаспорт, файлыВЧатПресета];
+        window.scanSent = false;
+        window.файлыВЧатПресета = () => {window.scanSent = true};
+        window.распознатьПаспорт = async () => ({фио:'Пример Елена Павловна',рождение:'1994-08-06',
+            серия:'0000',номер:'123456',выдан:'2020-08-21',код:'000-001',кем:'ОВД района Примерный'});
+    }""")
+    with p.expect_file_chooser() as chooser:
+        p.click('#dcScan')
+    chooser.value.set_files({'name':'sample.png','mimeType':'image/png','buffer':b'fixture'})
+    p.wait_for_function("dcError.textContent.includes('Сверьте')")
+    assert not p.evaluate('window.scanSent')
+    p.evaluate('() => { [распознатьПаспорт, файлыВЧатПресета] = window.restoreScan }')
+    p.fill('#dcRegAddress', expected['cdRegAddress'])
+    p.fill('#dcPassport', '0000123456')
+    p.fill('#dcPassportCode', '000001')
+    p.click('#dcForm [type=submit]')
+    p.click('#dcEdit')
+    p.fill('#dcRegAddress', 'Отмена')
+    p.click('#dcBack')
+    p.click('#dcClose')
+    p.click('#dcAttached')
+    p.click('#dcEdit')
+    assert p.evaluate('Object.fromEntries(new FormData(dcForm))') == expected
+    assert current() == before
+    assert p.evaluate('key => designRecords()[key].state', key) == original
+    p.click('#dcBack')
+    p.click('#dcChoose')
+    assert current() == list(expected.values())
+    assert p.evaluate('DesignContacts.snapshot()') == contact
+    assert p.evaluate('key => designRecords()[key].state', key) == original
+
+
 def run(p):
     errors = []
     p.on('pageerror', lambda e: errors.append(str(e)))
@@ -117,6 +165,7 @@ def run(p):
     # Проверяем обе кромки кнопки после прокрутки, а не только при открытии.
     for width, height in ((1440,1080),(834,1112),(320,740),(390,844)):
         p.set_viewport_size({'width':width, 'height':height})
+        p.locator('#cdPassportBtn').click(trial=True)
         for offset in (0, 25, 10000):
             result = p.evaluate('''offset => {
                 const scroll = document.querySelector('#contractDataOverlay .cd-scroll');
@@ -208,6 +257,7 @@ def run(p):
     assert p.evaluate("currentTech==='frame' && !activePresetId")
     assert p.evaluate("DesignContacts.snapshot()") == contact
     assert not p.input_value('#contractNumber')
+    check_contact_editor(p, key, contact)
     p.evaluate("switchTech('steam',{вЖурнал:true})")
     assert p.evaluate("currentTech==='steam' && !document.body.classList.contains('tech-design')")
     p.evaluate('id=>loadPreset(id)', key)
