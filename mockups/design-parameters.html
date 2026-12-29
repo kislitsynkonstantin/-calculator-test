@@ -39,11 +39,24 @@ article:first-child{padding-right:clamp(25px,4vw,50px);border-right:1px solid va
 article+article{padding-left:clamp(25px,4vw,50px)}
 .row{min-height:52px;gap:0}
 .row>span{width:29%;flex:none;padding-right:5px}
-.row>input,.row>select,.row>.inline,.row>.tabs,.pair input,.full{width:100%;border-bottom:1px solid var(--edge);min-height:42px;border-radius:0}
+.row>input,.row>.inline,.row>.tabs,.pair input,.full{width:100%;border-bottom:1px solid var(--edge);min-height:42px;border-radius:0}
 input{width:100%;min-height:40px}
 input::placeholder{color:var(--muted);opacity:.75}
-select{appearance:none;background:linear-gradient(45deg,transparent 45%,var(--muted) 45% 60%,transparent 60%) calc(100% - 14px) 51%/6px 6px no-repeat,linear-gradient(-45deg,transparent 45%,var(--muted) 45% 60%,transparent 60%) calc(100% - 10px) 51%/6px 6px no-repeat;padding:0 25px 0 1px}
-option{background:var(--bg)}
+.custom-select-wrap{position:relative;flex:1;min-width:0}
+.custom-select-trigger{width:100%;justify-content:space-between;text-align:left;min-height:44px;padding:5px 9px 5px 2px;border:0;border-bottom:1px solid var(--edge);border-radius:0;font:inherit}
+.custom-select-trigger:hover,.custom-select-trigger[aria-expanded=true]{background:none;color:var(--ink);border-color:var(--g)}
+.custom-select-trigger svg{width:14px;height:14px;color:var(--muted);transition:transform .15s}
+.custom-select-trigger[aria-expanded=true] svg{transform:rotate(180deg)}
+.custom-select-dropdown{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:10;background:var(--bg);border:1px solid var(--edge);border-radius:10px;box-shadow:0 8px 32px #253a1426;overflow-y:auto;overscroll-behavior:contain;padding:4px 0;max-height:280px}
+.custom-select-dropdown.above{top:auto;bottom:calc(100% + 4px)}
+.custom-select-option{margin:1px 4px;padding:9px 10px 9px 20px;min-height:44px;display:flex;align-items:center;gap:8px;border-radius:6px;cursor:pointer;font-size:14px;line-height:1.3}
+.custom-select-option[aria-selected=true]{background:var(--soft);color:var(--text);font-weight:600;padding-left:10px}
+.custom-select-option[aria-selected=true]:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--g);flex:none}
+.custom-select-option[aria-disabled=true]{color:var(--muted);cursor:default}
+.custom-select-option small{margin-left:auto;text-transform:uppercase;font-size:10px;letter-spacing:.04em}
+.custom-select-option.keyboard{outline:2px solid var(--g);outline-offset:-2px}
+@media(hover:hover){.custom-select-option:not([aria-disabled]):hover{background:var(--soft);color:var(--text)}}
+@media(prefers-reduced-motion:reduce){.custom-select-trigger svg{transition:none}}
 .tabs{gap:6px}
 .tabs button{flex:1;border:0;border-bottom:2px solid transparent;border-radius:0;font-size:14px;color:var(--muted);white-space:nowrap;padding:0 6px;min-height:42px}
 .tabs .on{color:var(--text);border-color:var(--g)}
@@ -74,8 +87,8 @@ li{padding:3px 0}li::marker{color:var(--g)}
 .actions button{border-color:var(--g)}
 .pill{font-size:11px;color:var(--text);background:var(--soft);border-radius:20px;padding:5px 9px}
 #calcRow{margin:5px 0 18px;border-bottom:1px solid var(--line);padding-bottom:19px}
-#calcRow span{width:19%}
-#calcRow select{font-weight:500}
+#calcRow>span{width:19%}
+#calcRow .custom-select-trigger{font-weight:500}
 #timing{margin-top:26px}
 .step{display:flex;align-items:baseline;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14px}
 .step>span{color:var(--g);font:600 13px U}
@@ -99,7 +112,7 @@ dialog .spread{flex-wrap:wrap}
 [hidden]{display:none!important}
 @media(max-width:950px){main{padding:25px 24px 72px}nav{gap:3px}nav button{padding:0 6px;min-width:34px}article:first-child{padding-right:21px}article+article{padding-left:21px}.row>span{width:30%}.part label{font-size:13px}.part button{gap:2px}.price strong{font-size:18px}body{font-size:14px}}
 @media(max-width:760px){main{padding:25px 16px 70px}header img{width:91px}header small{font-size:11px}.cap{font-size:10px;margin-top:24px}h1{font-size:clamp(21px,6.1vw,26px);margin-bottom:14px}nav{padding:7px 0;gap:1px 4px}nav button{min-width:32px;height:36px;min-height:36px;padding:0 6px;font-size:12px}nav svg{width:15px;height:15px}nav [data-tool="8"]{order:0;margin:0}nav [data-tool="25"]{order:-1}nav button:nth-child(-n+9){order:-2}
-.grid{display:block}article:first-child,article+article{padding:20px 0;border:none}h2{font-size:15px;margin-bottom:10px}.row{min-height:49px}.row>span{width:28%;font-size:12px}.tabs button{font-size:13px;padding:0 3px}.bar{margin-top:16px}.part label{font-size:13px}.part button{padding:0 1px 0 4px}.step{font-size:13px}.note{font-size:12px}.price{font-size:13px}.pair input{font-size:14px}input:focus,select:focus{font-size:16px}#calcRow span{width:22%}}
+.grid{display:block}article:first-child,article+article{padding:20px 0;border:none}h2{font-size:15px;margin-bottom:10px}.row{min-height:49px}.row>span{width:28%;font-size:12px}.tabs button{font-size:13px;padding:0 3px}.bar{margin-top:16px}.part label{font-size:13px}.part button{padding:0 1px 0 4px}.step{font-size:13px}.note{font-size:12px}.price{font-size:13px}.pair input{font-size:14px}input:focus,select:focus{font-size:16px}#calcRow>span{width:22%}}
 @media(max-width:370px){nav{gap:1px}nav button{min-width:29px;padding:0 4px}.tabs button{font-size:12px}.part label{font-size:12px}.part button{font-size:11px}.minor{font-size:10px}.row>span{width:30%}.pair label{font-size:11px}}
 </style></head><body>
 <main>
@@ -130,8 +143,8 @@ dialog .spread{flex-wrap:wrap}
 <div class="row"><span>Объект</span><div class="tabs" id="building"><button class="on">Баня</button><button>Дом</button><button>Другое</button></div></div>
 <label class="row" hidden id="otherRow"><span>Название</span><input id="other" placeholder="Укажите объект"></label>
 <label class="row"><span>Площадь</span><span class="inline" style="flex:1"><input id="area" inputmode="decimal" value="64" maxlength="8" aria-label="Общая площадь">м²</span></label>
-<label class="row"><span>Технология</span><select id="tech"><option>Клеёный брус</option><option>Каркас</option><option>Камень</option><option>Другая</option></select></label>
-<label class="row"><span>Проект</span><select id="kind"><option>Эскизный проект</option><option>Архитектурный проект</option><option>Конструктивный проект</option><option selected>Рабочий проект</option><option>Свой состав</option></select></label>
+<div class="row"><span>Технология</span><select hidden id="tech"><option>Клеёный брус</option><option>Каркас</option><option>Камень</option><option>Другая</option></select></div>
+<div class="row"><span>Проект</span><select hidden id="kind"><option>Эскизный проект</option><option>Архитектурный проект</option><option>Конструктивный проект</option><option selected>Рабочий проект</option><option>Свой состав</option></select></div>
 <div class="bar"><div class="minor" id="counter"></div><button class="link" id="expand">Раскрыть все</button></div>
 <div id="parts"></div>
 <div class="price"><span>Стоимость проекта</span><strong id="price"></strong></div>
@@ -144,7 +157,7 @@ dialog .spread{flex-wrap:wrap}
 <label class="row"><span>Заказчик</span><input placeholder="Фамилия Имя Отчество" id="client"></label>
 <div class="pair"><label>№ договора подряда<input id="num" placeholder="00000000"></label><label>Дата договора<input id="date" type="date" required></label></div>
 <div class="actions"><button id="contract"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h5"/></svg>Данные для договора</button><span class="pill" id="filled">Не заполнено</span></div>
-<label class="row" id="calcRow"><span>Расчёт</span><select id="calc"><option>Каркас</option><option>Клеёный брус</option><option>Парная</option><option disabled>Камень · в разработке</option><option selected>Проектирование</option></select></label>
+<div class="row" id="calcRow"><span>Расчёт</span><select hidden id="calc"><option>Каркас</option><option>Клеёный брус</option><option>Парная</option><option disabled>Камень · в разработке</option><option selected>Проектирование</option></select></div>
 <div id="timing"><h2>Этапы проектирования</h2><div id="stages"></div><p class="note" id="term"></p></div>
 <button class="primary" id="save">Сохранить пресет</button>
 <p id="status" class="note" role="status">После заполнения реквизитов и сохранения пресет появится на доске проектирования.</p>
@@ -161,6 +174,106 @@ const sections=[
  ['Инженерные сети','ОВиВК',['Отопление (радиаторы и тёплые полы)','Водоснабжение','Вентиляция','Канализация (внутренние сети)','Котельная','Тепломеханическая схема','Ведомости оборудования']],
  ['Электрооборудование','ЭОМ',['Схема распределительного щита','План электрооборудования','План электроосвещения','Общий вид ЩР','Кабельный журнал','Спецификация электрооборудования и осветительных приборов']]
 ]
+// The hidden select stores the preset value. Only our combobox handles input.
+const menus=[]
+let activeMenu=null
+function setupMenu(field){
+ const name=field.id,row=field.parentElement,caption=row.firstElementChild
+ const wrap=document.createElement('div')
+ wrap.className='custom-select-wrap'
+ caption.id=name+'Label'
+ wrap.innerHTML='<button type="button" role="combobox" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false"><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button><div role="listbox" class="custom-select-dropdown" hidden></div>'
+ row.append(wrap)
+ const [trigger,list]=wrap.children
+ trigger.id=name+'Trigger'
+ list.id=name+'List'
+ trigger.setAttribute('aria-controls',list.id)
+ for(const el of [trigger,list])el.setAttribute('aria-labelledby',caption.id)
+ let cursor=0
+ const items=Array.from(field.options,(opt,n)=>{
+  const el=document.createElement('div')
+  el.className='custom-select-option'
+  el.id=name+'Option'+n
+  el.setAttribute('role','option')
+  el.textContent=opt.text.split(' · ')[0]
+  if(opt.disabled){
+   el.setAttribute('aria-disabled','true')
+   const badge=document.createElement('small')
+   badge.textContent='В разработке'
+   el.append(badge)
+  }
+  el.onclick=()=>choose(n)
+  list.append(el)
+  return el
+ })
+ function sync(){
+  trigger.firstElementChild.textContent=field.value
+  items.forEach((el,n)=>el.setAttribute('aria-selected',String(n===field.selectedIndex)))
+ }
+ function cancel(){
+  list.hidden=true
+  trigger.setAttribute('aria-expanded','false')
+  trigger.removeAttribute('aria-activedescendant')
+  activeMenu=null
+ }
+ function position(){
+  const r=trigger.getBoundingClientRect(),v=window.visualViewport
+  const top=v?.offsetTop||0,above=r.top-top-12,below=top+(v?.height||innerHeight)-r.bottom-12
+  list.style.maxHeight='280px'
+  const up=below<Math.min(280,list.scrollHeight+2)&&above>below
+  list.classList.toggle('above',up)
+  list.style.maxHeight=Math.max(48,Math.min(280,up?above:below))+'px'
+ }
+ function mark(n,keyboard){
+  cursor=n
+  items.forEach((item,i)=>item.classList.toggle('keyboard',keyboard&&i===n))
+  const item=items[n]
+  trigger.setAttribute('aria-activedescendant',item.id)
+  if(item.offsetTop<list.scrollTop)list.scrollTop=item.offsetTop
+  if(item.offsetTop+item.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=item.offsetTop+item.offsetHeight-list.clientHeight
+ }
+ function open(keyboard){
+  activeMenu?.cancel()
+  activeMenu={wrap,cancel,position}
+  sync()
+  list.hidden=false
+  trigger.setAttribute('aria-expanded','true')
+  position()
+  mark(field.selectedIndex,keyboard)
+ }
+ function choose(n){
+  if(field.options[n].disabled)return
+  cancel()
+  trigger.focus({preventScroll:true})
+  if(field.selectedIndex===n)return
+  field.selectedIndex=n
+  field.dispatchEvent(new Event('change',{bubbles:true}))
+  sync()
+ }
+ trigger.onclick=()=>list.hidden?open(false):cancel()
+ trigger.onkeydown=e=>{
+  const key=e.key
+  if(key==='Tab'){if(!list.hidden)cancel();return}
+  if(key==='Escape'&&!list.hidden){e.preventDefault();cancel();return}
+  if(!['ArrowUp','ArrowDown','Enter',' ','Home','End'].includes(key))return
+  e.preventDefault()
+  if(list.hidden){open(true);return}
+  if(key==='Enter'||key===' '){choose(cursor);return}
+  const dir=key==='ArrowUp'||key==='End'?-1:1
+  let n=key==='Home'?-1:key==='End'?items.length:cursor
+  do{n+=dir}while(field.options[n]?.disabled)
+  if(items[n])mark(n,true)
+ }
+ menus.push(sync)
+ sync()
+}
+all('select').forEach(setupMenu)
+function dismissMenu(e){if(activeMenu&&!activeMenu.wrap.contains(e.target))activeMenu.cancel()}
+document.addEventListener('pointerdown',dismissMenu,true)
+document.addEventListener('focusin',dismissMenu)
+document.addEventListener('click',dismissMenu,true)
+window.addEventListener('resize',()=>activeMenu?.position())
+window.visualViewport?.addEventListener('resize',()=>activeMenu?.position())
 const area=id('area'),tech=id('tech'),kind=id('kind'),box=$('dialog'),inner=id('inside'),rub=n=>Math.round(n).toLocaleString('ru-RU')+' ₽',value=k=>id(k).value.trim()
 const inputs=['area','tech','kind','manager','client','num','date','other']
 let selected=[0,1,2,3,4],opened=new Set(),amount=null,override=null,split=[50,25,25],customer=['',''],contact=null,link=false,presets=[],active=null
@@ -175,6 +288,7 @@ function close(){box.close()}
 $('dialog h2 button').onclick=close
 box.onclick=e=>{if(e.target===box&&e.clientX<box.getBoundingClientRect().left)close()}
 function parts(){
+ menus.forEach(sync=>sync())
  const sketch=kind.selectedIndex===0
  id('counter').textContent=sketch?'Состав проекта':'Разделы · '+selected.length+' из '+available().length
  id('expand').hidden=sketch
@@ -327,7 +441,7 @@ $('nav').onclick=e=>{
  case '10':board(false);break
  case '11':reset();break
  case '5':case '6':id('parts').scrollIntoView({block:'center'});if(b.dataset.tool==='6')opened=new Set(available());else opened.clear();parts();break
- case '7':kind.focus();break
+ case '7':id('kindTrigger').click();id('kindTrigger').focus();break
  default:show(b.title,'<p>В макете прорабатываем только параметры проектирования.</p>')
  }
 }
