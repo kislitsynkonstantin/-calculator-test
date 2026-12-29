@@ -12742,10 +12742,10 @@ body.manager-sim .sim-roles input:checked + span{background:var(--green-mid);col
   </div>
 </div>
 
-<link rel="stylesheet" href="assets/design-workflow.css?v=59">
+<link rel="stylesheet" href="assets/design-workflow.css?v=65">
 <script src="assets/design-parameters.js?v=59"></script>
 <script src="assets/design-contacts.js?v=59"></script>
-<script src="assets/design-workflow.js?v=59"></script>
+<script src="assets/design-workflow.js?v=65"></script>
 <script>
 // ============================================================
 // DATABASE — extracted from Каркас v.2.3 + Цена базовых проектов
@@ -34095,9 +34095,8 @@ async function switchTech(код, опц) {
   // У парной свой состав договоров и свой план; уход из неё возвращает состав
   // технологии. Восстановление расчёта кладёт свой состав позже, поверх.
   if (код !== _былаТех && (код === 'steam' || _былаТех === 'steam')) { try { сбросПлатёжногоПлана(); } catch (e) {} }
-  // Парная — новый расчёт, как выбор проекта у каркаса: напоминание сохранить
-  // его пресетом встаёт сразу. Открытый пресет снимет его сам.
-  if (код === 'steam') { _напоминаниеСнято = false; _позжеДо = 0; try { обновитьНапоминаниеСохранить(); } catch (e) {} }
+  // В парной и проектировании проект появляется сразу, без выбора из каталога.
+  if (код === 'steam' || код === 'design') { _напоминаниеСнято = false; _позжеДо = 0; try { обновитьНапоминаниеСохранить(); } catch (e) {} }
   окнаПослеСменыТехнологии();
   try {
     if (код !== _былаТех && опц && опц.вЖурнал) {
@@ -44469,7 +44468,11 @@ function элементыЗначка() {
   return { з, к };
 }
 function режимЗначка() {
-  if (currentTech === 'design') return '';
+  if (currentTech === 'design') {
+    // Локальные пресеты не запускают загрузку чата, согласования и облачной сводки.
+    if (activePresetId && designRecords()[activePresetId]) return 'design';
+    return надоНапомнитьСохранить() ? 'unsaved' : '';
+  }
   if (_activeSharedCode) return 'shared';
   if (надоНапомнитьСохранить()) return 'unsaved';
   if (Date.now() < _значокГотов) return 'done';
@@ -44650,7 +44653,7 @@ function значокКнопкиПресетов() {
     if (открытПоКоду(sp)) { вид = 'по-коду'; svg = ЗНАЧОК_В_БАЗЕ; слова = 'Открыт пресет по коду — только просмотр'; }
   } else if (activePresetId) {
     let p = null; try { p = loadAllPresets()[activePresetId]; } catch (e) {}
-    const здесь = вОчереди(activePresetId);
+    const здесь = p?.state?.tech === 'design' || вОчереди(activePresetId);
     if (!здесь && p && p.publishedAs) { вид = 'свой-общий'; svg = ЗНАЧОК_ДЛЯ_ВСЕХ; слова = 'Открыт ваш опубликованный пресет'; }
     else if (здесь) { вид = 'браузер'; svg = ЗНАЧОК_В_БРАУЗЕРЕ; слова = 'Открыт пресет, сохранённый пока только в этом браузере'; }
     else { вид = 'база'; svg = ЗНАЧОК_В_БАЗЕ; слова = 'Открыт пресет, сохранённый в базе'; }
@@ -44698,6 +44701,11 @@ function отрисоватьЗначокПресета() {
     з.innerHTML = '<button class="pc-body" type="button" aria-haspopup="dialog" aria-label="Пресет не сохранён — открыть">'
       + '<span class="pc-disk">' + ЗНАЧОК_ДИСКЕТА_ШАПКИ.replace(/width="13" height="13"/, 'width="15" height="15" aria-hidden="true"') + '</span>'
       + '<span class="pc-lbl">Не сохранён</span></button>';
+    з.querySelector('.pc-body').onclick = function (e) { e.stopPropagation(); переключитьКарточкуЗначка(); };
+  } else if (режим === 'design') {
+    з.className = 'pchip pc-own';
+    з.innerHTML = '<button class="pc-body" type="button" aria-haspopup="dialog" aria-label="Мой пресет — подробнее">'
+      + значокРазмером(ЗНАЧОК_В_БРАУЗЕРЕ, 15) + '<span class="pc-lbl">Мой пресет</span></button>';
     з.querySelector('.pc-body').onclick = function (e) { e.stopPropagation(); переключитьКарточкуЗначка(); };
   } else if (режим === 'own') {
     // Свой пресет из «Моих»: значок места — тот же, что на кнопке «Пресеты»:
@@ -52755,6 +52763,15 @@ function заполнитьКарточкуЗначка() {
       + '<div class="pc-row"><button type="button" class="pc-later" data-act="later">Позже</button>'
       + '<button type="button" class="pc-pri pc-save" data-act="save">' + ЗНАЧОК_ДИСК + 'Сохранить</button></div>';
     к.className = 'pc-card' + (к.classList.contains('show') ? ' show' : '');
+  } else if (режим === 'design') {
+    const p = designRecords()[activePresetId];
+    if (!p) { закрытьКарточкуЗначка(); return; }
+    h = '<button class="pc-x" type="button" data-act="close" aria-label="Закрыть">' + ЗНАЧОК_КРЕСТ + '</button>'
+      + '<div class="pc-k">Мой пресет</div><div class="pc-nm">' + заголовокОбщего({где:'мои', p, id:p.id, имя:p.name}) + '</div>'
+      + '<div class="pc-st">' + значокРазмером(ЗНАЧОК_В_БРАУЗЕРЕ, 14) + 'Сохранён в этом браузере</div>'
+      + '<div class="pc-row"><button type="button" data-act="design-list">Пресеты</button>'
+      + '<button type="button" class="pc-pri" data-act="design-save">' + ЗНАЧОК_ДИСК + 'Сохранить</button></div>';
+    к.className = 'pc-card' + (к.classList.contains('show') ? ' show' : '');
   } else if (режим === 'own' || режим === 'shared') {
     const о = пресетКарточки();
     if (!о) { закрытьКарточкуЗначка(); return; }
@@ -52922,7 +52939,16 @@ function нажатиеВКарточке(e) {
     case 'later': закрытьКарточкуЗначка(); снятьНапоминаниеСохранить(); break;
     case 'prof-later': _профильПозже = true; закрытьКарточкуЗначка(); break;
     case 'prof-save': сохранитьПрофильИзМиниОкна(); break;
+    case 'design-list':
+      закрытьКарточкуЗначка();
+      openPresetPanel();
+      break;
+    case 'design-save':
+      закрытьКарточкуЗначка();
+      if (currentTech === 'design' && activePresetId && DesignParams.valid()) saveToPreset(activePresetId);
+      break;
     case 'save': {
+      if (currentTech === 'design' && !DesignParams.valid()) { закрытьКарточкуЗначка(); return; }
       const { autoName } = данныеНовогоПресета();
       _пкИмя = { исходное: autoName, имя: autoName };
       заполнитьКарточкуЗначка();
@@ -53133,6 +53159,7 @@ function нажатиеВКарточке(e) {
 }
 // Имя из поля мини-окна: пустое — имя по умолчанию, как в окне имени.
 function сохранитьИзМиниОкна() {
+  if (currentTech === 'design' && (activePresetId || !DesignParams.valid())) { закрытьКарточкуЗначка(); return; }
   const поле = document.getElementById('pcName');
   const { state, autoName } = данныеНовогоПресета();
   const имя = (поле ? поле.value : (_пкИмя && _пкИмя.имя) || '').trim() || autoName;

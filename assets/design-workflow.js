@@ -59,6 +59,11 @@ function designReset(cfg) {
   if(cfg.paymentPlan!==false) сбросПлатёжногоПлана();
   designEl('designStatus').textContent=designHint;
   designChanged();
+  if (cfg.project !== false) {
+    _напоминаниеСнято = false;
+    _позжеДо = 0;
+    обновитьНапоминаниеСохранить();
+  }
   showToast('Проектирование сброшено');
 }
 function designSnapshot(){

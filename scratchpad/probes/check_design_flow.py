@@ -33,6 +33,32 @@ def run(p):
     p.click('[data-tech=design]')
     p.wait_for_selector('#dpArea')
     assert p.evaluate('designPrice()') == 220000
+    chip = p.locator('#presetChip .pc-body')
+    card = p.locator('#presetChipCard')
+    assert chip.is_visible() and chip.inner_text() == 'Не сохранён'
+    chip.click()
+    card.locator('[data-act=later]').click()
+    assert p.evaluate('_напоминаниеСнято && _позжеДо-Date.now()>175000')
+    p.fill('#dpArea', '68')
+    assert p.evaluate("_значокРежим === '' && !activePresetId")
+    p.evaluate('_позжеДо=Date.now()-1')
+    p.keyboard.press('Shift')
+    assert card.is_visible() and card.locator('[data-act=save]').is_visible()
+    card.locator('[data-act=save]').click()
+    p.fill('#pcName', 'Проект в Истре')
+    p.press('#pcName', 'Enter')
+    draft = p.evaluate('activePresetId')
+    assert draft and chip.inner_text() == 'Мой пресет'
+    assert p.evaluate('!designReady(designRecords()[activePresetId].state)')
+    p.fill('#dpArea', '64')
+    chip.click()
+    assert 'Проект в Истре' in card.inner_text() and 'в этом браузере' in card.inner_text()
+    card.locator('[data-act=design-save]').click()
+    assert p.evaluate('activePresetId') == draft
+    assert p.evaluate('Object.keys(designRecords()).length===1 && designRecords()[activePresetId].state.totalNum===220000')
+    assert p.evaluate('!_пресеты[activePresetId] && !_очередь()[activePresetId]')
+    p.evaluate('designReset({})')
+    assert chip.inner_text() == 'Не сохранён'
     assert not p.is_visible('#dcAttached')
     assert 'radial-gradient' in p.evaluate("getComputedStyle(document.getElementById('dcBook')).backgroundImage")
     p.click('#dcBook')
@@ -85,6 +111,7 @@ def run(p):
     login()
     p.evaluate('id=>loadPreset(id)', key)
     p.wait_for_selector('#dpArea')
+    assert chip.inner_text() == 'Мой пресет'
     assert p.input_value('#dpSteps input[data-stage=ar]') == '18'
     assert p.evaluate('DesignContacts.snapshot()') == contact
     assert p.evaluate('designPrice()') == 223500
