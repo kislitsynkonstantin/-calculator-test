@@ -110,6 +110,19 @@ def run(p):
     assert p.evaluate("документыКомплекта().filter(x=>x.можно).map(x=>x.к)") == ['cash']
     assert '12345679-ПР' in p.evaluate('htmlОткрытогоДокумента()')
     assert p.evaluate('платежиОрдера()[0].amount') == 89400
+    assert p.evaluate('суммаПрописью(10**12)') == 'Один триллион'
+    for width in (320, 390, 834, 1440, 390):
+        p.set_viewport_size({'width': width, 'height': 844})
+        p.wait_for_function('''() => {
+            const frame = document.querySelector('#contractPreviewDoc iframe');
+            const sheet = frame.contentDocument.querySelector('.paper');
+            if (!sheet || sheet.offsetWidth !== 794) return false;
+            const rect = sheet.getBoundingClientRect();
+            const stub = sheet.querySelector('.ko .rc').getBoundingClientRect();
+            return Math.abs(rect.width - Math.min(frame.clientWidth - 16, 794)) < 2 &&
+                rect.bottom <= frame.clientHeight + 1 && stub.right <= rect.right &&
+                sheet.querySelector('[data-accountant] .n').offsetHeight < 45;
+        }''')
     for role in ['manager','admin','editor','specialist']:
         p.evaluate("role=>{window._sbProfile.role=role;refreshContractPreview()}", role)
         assert p.locator('[data-marks=cash] input').count() == (2 if role in ('admin','specialist') else 0)

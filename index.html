@@ -28982,7 +28982,7 @@ function суммаПрописью(н) {
   const дн = ['десять', 'одиннадцать', 'двенадцать', 'тринадцать', 'четырнадцать', 'пятнадцать', 'шестнадцать', 'семнадцать', 'восемнадцать', 'девятнадцать'];
   const дес = ['', '', 'двадцать', 'тридцать', 'сорок', 'пятьдесят', 'шестьдесят', 'семьдесят', 'восемьдесят', 'девяносто'];
   const сот = ['', 'сто', 'двести', 'триста', 'четыреста', 'пятьсот', 'шестьсот', 'семьсот', 'восемьсот', 'девятьсот'];
-  const раз = [null, [['тысяча', 'тысячи', 'тысяч'], 1], [['миллион', 'миллиона', 'миллионов'], 0], [['миллиард', 'миллиарда', 'миллиардов'], 0]];
+  const раз = [null, [['тысяча', 'тысячи', 'тысяч'], 1], [['миллион', 'миллиона', 'миллионов'], 0], [['миллиард', 'миллиарда', 'миллиардов'], 0], [['триллион', 'триллиона', 'триллионов'], 0], [['квадриллион', 'квадриллиона', 'квадриллионов'], 0]];
   if (!н) return 'Ноль';
   const части = [];
   let i = 0;
@@ -29154,7 +29154,6 @@ body.hl-off .fv{color:inherit;background:none;padding:0}
     <div class="sg" style="grid-template-columns:auto 44px 1fr"><div class="k">Кассир</div><div class="s"></div><div class="n"></div></div>
   </div>
 </div></div>
-<script>(function(){function впис(){var п=document.querySelector('.paper');if(!п)return;var ш=document.documentElement.clientWidth-16;п.style.zoom=ш<794?String(ш/794):'';}впис();addEventListener('resize',впис);})();<\/script>
 </body></html>`;
 }
 // Открыть или закрыть список платежей, не перерисовывая панель.
@@ -31220,7 +31219,8 @@ function renderContractPreviewKarDom(keepInvoiceControls = false) {
   }
 
   frame.style.display = emptyInvoice ? 'none' : 'block';
-  frame.style.minHeight = previewEntity==='invoice' ? '0' : '600px';
+  const paymentPreview = previewEntity==='invoice' || previewEntity==='cash';
+  frame.style.minHeight = paymentPreview ? '0' : '600px';
   // Write fresh HTML and auto-resize iframe to fit content
   const doc = frame.contentDocument || frame.contentWindow.document;
   doc.open();
@@ -31233,10 +31233,12 @@ function renderContractPreviewKarDom(keepInvoiceControls = false) {
       const docBody = doc.body;
       const docHtml = doc.documentElement;
       if (!docBody) return;
-      const paper = doc.querySelector('.inv-paper');
+      const receipt = doc.querySelector('.paper > .ko')?.parentElement;
+      const paper = receipt || doc.querySelector('.inv-paper');
       if (paper) {
         if (!frame.clientWidth) return;
-        const scale = Math.min(1,frame.clientWidth/(210*96/25.4));
+        const scale = receipt ? Math.min(1, Math.max(1, frame.clientWidth - 16) / 794)
+                              : Math.min(1,frame.clientWidth/(210*96/25.4));
         // Масштабируем готовый лист. При zoom WebKit ограничивает минимальный
         // размер шрифта и на узком экране сжимает описание платежа до одной буквы.
         docHtml.style.overflow = 'hidden';
@@ -31244,7 +31246,7 @@ function renderContractPreviewKarDom(keepInvoiceControls = false) {
         paper.style.transform = 'scale(' + scale + ')';
         // На узком экране оставляем границам таблиц минимум один пиксель после уменьшения листа.
         paper.style.setProperty('--inv-stroke', Math.ceil(100 / scale) / 100 + 'px');
-        frame.style.height = Math.ceil(paper.getBoundingClientRect().height+3)+'px';
+        frame.style.height = Math.ceil(paper.getBoundingClientRect().height + (receipt ? 32 : 3))+'px';
         return;
       }
       const h = Math.max(docBody.scrollHeight, docHtml ? docHtml.scrollHeight : 0);
@@ -31254,12 +31256,13 @@ function renderContractPreviewKarDom(keepInvoiceControls = false) {
   // При повороте телефона меняется ширина окна уже после загрузки счёта.
   frame.invoiceObserver?.disconnect();
   frame.invoiceObserver = null;
-  if (previewEntity==='invoice' && !emptyInvoice && typeof ResizeObserver==='function') {
+  if (paymentPreview && !emptyInvoice && typeof ResizeObserver==='function') {
     let previousWidth = 0;
-    frame.invoiceObserver = new ResizeObserver(() => {
+    const observer = frame.invoiceObserver = new ResizeObserver(() => {
       if (frame.clientWidth === previousWidth) return;
       previousWidth = frame.clientWidth;
-      resize();
+      // Меняем высоту после цикла ResizeObserver и только для открытого документа.
+      requestAnimationFrame(() => { if (frame.invoiceObserver === observer) resize(); });
     });
     frame.invoiceObserver.observe(frame);
   }

@@ -197,6 +197,7 @@
       #dcActions,.dc-between,.dc-minor,#dcDialog header {display:flex;justify-content:space-between;align-items:center;gap:8px}
       #dcActions {flex-wrap:wrap;margin-top:12px}
       #dcDialog {position:fixed;inset:0;margin:auto;width:min(488px,94%);max-height:90dvh;padding:17px 20px 20px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--bl-rule2,var(--green-pale));border-radius:16px;background:var(--bl-sheet,var(--card-bg));color:var(--bl-ink,var(--black));font:400 14px/1.45 Geologica,sans-serif;overflow-wrap:anywhere}
+      #dcDialog:focus {outline:none}
       #dcDialog::backdrop {background:rgba(0,0,0,.48)}
       #dcDialog h2 {font:600 16px Unbounded,sans-serif;margin:0;color:inherit}
       #dcDialog .ovl-x {border:1px solid var(--bl-rule,var(--border));color:var(--bl-ink2,var(--gray));background:none;box-shadow:none}
