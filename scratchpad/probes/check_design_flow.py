@@ -68,6 +68,16 @@ def run(p):
     assert p.evaluate('invoiceModel().total') == 89400
     p.click('#printPreviewWrap')
     p.wait_for_selector('#invoicePanel')
+    # Размер листа должен меняться и после завершения начальной загрузки.
+    p.wait_for_timeout(900)
+    for width in (1440, 834, 390, 320):
+        p.set_viewport_size({'width': width, 'height': 844})
+        p.wait_for_function('''() => {
+            const frame = document.querySelector('#contractPreviewDoc iframe');
+            const paper = frame?.contentDocument.querySelector('.inv-paper');
+            return paper && Math.abs(paper.getBoundingClientRect().width -
+                Math.min(frame.clientWidth, 210*96/25.4)) < 2;
+        }''')
     p.evaluate('closePrintPreview()')
     p.evaluate("switchTech('frame',{вЖурнал:true})")
     assert p.evaluate("currentTech==='frame' && !activePresetId")
@@ -77,6 +87,15 @@ def run(p):
     assert p.evaluate("currentTech==='steam' && !document.body.classList.contains('tech-design')")
     p.evaluate('id=>loadPreset(id)', key)
     assert p.evaluate('invoiceModel().total') == 89400
+    p.fill('#dpArea', '66')
+    assert p.evaluate('ppState[1].amounts') == [113500, 56750, 56750]
+    p.evaluate('designSyncPlan([0,50,50])')
+    assert p.evaluate('invoiceModel().total') == 113500
+    assert p.evaluate('_ордер.отмечены[1]') == [2]
+    p.evaluate('_ордер.отмечены[1]=[1,3]')
+    assert p.evaluate('платежиОрдера().map(r=>r.no)') == [3]
+    p.evaluate('_ордер.отмечены[1]=[]')
+    assert not p.evaluate('платежиОрдера().length')
     p.evaluate('window._sbProfile.is_active=false')
     assert not p.evaluate('invoiceAccess() || markAccess("invoice")')
     assert not errors, errors

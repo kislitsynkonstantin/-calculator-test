@@ -28973,7 +28973,13 @@ function выбратьОрдер() {
 }
 function платежиОрдера(vars,id=_ордер.договор) {
   const rows=(vars || paymentVars(id)).paymentRows || [];
-  if (!_ордер.отмечены[id]) _ордер.отмечены[id]=rows.length ? [1] : [];
+  if (currentTech==='design') {
+    // Нулевые этапы не выставляем. Не меняем пустой выбор пользователя.
+    if (!rows.length) return [];
+    const old = _ордер.отмечены[id];
+    const valid = old?.filter(no => rows.some(row => row.no === no));
+    _ордер.отмечены[id] = valid && (!old.length || valid.length) ? valid : [rows[0].no];
+  } else if (!_ордер.отмечены[id]) _ордер.отмечены[id]=rows.length ? [1] : [];
   const selected=new Set(_ордер.отмечены[id]);
   return rows.filter(r=>selected.has(r.no));
 }
@@ -31225,6 +31231,18 @@ function renderContractPreviewKarDom(keepInvoiceControls = false) {
       if (h > 0) frame.style.height = (h + 24) + 'px';
     } catch (e) {}
   };
+  // При повороте телефона меняется ширина окна уже после загрузки счёта.
+  frame.invoiceObserver?.disconnect();
+  frame.invoiceObserver = null;
+  if (previewEntity==='invoice' && !emptyInvoice && typeof ResizeObserver==='function') {
+    let previousWidth = 0;
+    frame.invoiceObserver = new ResizeObserver(() => {
+      if (frame.clientWidth === previousWidth) return;
+      previousWidth = frame.clientWidth;
+      resize();
+    });
+    frame.invoiceObserver.observe(frame);
+  }
   // Multiple attempts: immediately, after layout, after fonts loaded
   setTimeout(resize, 50);
   setTimeout(resize, 300);

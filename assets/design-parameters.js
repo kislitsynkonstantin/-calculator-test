@@ -179,7 +179,7 @@
   function changed() {
     state.override = null;
     render();
-    designChanged();
+    designChanged(true);
   }
   function restore(saved) {
     if (!initialized) init();
@@ -268,7 +268,7 @@
       state.area = e.target.value;
       state.override = null;
       renderPrice();
-      designChanged();
+      designChanged(true);
     };
     get('dpOther').oninput = e => { state.other = e.target.value; designChanged(); };
     get('dpParts').onchange = e => {

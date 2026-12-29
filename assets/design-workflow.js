@@ -23,8 +23,13 @@ function designCalc() {
   designEl('dpSave').textContent = active ? 'Сохранить изменения' : 'Сохранить пресет';
   if (!designEl('designStatus').textContent) designEl('designStatus').textContent = designHint;
 }
-function designChanged(){
+function designChanged(resetPlan=false){
   if(currentTech !== 'design')return;
+  if(resetPlan){
+    ppState={};
+    delete _ордер.отмечены[1];
+    delete _ордер.суммы[1];
+  }
   designCalc();
   пометитьПресетГрязным();
 }
