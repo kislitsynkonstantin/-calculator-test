@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Контакты · Три варианта размещения · Баня МСК</title>
+<style>
+@font-face{font-family:G;src:url(../assets/fonts/geologica.woff2);font-weight:100 900}
+*{box-sizing:border-box}
+body{--bg:white;--ink:#20221e;--edge:#e1e4de;--active:#527d20;--soft:#f0f6e8;margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh;color:var(--ink);background:var(--bg);font:500 14px G,sans-serif}
+.dark{--bg:#1b201c;--ink:#f1f4eb;--edge:#3a4338;--active:#b7df8c;--soft:#293724}
+header,div,button{display:flex;align-items:center;justify-content:center}
+header{gap:16px;border-bottom:1px solid var(--edge);padding:6px 10px}
+div{gap:4px}
+button{font:inherit;background:none;color:inherit;min-width:44px;height:44px;border-radius:9px;border:0;cursor:pointer}
+button[aria-pressed=true],button:hover{background:var(--soft);color:var(--active)}
+button:focus-visible{outline:2px solid var(--active)}
+iframe{width:100%;min-height:0;flex:auto;border:0}
+.dark .moon,body:not(.dark) .sun{display:none}
+@media(max-width:360px){header{gap:8px}}
+</style>
+<header>
+<span>Вариант</span>
+<div role="group" aria-label="Размещение контактов">
+<button data-mode="1" aria-label="1. Значок в поле заказчика">1</button>
+<button data-mode="2" aria-label="2. Ссылка под именем">2</button>
+<button data-mode="3" aria-label="3. Строка под данными договора">3</button>
+</div>
+<button id="theme" aria-label="Тёмная тема" aria-pressed="false">
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+<path class="moon" d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/>
+<g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></g>
+</svg>
+</button>
+</header>
+<iframe title="Проектирование · Реквизиты"></iframe>
+<template id="appearance">
+<style>
+#book{margin:0;border:0;color:var(--text);min-height:44px;padding:0;gap:8px}
+#book svg{width:19px;height:19px}
+#cust{position:relative}
+#cust label{min-width:0;width:100%;display:flex;align-items:center}
+#cust input{min-width:0;border-bottom:1px solid var(--edge);border-radius:0;min-height:44px}
+[data-place="1"] #book{position:absolute;right:0;width:44px;border-radius:50%;background:radial-gradient(circle,var(--soft) 53%,transparent 55%)}
+[data-place="1"] #book:hover{background:var(--soft)}
+[data-place="1"] #client{padding-right:45px}
+[data-place="2"] #book{margin:-3px 0 5px 29%;font-size:13px}
+[data-place="2"] #book svg{width:17px;height:17px}
+[data-place="3"] #book{width:100%;padding:0 12px;min-height:46px;background:var(--soft);font-size:14px;gap:10px;border-radius:9px}
+[data-place="3"] #book:after{content:"";width:7px;height:7px;transform:rotate(45deg);border-top:1.5px solid;border-right:1.5px solid;margin-left:auto;margin-right:4px}
+[data-place="3"] #book:hover{box-shadow:inset 0 0 0 1px var(--g)}
+[data-place="3"] .actions{margin-bottom:14px}
+[data-place="3"] #calcRow{margin-top:14px}
+@media(max-width:950px){[data-place="2"] #book{margin-left:30%}}
+@media(max-width:760px){[data-place="2"] #book{margin-left:28%}}
+@media(max-width:370px){[data-place="2"] #book{margin-left:30%}#client::placeholder{font-size:12px}}
+</style>
+</template>
+<script>
+const frame=document.querySelector('iframe')
+const choices=[...document.querySelectorAll('[data-mode]')]
+const theme=document.getElementById('theme')
+frame.onload=async()=>{
+ const doc=frame.contentDocument
+ const get=id=>doc.getElementById(id)
+ const book=get('book'), details=get('details'), client=get('client')
+ const icon=book.querySelector('svg')
+ icon.setAttribute('aria-hidden','true')
+ book.setAttribute('aria-label','Контакты')
+ book.title='Контакты'
+ doc.head.append(document.getElementById('appearance').content.cloneNode(true))
+ const row=client.closest('label')
+ row.outerHTML='<div class="row" id="cust"><span><label for="client">Заказчик</label></span></div>'
+ get('cust').append(client)
+ function syncTheme(){
+  const dark=doc.body.classList.contains('dark')
+  document.body.classList.toggle('dark',dark)
+  theme.setAttribute('aria-pressed',String(dark))
+ }
+ new MutationObserver(syncTheme).observe(doc.body,{attributes:true,attributeFilter:['class']})
+ theme.onclick=()=>doc.querySelector('[data-tool="0"]').click()
+ function place(){
+  const n=location.hash.slice(1)
+  const mode=['1','2','3'].includes(n)?n:'1'
+  choices.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode)))
+  if(doc.querySelector('dialog[open]'))doc.querySelector('dialog h2 button').click()
+  details.dataset.place=mode
+  const caption=mode==='2'?'Выбрать из контактов':'Контакты'
+  book.setAttribute('aria-label',caption)
+  book.replaceChildren(icon)
+  if(mode!=='1')book.append(caption)
+  if(mode==='1')get('cust').append(book)
+  if(mode==='2')get('cust').after(book)
+  if(mode==='3')get('calcRow').before(book)
+  const y=details.querySelector('h2').getBoundingClientRect().top+frame.contentWindow.scrollY
+  frame.contentWindow.scrollTo(0,Math.max(0,y-(frame.clientWidth<=760?Math.min(135,frame.clientHeight*.16):95)))
+ }
+ await doc.fonts.ready
+ choices.forEach(btn=>btn.onclick=()=>{history.replaceState(null,'','#'+btn.dataset.mode);place()})
+ window.onhashchange=place
+ place()
+}
+frame.src='design-parameters.html?v=55'
+</script>
+</html>
