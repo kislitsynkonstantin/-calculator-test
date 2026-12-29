@@ -389,12 +389,13 @@
   .dp-part ul{margin:0;padding:4px 6px 14px 42px;font-size:.82rem;line-height:1.45;overflow-wrap:anywhere}
   .dp-part li{padding:3px 0}
   .dp-part li::marker{color:var(--dp-accent)}
-  .dp-price{margin:14px 0 6px;font-size:.88rem}
-  .dp-price:before{content:"";order:1;flex:1;border-bottom:2px dotted var(--dp-line);margin-top:7px}
-  .dp-price strong{order:2;display:flex;align-items:baseline;gap:5px;font:600 1.15rem 'Unbounded',sans-serif;letter-spacing:-.02em;min-width:0}
+  .dp-price{margin:14px 0 6px;font-size:.88rem;align-items:baseline}
+  .dp-price:before{content:"";order:1;flex:1;align-self:center;border-bottom:2px dotted var(--dp-line);margin-top:12px}
+  /* Ширина поля и место под ₽ одинаковы при разных шрифтах ставки и итога. */
+  .dp-price strong{order:2;flex:0 0 min(11.5rem,48%);display:grid;grid-template-columns:minmax(0,1fr) 1rem;align-items:baseline;text-align:right;gap:4px;font:600 1.15rem 'Unbounded',sans-serif;letter-spacing:-.02em;min-width:0}
   .dp-price.dp-rate strong{font:500 1rem 'Geologica',sans-serif;letter-spacing:normal}
   .dp-rate + .dp-price{margin-top:0}
-  #designParameters :is(#dpAmount,#dpRate){font:inherit;letter-spacing:inherit;min-width:0;width:100%;max-width:9em;min-height:44px}
+  #designParameters :is(#dpAmount,#dpRate){font:inherit;letter-spacing:inherit;min-width:0;width:100%;min-height:44px}
   #designStages [data-stage]{width:3.3em!important;min-height:44px;text-align:center;font-size:16px}
   #designParameters :is(#dpAmount,#dpRate)[aria-invalid=true],#designStages [data-stage][aria-invalid=true]{border-color:var(--red,#c34f44)}
   .dp-note,.dp-step small{color:var(--dp-muted);font-size:.76rem;line-height:1.5}
@@ -408,8 +409,7 @@
   .dp-primary{display:block;width:100%;min-height:44px;cursor:pointer;border:0;border-radius:8px;background:var(--dp-accent);color:var(--card-bg);font:550 .9rem 'Geologica',sans-serif;margin-top:16px}
   .dp-primary:hover{filter:brightness(1.06)}
   @media(max-width:950px){
-    .dp-price{font-size:.8rem}.dp-price strong{font-size:1rem}
-    #designParameters :is(#dpAmount,#dpRate){max-width:8.2em}
+    .dp-price{font-size:.8rem}.dp-price strong{font-size:1rem;flex-basis:min(9.5rem,48%)}
     .dp-part label,.dp-step{font-size:.81rem}
     .dp-part>div{gap:4px}
     .dp-part button{gap:2px}

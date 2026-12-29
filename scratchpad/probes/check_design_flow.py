@@ -112,6 +112,15 @@ def run(p):
     rate.blur()
     assert p.evaluate('designPrice()') == 276000
     assert p.evaluate('invoiceModel().total') == 138000
+    # У ставки и итога разные шрифты, но края подчёркиваний должны совпадать.
+    for width in (1440, 834, 768, 320, 390):
+        p.set_viewport_size({'width': width, 'height': 844})
+        boxes = p.locator('.dp-price input').evaluate_all('''inputs => inputs.map(input => {
+            const r = input.getBoundingClientRect();
+            return [r.left, r.right, r.height];
+        })''')
+        assert len(boxes) == 2 and boxes[0][2] >= 44, (width, boxes)
+        assert all(abs(a-b) < 0.5 for a,b in zip(*boxes)), (width, boxes)
     p.evaluate('designSyncPlan([40,35,25])')
     p.fill('#dpArea', '')
     p.fill('#dpArea', '80')
