@@ -168,6 +168,63 @@ dialog .spread{flex-wrap:wrap}
  .directory .search input::placeholder{font-size:13px}
  #book{font-size:12px;min-height:36px}
 }
+/* Contract data uses the calculator's two fixed bars and one scrolling body. */
+dialog.cd[open]{display:flex;flex-direction:column;width:min(720px,calc(100% - 30px));max-width:none;max-height:min(89vh,calc(100dvh - 40px));padding:0;overflow:hidden;border:0;border-radius:16px;box-shadow:0 12px 48px #0005}
+.cd h2{margin:0 22px;padding:18px 30px 18px 0;position:relative;letter-spacing:-.01em;font:600 16px/1.3 U;flex:none}
+.cd h2 button{position:absolute;right:-6px;top:12px;width:28px;height:28px;min-height:28px;padding:0;border-color:var(--line);border-radius:8px}
+.cd h2 button:before{content:'';position:absolute;inset:-8px}
+.cd #inside{display:flex;flex-direction:column;min-height:0}
+.cd-scroll{padding:19px 22px;overflow-y:auto;overscroll-behavior:contain;min-height:0;scroll-padding:15px}
+.cd-title{display:flex;justify-content:space-between;align-items:center;gap:6px;padding-bottom:7px;margin:22px 0 10px;border-bottom:1px solid var(--line);font:600 11px U;letter-spacing:.05em;color:var(--g);text-transform:uppercase}
+.cd-title:first-child{margin-top:0}
+#samplePassport{font:600 11px G;letter-spacing:0;color:var(--ink);border-color:var(--g);min-height:26px;position:relative;padding:4px 9px;gap:5px;white-space:nowrap}
+#samplePassport:before{position:absolute;content:"";inset:-7px -3px}
+#samplePassport svg{width:14px;height:14px}
+.cd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+.cd-grid .wide,.cd-grid .passport,.cd-grid .issuer{grid-column:1/-1}
+.passport,.issuer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+.issuer{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.cd-grid label{min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:3px;font-size:12px;color:var(--muted);line-height:1.35}
+.cd-grid input,.cd-grid textarea{margin:0;color:var(--ink);font:400 14px/1.4 G;padding:9px 2px;min-height:44px;max-width:100%;width:100%;min-width:0;border:0;border-radius:0;background:none;border-bottom:1px solid var(--edge)}
+.cd-grid input:focus,.cd-grid textarea:focus{border-color:var(--g);outline:none;box-shadow:0 1px var(--g)}
+.cd-grid input[type=date]{display:block;text-align:center;-webkit-appearance:none;height:44px}
+.cd-grid textarea{resize:vertical;height:55px}
+.cd-grid textarea::placeholder{color:var(--muted);opacity:.75}
+.cd-actions,.cd-footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cd-actions{margin-top:12px;flex-wrap:wrap}
+.cd-actions #store{width:auto;margin:0;font-size:13px;min-height:40px;padding:7px 11px}
+.cd-actions .link{font-size:12px}
+.cd-footer{flex:none;padding:13px 22px 16px;border-top:1px solid var(--line)}
+.cd-footer button{font-size:13px;font-weight:400;padding:6px 12px;min-height:36px}
+.cd-footer #cdCount{font-size:12px;text-align:center;line-height:1.35}
+#cdCount b{white-space:nowrap}
+#cdClear{color:var(--muted);gap:6px}
+#cdClear svg{width:14px;height:14px}
+.cd .note{margin:7px 0 0}
+#sampleNote{color:var(--text)}
+.cd-scroll .cd-title+div{min-width:0}
+@media(max-width:580px){
+ .passport{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cd h2{font-size:14px;margin:0 20px;padding-block:18px 20px}
+ .cd-scroll{padding:18px 20px}
+ .cd-footer{padding:13px 20px 16px;gap:6px}
+ .cd-footer button{padding:6px 10px;font-size:12px}
+ .cd-grid input:focus,.cd-grid textarea:focus{font-size:16px}
+ .cd-grid label{font-size:11.5px}
+ .cd-grid input,.cd-grid textarea{font-size:14px}
+ .cd-actions #store{font-size:12px;padding:5px 9px}
+}
+@media(max-width:385px){
+ .cd h2{font-size:13px;margin:0 14px}
+ .cd-scroll,.cd-footer{padding-inline:14px}
+ .cd-footer button{font-size:11px;padding:5px 7px}
+ .cd-footer #cdCount{font-size:11px}
+ .cd-title{font-size:10px}
+ .cd-actions #store,.cd-actions .link{font-size:11px}
+ .cd-grid input,.cd-grid textarea{font-size:12.5px}
+ .cd-grid label{font-size:11px}
+ .issuer{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+}
 </style></head><body>
 <main>
 <header><img src="../assets/logo-bmsk-dark-bmsk.png" alt="Баня МСК"><small>Макет · Параметры проекта</small></header>
@@ -335,6 +392,7 @@ let selected=[0,1,2,3,4],opened=new Set(),amount=null,override=null,split=[50,25
 const isWood=()=>tech.selectedIndex===0,available=()=>isWood()?[0,1,2,3,4]:[0,1,3,4]
 const sample=()=>kind.selectedIndex===3&&isWood()&&selected.length===5&&$('#building .on').textContent==='Баня'
 function show(title,html){
+ box.classList.toggle('cd',title==='Данные для договора')
  box.classList.toggle('directory',['Контакты','Новый контакт','Карточка контакта','Данные для договора','Изменить контакт'].includes(title))
  $('dialog h2 span').textContent=title;inner.innerHTML=html
  if(!box.open)box.showModal()
@@ -373,8 +431,8 @@ function update(){
  id('term').textContent=steps.length?'Сроки из образца. Время на согласование заказчиком не входит.':'Этапы и сроки пока не определены.'
  id('current').hidden=!link
  id('attached').innerHTML=icon('check')+'Контакт привязан'+icon('next')
- const count=[...customer,value('client'),value('num'),value('date')].filter(Boolean).length
- id('filled').textContent=count?'Заполнено '+count+' из 5':'Не заполнено'
+ const count=fieldCount()
+ id('filled').textContent=count?'Заполнено '+count+' из 12':'Не заполнено'
 }
 function changed(){override=null;split=[50,25,25];id('status').textContent='Изменения не сохранены.';update()}
 function setType(){
@@ -480,11 +538,11 @@ function profile(c){
  id('choosePerson').onclick=()=>applyPerson(c)
 }
 function applyPerson(c){
- if(draft){contractForm(profileFields(c),c.id);return}
+ if(draft){setClient(profileFields(c),c.id);contractForm();return}
  fillClient(profileFields(c),c.id)
 }
 function fillClient(fields,key){
- id('client').value=fields[0];customer=fields.slice(1);link=key;update();close()
+ setClient(fields,key);close()
  id('status').textContent=key?'Контакт выбран. Сохраните пресет, чтобы он появился в карточке заказчика.':'Данные заполнены только для этого пресета.'
  id('details').scrollIntoView({block:'nearest'})
 }
@@ -512,29 +570,161 @@ function editContact(c,data){
  id('backList').onclick=()=>c?profile(c):listContacts()
  id('store').onclick=()=>savePerson(c,profile)
 }
+function maskPhone(el) {
+  let digits = el.value.replace(/\D/g, '');
+  // Normalize: if starts with 8 treat as Russian 8xxx, convert to 7
+  if (digits.startsWith('8')) digits = '7' + digits.slice(1);
+  // If user typed without country code
+  if (!digits.startsWith('7') && digits.length > 0) digits = '7' + digits;
+  digits = digits.slice(0, 11);
+  let result = '';
+  if (digits.length > 0) result = '+' + digits[0];
+  if (digits.length > 1) result += ' ' + digits.slice(1, 4);
+  if (digits.length > 4) result += ' ' + digits.slice(4, 7);
+  if (digits.length > 7) result += ' ' + digits.slice(7, 9);
+  if (digits.length > 9) result += ' ' + digits.slice(9, 11);
+  el.value = result;
+}
+
+function maskPassport(el) {
+  // Format: XXXX XXXXXX (4 digits, space, 6 digits)
+  const digits = el.value.replace(/\D/g, '').slice(0, 10);
+  let result = digits.slice(0, 4);
+  if (digits.length > 4) result += ' ' + digits.slice(4, 10);
+  el.value = result;
+}
+
+function maskPassportCode(el) {
+  // Format: XXX-XXX
+  const digits = el.value.replace(/\D/g, '').slice(0, 6);
+  let result = digits.slice(0, 3);
+  if (digits.length > 3) result += '-' + digits.slice(3, 6);
+  el.value = result;
+}
+
+let identity={},land={}
+const personFields=['reg','birth','passport','issued','issuer','code']
+function fieldCount(){
+ return [...customer,...personFields.map(k=>identity[k]),land.address,land.cadastral,value('num'),value('date')].filter(Boolean).length
+}
+function setClient(fields,key){
+ id('client').value=fields[0];customer=fields.slice(1);link=key
+ identity={...byId(key)?.identity}
+ update()
+}
 function contractForm(data=[value('client'),...customer],key=link){
  draft=null
- show('Данные для договора','<div class="return"><b>Заказчик</b><button id="use" class="link">Выбрать контакт</button></div>'+contactFields()+
- '<p class="note">Номер, дата договора и участок остаются в этом пресете.</p>'+
- '<button class="primary" id="store">'+(key?'Применить':'Сохранить в контакты')+'</button><button class="link" id="only">Только для этого пресета</button>')
+ const field=(name,title,placeholder='',type='text',wide=false,extra='')=>
+  '<label class="'+(wide?'wide':'')+'">'+title+'<input autocomplete="off" id="'+name+'" type="'+type+'" placeholder="'+placeholder+'" '+extra+'></label>'
+ show('Данные для договора',`
+ <div class="cd-scroll">
+ <div class="cd-title">Заказчик<button id="samplePassport" title="Заполнить вымышленными данными"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="4"/><path d="M8 17h8"/></svg>Загрузить паспорт</button></div>
+ <div id="sampleNote" role="status" class="note" hidden></div>
+ <div class="cd-grid">
+ ${field('c1','Телефон','+7 999 123 45 67','tel')}
+ ${field('c2','E-mail','client@mail.ru','email')}
+ ${field('reg','Адрес регистрации (с индексом)','123456, г. Москва, ул. Ленина, д. 1, кв. 10','text',true)}
+ <div class="passport">
+ ${field('birth','Дата рождения','','date')}
+ ${field('passport','Паспорт серия+номер','0000 000000','text',false,'inputmode="numeric"')}
+ ${field('issued','Когда выдан','','date')}
+ </div>
+ <div class="issuer">
+ <label>Кем выдан<textarea rows="2" id="issuer" placeholder="ОВД района ..." autocomplete="off"></textarea></label>
+ ${field('code','Код подразделения','000-000','text',false,'inputmode="numeric"')}
+ </div>
+ ${field('c0','ФИО заказчика','Фамилия Имя Отчество','text',true)}
+ </div>
+ <div class="cd-actions"><button class="primary" id="store"></button><button id="use" class="link">Выбрать контакт</button></div>
+ <div class="note" role="status" id="notice"></div>
+ <div class="cd-title">Земельный участок</div>
+ <div class="cd-grid">
+ ${field('address','Адрес участка','Московская область, ...','text',true)}
+ ${field('cadastral','Кадастровый номер','00:00:0000000:00','text',true)}
+ ${field('coords','Координаты участка (необязательно)','00.000000, 00.000000','text',true)}
+ </div>
+ <div class="cd-title">Договор на проектирование</div>
+ <div class="cd-grid">
+ ${field('designNum','№ договора','00000000')}
+ ${field('designDate','Дата договора','','date')}
+ </div>
+ <p class="note">Макет для вымышленных данных. После перезагрузки все изменения исчезнут.</p>
+ </div>
+ <div class="cd-footer">
+ <button id="cdClear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18m-15 0 1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7"/></svg>Очистить</button>
+ <span id="cdCount" aria-live="polite"></span><button id="cdClose">Закрыть</button></div>`)
  writePerson(data)
+ for(const k of personFields)id(k).value=identity[k]||''
+ for(const k of ['address','cadastral','coords'])id(k).value=land[k]||''
+ id('designNum').value=value('num');id('designDate').value=value('date')
+ let saved=false,clearPending=false
+ function refresh(){
+  id('cdCount').innerHTML='Заполнено: <b>'+fieldCount()+' из 12</b>'
+  id('store').innerHTML=saved?icon('check')+'Контакт сохранён':key?'Обновить контакт':icon('add')+'Добавить в контакты'
+  id('store').disabled=saved
+ }
+ function sync(){
+  const [name,phone,email]=readPerson()
+  id('client').value=name;customer=[phone,email]
+  for(const k of personFields)identity[k]=value(k)
+  for(const k of ['address','cadastral','coords'])land[k]=value(k)
+  id('num').value=value('designNum');id('date').value=value('designDate')
+  link=key;update();refresh()
+ }
+ const clearLabel=id('cdClear').innerHTML
+ $('.cd-scroll').oninput=e=>{
+  const k=e.target.id
+  if(k==='c1')maskPhone(e.target)
+  if(k==='passport')maskPassport(e.target)
+  if(k==='code')maskPassportCode(e.target)
+  if(['c0','c1','c2',...personFields].includes(k)){
+   saved=false
+   if(key&&['c0','c1'].includes(k))key=false
+  }
+  clearPending=false;id('cdClear').innerHTML=clearLabel
+  id('notice').textContent=''
+  sync()
+ }
+ id('samplePassport').onclick=()=>{
+  const sample={c0:'Пример Алексей Иванович',reg:'000000, г. Примерск, ул. Учебная, д. 1',birth:'1994-08-06',passport:'0000 000000',issued:'2020-08-21',issuer:'Учебный отдел',code:'000-000'}
+  if(key||personFields.some(k=>value(k))||value('c0')){
+   id('sampleNote').textContent='Для демонстрации используйте пустую карточку. Введённые данные сохранены.'
+  }else{
+   for(const [k,v] of Object.entries(sample))id(k).value=v
+   id('sampleNote').textContent='Заполнен учебный пример. Файлы в макете не загружаются.'
+   sync()
+  }
+  id('sampleNote').hidden=false
+ }
  id('use').onclick=()=>{draftKey=key;draft=readPerson();searchText='';listContacts()}
  id('store').onclick=()=>{
-  if(key){fillClient(readPerson(),key);return}
-  savePerson(null,c=>fillClient(profileFields(c),c.id))
+  sync()
+  savePerson(byId(key),c=>{
+   c.identity={...identity};key=c.id;link=key;saved=true
+   update();refresh()
+   id('notice').textContent='В контакте сохранены только данные заказчика. Участок и договор остались в пресете.'
+  })
+  id('notice').scrollIntoView({block:'nearest'})
  }
- id('only').onclick=()=>fillClient(readPerson(),false)
+ id('cdClear').onclick=()=>{
+  if(!clearPending){clearPending=true;id('cdClear').textContent='Подтвердить?';return}
+  key=false;identity={};land={};link=false;customer=['','']
+  for(const k of ['num','client','date'])id(k).value=''
+  update();contractForm()
+ }
+ id('cdClose').onclick=close
+ refresh()
 }
 id('contract').onclick=()=>contractForm()
 id('book').onclick=openBook
 id('attached').onclick=()=>{draft=null;searchText='';profile(byId(link))}
-for(const k of ['client','manager','date','num'])id(k).oninput=()=>{if(k==='client'&&link){link=false;customer=['','']};update()}
+for(const k of ['client','manager','date','num'])id(k).oninput=()=>{if(k==='client'&&link){link=false;customer=['',''];identity={}};update()}
 const clone=x=>JSON.parse(JSON.stringify(x))
 function save(){
  if(!amount||!value('client')||!value('num')||!value('date')||customer.some(x=>!x)||(!id('otherRow').hidden&&!value('other'))){
  id('status').textContent='Укажите объект, стоимость, заказчика, телефон, почту, номер и дату договора. Для макета используйте вымышленные данные.';return
  }
- const p=clone({fields:inputs.map(value),building:$('#building .on').textContent,selected,customer,link,override,split,amount})
+ const p=clone({fields:inputs.map(value),building:$('#building .on').textContent,selected,customer,identity,land,link,override,split,amount})
  if(active===null)active=presets.length
  presets[active]=p
  id('status').textContent='Пресет сохранён и добавлен на доску проектирования.'
@@ -545,7 +735,7 @@ function load(i){
  const p=clone(presets[i]);active=i
  inputs.forEach((k,j)=>id(k).value=p.fields[j])
  building(all('#building button').find(b=>b.textContent===p.building))
- ;({selected,customer,link,override,split}=p)
+ ;({selected,customer,identity,land,link,override,split}=p)
  opened.clear();parts();close();id('status').textContent='Пресет загружен.';window.scrollTo(0,0)
 }
 function board(isBoard){
@@ -569,7 +759,7 @@ function board(isBoard){
 }
 function reset(){
  inputs.forEach(k=>id(k).value=id(k).defaultValue||'')
- tech.selectedIndex=0;kind.selectedIndex=3;building($('#building button'));customer=['',''];link=false;active=null;setType()
+ tech.selectedIndex=0;kind.selectedIndex=3;building($('#building button'));customer=['',''];identity={};land={};link=false;active=null;setType()
  id('status').textContent='Новый расчёт. Сохранённый контакт доступен в данных для договора.'
 }
 id('calc').onchange=()=>{
