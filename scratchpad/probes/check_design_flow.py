@@ -114,6 +114,21 @@ def run(p):
     assert not p.locator('#designDate').count()
     assert p.input_value('#designNum') == '12345678-ПР'
     assert p.input_value('#contractDate') == '2026-12-06'
+    # Проверяем обе кромки кнопки после прокрутки, а не только при открытии.
+    for width, height in ((1440,1080),(834,1112),(320,740),(390,844)):
+        p.set_viewport_size({'width':width, 'height':height})
+        for offset in (0, 25, 10000):
+            result = p.evaluate('''offset => {
+                const scroll = document.querySelector('#contractDataOverlay .cd-scroll');
+                scroll.scrollTop = offset;
+                const b = document.querySelector('#cdPassportBtn');
+                const box = b.getBoundingClientRect();
+                const edge = document.querySelector('#contractDataOverlay .ovl-head').getBoundingClientRect().bottom;
+                return box.top - edge >= 12 && box.bottom + 4 <= scroll.getBoundingClientRect().top &&
+                    [box.top + 1, box.bottom - 1].every(y => b.contains(document.elementFromPoint(box.x + box.width/2, y))) &&
+                    scroll.scrollWidth <= scroll.clientWidth + 1;
+            }''', offset)
+            assert result, (width, offset)
     p.click('#dcStore')
     contact = p.evaluate('DesignContacts.snapshot()')
     assert contact

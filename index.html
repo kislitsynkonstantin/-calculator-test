@@ -3556,6 +3556,22 @@ body.dark #cdDialog :is(button[aria-pressed=true],#cdApply){background:var(--cdg
 }
 .info-chip strong { font-weight: 600; }
 
+/* Строка «Заказчик» остаётся под заголовком, прокручиваются только поля. */
+#contractDataOverlay > div {
+  display: flex;
+  flex-direction: column;
+  max-height: max(330px, 100vh - 36px);
+  max-height: max(330px, 100dvh - 36px);
+}
+#contractDataOverlay > div > :not(.cd-scroll) { flex: none; }
+#contractDataOverlay .cd-scroll {
+  overflow-y: auto;
+  margin-top: 10px;
+  padding: 0 22px 20px;
+  scroll-padding-block: 10px;
+  min-height: 90px;
+}
+
 /* ── Окно «Данные для договора»: места для ответа по одной линии ────────────
    Поля стоят парами и тройками в сетке, а подпись бывает то в одну строку,
    то в две. Поле начиналось сразу под своей подписью — и в ряду они
@@ -10993,19 +11009,18 @@ function входПоказатьКто() {
       <span style="font-family:'Unbounded',sans-serif;font-size:0.72rem;font-weight:600;color:#fff;letter-spacing:0.04em;flex:1;">Данные для договора</span>
       <button class="ovl-x" onclick="closeContractDataModal()" title="Закрыть" aria-label="Закрыть"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
-    <div style="padding:20px 22px;max-height:calc(100vh - 200px);overflow-y:auto;">
-
+    <!-- Паспорт: снимок распознаётся и заполняет поля ниже (и ФИО в
+         реквизитах), копия уходит в чат пресета. -->
+    <div class="cd-grp-h" style="display:flex;align-items:center;gap:10px;font-family:'Unbounded',sans-serif;font-size:0.65rem;font-weight:600;color:var(--green-mid);text-transform:uppercase;letter-spacing:0.08em;margin:20px 22px 0;padding-bottom:6px;border-bottom:1px solid var(--green-bg);">
+      <span style="flex:1;">Заказчик</span>
+      <button type="button" id="cdPassportBtn" class="cd-passport-btn" onclick="document.getElementById('cdPassportFile').click()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17h8"/></svg>
+        Загрузить паспорт</button>
+      <input type="file" id="cdPassportFile" accept="image/*" style="display:none" onchange="загрузитьПаспорт(this)">
+    </div>
+    <div class="cd-scroll">
       <!-- Group: Customer -->
       <div style="margin-bottom:18px;">
-        <!-- Паспорт: снимок распознаётся и заполняет поля ниже (и ФИО в
-             реквизитах), копия уходит в чат пресета. -->
-        <div class="cd-grp-h" style="display:flex;align-items:center;gap:10px;font-family:'Unbounded',sans-serif;font-size:0.65rem;font-weight:600;color:var(--green-mid);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--green-bg);">
-          <span style="flex:1;">Заказчик</span>
-          <button type="button" id="cdPassportBtn" class="cd-passport-btn" onclick="document.getElementById('cdPassportFile').click()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17h8"/></svg>
-            Загрузить паспорт</button>
-          <input type="file" id="cdPassportFile" accept="image/*" style="display:none" onchange="загрузитьПаспорт(this)">
-        </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div class="field">
             <label>Телефон</label>
