@@ -14,7 +14,7 @@
   ];
   const defaults = () => ({
     building: buildings[0], other: '', area: '64', technology: technologies[0],
-    kind: kinds[3], selected: [0,1,2,3,4], override: null, days: {}
+    kind: kinds[3], selected: [0,1,2,3,4], override: null, rateKop: null, days: {}
   });
   let state = defaults(), initialized = false, menu = null;
   const expanded = new Set();
@@ -30,7 +30,12 @@
     return isStandard() && area >= 64 ? 220000 + Math.round((area - 64) * 3500) : 0;
   }
   function total() {
-    return parseArea() && !empty() ? state.override ?? calculatedPrice() : 0;
+    const area = parseArea();
+    if (!area || empty()) return 0;
+    if (state.rateKop === null) return state.override ?? calculatedPrice();
+    // Площадь в сотых м², цена в копейках. Округляем один раз, до целых рублей.
+    const rubles = Math.round(Math.round(area * 100) * state.rateKop / 10000);
+    return Number.isSafeInteger(rubles) ? rubles : 0;
   }
   function title() {
     const object = state.building === buildings[2] ? (state.other.trim() || 'Объект') : state.building;
@@ -41,7 +46,7 @@
     if (state.building === buildings[2] && !state.other.trim()) {
       warning = 'Укажите название объекта.'; target = 'dpOther';
     } else if (!parseArea() || !total()) {
-      warning = get('dpHint').textContent; target = !parseArea() ? 'dpArea' : empty() ? 'dpKind' : 'dpAmount';
+      warning = get('dpHint').textContent; target = !parseArea() ? 'dpArea' : empty() ? 'dpKind' : state.rateKop ? 'dpRate' : 'dpAmount';
     }
     if (!warning) return true;
     get(target).focus();
@@ -157,21 +162,27 @@
       'type="text" inputmode="numeric" autocomplete="off" placeholder="—" value="'+(state.days[key] ?? days ?? '')+'">раб. дн.</label></div>').join('');
     get('dpTerm').textContent = steps.length ? 'Время на согласование заказчиком не входит в срок проектирования.' : 'Этапы и сроки пока не определены.';
   }
-  function renderPrice(editing = false) {
-    const price = total(), amount = get('dpAmount');
-    const invalid = !parseArea();
-    if (!editing) amount.value = price ? price.toLocaleString('ru-RU') : '';
-    amount.disabled = invalid || empty();
-    get('dpArea').setAttribute('aria-invalid', String(invalid));
-    get('dpHint').textContent = invalid ? 'Введите площадь больше нуля, до двух знаков после запятой.'
+  function renderPrice(editing = null) {
+    const price = total(), area = parseArea(), amount = get('dpAmount'), rate = get('dpRate');
+    // В автоматическом режиме и при вводе итога показываем среднюю цену.
+    // Округлённое значение не подменяет исходную сумму при загрузке или фокусе.
+    const perMeter = state.rateKop !== null ? state.rateKop / 100 : price && area ? price / area : null;
+    const rateText = perMeter?.toLocaleString('ru-RU', {maximumFractionDigits:2}) ?? '';
+    if (editing !== amount) amount.value = price ? price.toLocaleString('ru-RU') : '';
+    if (editing !== rate) rate.value = rateText;
+    amount.disabled = rate.disabled = !area || empty();
+    get('dpArea').setAttribute('aria-invalid', String(!area));
+    get('dpHint').textContent = !area ? 'Введите площадь больше нуля, до двух знаков после запятой.'
       : empty() ? 'Выберите хотя бы один раздел.'
+      : state.rateKop && !price ? 'Проверьте ставку. Итог должен быть положительной суммой в целых рублях.'
+      : state.rateKop ? area.toLocaleString('ru-RU') + ' м² × ' + rateText + ' ₽/м²'
       : state.override ? 'Сумма задана вручную для этого варианта.'
       : price ? 'Предварительно по образцу договора. 64 м² — 220 000 ₽. Каждый дополнительный м² — 3 500 ₽.'
-      : 'Для этого варианта нет базовой цены. Укажите сумму вручную.';
-    get('dpAuto').hidden = !state.override || !calculatedPrice();
+      : 'Укажите цену за м² или стоимость проекта.';
+    get('dpAuto').hidden = !(state.override || state.rateKop) || !calculatedPrice();
   }
   function bindNumbers(root) {
-    const field = el => el.id === 'dpAmount' || el.hasAttribute('data-stage');
+    const field = el => el.id === 'dpAmount' || el.id === 'dpRate' || el.hasAttribute('data-stage');
     root.addEventListener('focusin', e => {
       if (field(e.target)) e.target.select();
     });
@@ -185,13 +196,17 @@
       const input = e.target;
       if (!field(input)) return;
       const raw = input.value.replace(/\s/g, '');
-      const invalid = raw !== '' && (!/^\d+$/.test(raw) || !Number.isSafeInteger(+raw) || +raw <= 0);
+      const rate = input.id === 'dpRate';
+      const value = rate ? Math.round(Number(raw.replace(',', '.')) * 100) : Number(raw);
+      const validFormat = rate ? /^\d+([.,]\d{0,2})?$/.test(raw) : /^\d+$/.test(raw);
+      const invalid = raw !== '' && (!validFormat || !Number.isSafeInteger(value) || value <= 0);
       input.setAttribute('aria-invalid', String(invalid));
       if (invalid) return;
-      if (input.id === 'dpAmount') {
-        fmtInput(input);
-        state.override = raw ? +raw : null;
-        renderPrice(true);
+      if (rate || input.id === 'dpAmount') {
+        if (!rate) fmtInput(input);
+        state.rateKop = rate && raw ? value : null;
+        state.override = !rate && raw ? value : null;
+        renderPrice(input);
         designChanged();
       } else {
         if (raw) state.days[input.dataset.stage] = +raw;
@@ -204,9 +219,9 @@
       if (!field(input)) return;
       if (input.getAttribute('aria-invalid') === 'true') {
         input.removeAttribute('aria-invalid');
-        showToast('Введите целое число больше нуля');
+        showToast(input.id === 'dpRate' ? 'Введите цену больше нуля, до двух знаков после запятой' : 'Введите целое число больше нуля');
       }
-      if (input.id === 'dpAmount') renderPrice();
+      if (input.id === 'dpAmount' || input.id === 'dpRate') renderPrice();
       else input.value = state.days[input.dataset.stage] ?? input.dataset.default;
     });
   }
@@ -224,7 +239,7 @@
     renderPrice();
   }
   function changed() {
-    state.override = null;
+    state.override = state.rateKop = null;
     render();
     designChanged(true);
   }
@@ -243,6 +258,7 @@
         if (Number.isSafeInteger(saved.days?.[key]) && saved.days[key] > 0) state.days[key] = saved.days[key];
       }
       if (Number.isSafeInteger(saved.override) && saved.override > 0) state.override = saved.override;
+      else if (Number.isSafeInteger(saved.rateKop) && saved.rateKop > 0) state.rateKop = saved.rateKop;
     }
     expanded.clear();
     get('dpArea').value = state.area;
@@ -271,6 +287,8 @@
       selectField('dpTechnology', 'Технология', technologies)+selectField('dpKind', 'Проект', kinds)+
       '<div class="dp-bar"><span id="dpCounter"></span><button type="button" class="dp-link" id="dpExpand"></button></div>'+
       '<div id="dpParts"><p class="dp-note" id="dpSketch" hidden>Эскиз входит в АР. Состав самостоятельного эскизного проекта нужно согласовать.</p>'+rows.join('')+'</div>'+
+      '<label class="dp-price dp-rate"><span>Цена за м²</span><strong>'+
+      '<input type="text" inputmode="decimal" autocomplete="off" aria-label="Цена за м², ₽" aria-describedby="dpHint" id="dpRate" class="pp-amt" placeholder="Ставка">₽</strong></label>'+
       '<label class="dp-price"><span>Стоимость проекта</span><strong id="dpPrice">'+
       '<input type="text" inputmode="numeric" autocomplete="off" aria-label="Стоимость проекта, ₽" aria-describedby="dpHint" id="dpAmount" class="pp-amt" placeholder="Сумма">₽</strong></label>'+
       '<p id="dpHint" class="dp-note"></p><button type="button" class="dp-link" id="dpAuto" hidden>Вернуть расчётную стоимость</button>';
@@ -281,7 +299,7 @@
     bindNumbers(root);
     bindNumbers(stages);
     get('dpAuto').onclick = () => {
-      state.override = null;
+      state.override = state.rateKop = null;
       renderPrice();
       designChanged();
       get('dpAmount').focus();
@@ -297,7 +315,7 @@
       state.area = e.target.value;
       state.override = null;
       renderPrice();
-      designChanged(true);
+      designChanged(state.rateKop === null);
     };
     get('dpOther').oninput = e => { state.other = e.target.value; designChanged(); };
     get('dpParts').onchange = e => {
@@ -374,9 +392,11 @@
   .dp-price{margin:14px 0 6px;font-size:.88rem}
   .dp-price:before{content:"";order:1;flex:1;border-bottom:2px dotted var(--dp-line);margin-top:7px}
   .dp-price strong{order:2;display:flex;align-items:baseline;gap:5px;font:600 1.15rem 'Unbounded',sans-serif;letter-spacing:-.02em;min-width:0}
-  #designParameters #dpAmount{font:inherit;letter-spacing:inherit;min-width:0;width:100%;max-width:9em;min-height:44px}
+  .dp-price.dp-rate strong{font:500 1rem 'Geologica',sans-serif;letter-spacing:normal}
+  .dp-rate + .dp-price{margin-top:0}
+  #designParameters :is(#dpAmount,#dpRate){font:inherit;letter-spacing:inherit;min-width:0;width:100%;max-width:9em;min-height:44px}
   #designStages [data-stage]{width:3.3em!important;min-height:44px;text-align:center;font-size:16px}
-  #designParameters #dpAmount[aria-invalid=true],#designStages [data-stage][aria-invalid=true]{border-color:var(--red,#c34f44)}
+  #designParameters :is(#dpAmount,#dpRate)[aria-invalid=true],#designStages [data-stage][aria-invalid=true]{border-color:var(--red,#c34f44)}
   .dp-note,.dp-step small{color:var(--dp-muted);font-size:.76rem;line-height:1.5}
   .dp-note{margin:6px 0 10px}
   #designStages{margin-top:24px;border-top:1px solid var(--dp-rule);padding-top:24px}
@@ -389,7 +409,7 @@
   .dp-primary:hover{filter:brightness(1.06)}
   @media(max-width:950px){
     .dp-price{font-size:.8rem}.dp-price strong{font-size:1rem}
-    #designParameters #dpAmount{max-width:8.2em}
+    #designParameters :is(#dpAmount,#dpRate){max-width:8.2em}
     .dp-part label,.dp-step{font-size:.81rem}
     .dp-part>div{gap:4px}
     .dp-part button{gap:2px}

@@ -57,6 +57,38 @@ def run(p):
     assert p.evaluate('activePresetId') == draft
     assert p.evaluate('Object.keys(designRecords()).length===1 && designRecords()[activePresetId].state.totalNum===220000')
     assert p.evaluate('!_пресеты[activePresetId] && !_очередь()[activePresetId]')
+    # Цена за м² — отдельная ставка. Значение, вычисленное из итога, не активирует её.
+    rate = p.locator('#dpRate')
+    assert ''.join(rate.input_value().split()) == '3437,5'
+    rate.fill('4 312,50')
+    rate.blur()
+    assert p.evaluate('designPrice()') == 276000
+    assert p.evaluate('invoiceModel().total') == 138000
+    p.evaluate('designSyncPlan([40,35,25])')
+    p.fill('#dpArea', '')
+    p.fill('#dpArea', '80')
+    assert p.evaluate('ppState[1].amounts') == [138000,120750,86250]
+    p.evaluate('автосохранитьПресет()')
+    login()
+    p.evaluate('id=>loadPreset(id)', draft)
+    assert ''.join(rate.input_value().split()) == '4312,5'
+    p.fill('#dpArea', '75,5')
+    assert p.evaluate('designPrice()') == 325594
+    assert p.evaluate('designPlanBalanced()')
+    rate.fill('0')
+    assert rate.get_attribute('aria-invalid') == 'true'
+    rate.blur()
+    assert p.evaluate('designPrice()') == 325594
+    p.fill('#dpAmount', '302000')
+    assert ''.join(rate.input_value().split()) == '4000'
+    assert p.evaluate('DesignParams.snapshot().rateKop === null')
+    p.click('#dpAuto')
+    assert p.evaluate('designPrice()') == 260250
+    p.fill('#dpArea', '42')
+    assert not rate.input_value()
+    rate.fill('4250.25')
+    rate.blur()
+    assert p.evaluate('designPrice()') == 178511
     p.evaluate('designReset({})')
     assert chip.inner_text() == 'Не сохранён'
     assert not p.is_visible('#dcAttached')
