@@ -1,6 +1,6 @@
 body:not(.tech-design) :is(#designParameters,#designStages,#designStatus),
 body.tech-design #projectCard > :not(#designParameters),
-body.tech-design :is(#designHeading,#resultCard,#imageCanvasCard,#breakdownCard,#optionSections,#sideNav,#totalStrip,#resetDropdownMenu>:not(.reset-all-item)) { display:none!important }
+body.tech-design :is(#designHeading,#configurationSuffix,#resultCard,#imageCanvasCard,#breakdownCard,#optionSections,#sideNav,#totalStrip,#resetDropdownMenu>:not(.reset-all-item)) { display:none!important }
 .tech-dot.t-design{background:#658ba7}
 body.tech-design #projectCard {overflow:visible}
 body.tech-design .contract-data-row {flex-wrap:wrap}
