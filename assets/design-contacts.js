@@ -190,7 +190,7 @@
       .dc-wrap {position:relative;min-width:0;flex:1}
       .dc-wrap #clientName {padding-right:45px!important;min-height:44px}
       :is(#dcBook,#dcAttached,#dcActions button,#dcNotice button,#dcDialog button) {display:inline-flex;justify-content:center;align-items:center;gap:7px;min-height:40px;border:none;background:none;padding:0;cursor:pointer;color:var(--bl-acc,var(--green-dark));font:500 13px Geologica,sans-serif}
-      #dcBook {position:absolute;top:50%;transform:translateY(-50%);right:0;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,var(--bl-tint,var(--green-bg)) 53%,transparent 55%)}
+      button#dcBook {position:absolute;top:50%;transform:translateY(-50%);right:0;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,var(--bl-tint,var(--green-bg)) 53%,transparent 55%)}
       #dcBook svg {width:19px;height:19px}
       #dcAttached {align-self:flex-end;justify-self:end;min-height:36px;font-size:12px}
       #dcAttached[hidden] {display:none}
