@@ -114,6 +114,60 @@ dialog .spread{flex-wrap:wrap}
 @media(max-width:760px){main{padding:25px 16px 70px}header img{width:91px}header small{font-size:11px}.cap{font-size:10px;margin-top:24px}h1{font-size:clamp(21px,6.1vw,26px);margin-bottom:14px}nav{padding:7px 0;gap:1px 4px}nav button{min-width:32px;height:36px;min-height:36px;padding:0 6px;font-size:12px}nav svg{width:15px;height:15px}nav [data-tool="8"]{order:0;margin:0}nav [data-tool="25"]{order:-1}nav button:nth-child(-n+9){order:-2}
 .grid{display:block}article:first-child,article+article{padding:20px 0;border:none}h2{font-size:15px;margin-bottom:10px}.row{min-height:49px}.row>span{width:28%;font-size:12px}.tabs button{font-size:13px;padding:0 3px}.bar{margin-top:16px}.part label{font-size:13px}.part button{padding:0 1px 0 4px}.step{font-size:13px}.note{font-size:12px}.price{font-size:13px}.pair input{font-size:14px}input:focus,select:focus{font-size:16px}#calcRow>span{width:22%}}
 @media(max-width:370px){nav{gap:1px}nav button{min-width:29px;padding:0 4px}.tabs button{font-size:12px}.part label{font-size:12px}.part button{font-size:11px}.minor{font-size:10px}.row>span{width:30%}.pair label{font-size:11px}}
+#details{scroll-margin-top:28px}
+#details>h2{display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative}
+#book{min-height:38px;margin:-9px 0 -7px;padding:4px 10px;color:var(--text);border-color:var(--g);font:500 13px G}
+#book svg,.directory svg{width:17px;height:17px;flex:none}
+#current{display:flex;justify-content:flex-end}
+#attached{font-size:12px;min-height:36px;max-width:100%;overflow-wrap:anywhere}
+.directory{width:min(488px,94%);padding:17px 20px 20px;overscroll-behavior:contain}
+.directory h2{margin-bottom:10px}
+.directory .search{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--edge);color:var(--muted);padding:1px 0 4px}
+.directory input{color:var(--ink);font-size:16px}
+.directory .search input::placeholder{font-size:14px}
+.directory .person{width:100%;justify-content:flex-start;text-align:left;padding:12px 0;gap:12px;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.person>span:not(.avatar),.identity>div{min-width:0;overflow-wrap:anywhere}
+.person strong,.identity strong{font-size:15px;font-weight:600;line-height:1.35}
+.person small,.identity small{display:block;font-size:12px;font-weight:400;margin-top:4px}
+.person .count{margin-left:auto;white-space:nowrap;font-size:12px;color:var(--text);background:var(--soft);border-radius:15px;padding:3px 9px}
+.person svg{color:var(--muted)}
+.avatar{background:var(--soft);color:var(--text);width:40px;height:40px;display:grid;place-items:center;font-size:14px;font-weight:600;border-radius:50%;flex:none}
+.avatar.blue{background:#e6eff9;color:#315c8c}
+.avatar.amber{background:#fff1d9;color:#80561b}
+.avatar.plum{background:#f1e8f7;color:#754888}
+.dark .avatar:not(.green){background:#343d42;color:#c5dfef}
+.directory .minor{margin:20px 0 4px}
+.directory .back{margin:0 0 7px;font-weight:400;min-height:36px;padding-right:8px}
+.identity{display:flex;align-items:center;gap:14px;margin:4px 0 15px}
+.identity strong{font-size:17px}
+.identity .avatar{width:50px;height:50px;font-size:16px}
+.datum{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}
+.datum svg{color:var(--muted)}
+.related{display:flex;padding:12px 0;gap:10px;border-bottom:1px solid var(--line);align-items:center;width:100%;font-size:14px;overflow-wrap:anywhere;text-align:left;border-radius:0;border-width:0 0 1px}
+.related>div,.related>span:first-child{flex:1;min-width:0}
+.related small{display:block;margin-top:2px;font-size:12px;font-weight:400}
+.related b{font-weight:500}
+.related .tag{font-size:11px;color:var(--muted);max-width:42%;text-align:right}
+.related .link{padding:0 4px}
+.directory .primary{min-height:44px}
+.directory .note{font-size:12px}
+.directory .link{min-height:40px}
+.directory .formrow{display:block;margin:14px 0 0;color:var(--muted);font-size:12px}
+.formrow input{display:block;border-bottom:1px solid var(--edge);border-radius:0;min-height:43px}
+.directory .return{display:flex;justify-content:space-between;gap:10px;align-items:center}
+#notice{color:var(--text);overflow-wrap:anywhere}
+#notice:empty{display:none}
+@media(max-width:480px){
+ .directory{padding:13px 14px 16px}
+ .directory h2{font-size:14px}
+ .directory .person{gap:9px}
+ .person strong{font-size:14px}
+ .person small{font-size:11.5px}
+ .identity strong{font-size:15px}
+ .related{font-size:13px}
+ .directory .search input::placeholder{font-size:13px}
+ #book{font-size:12px;min-height:36px}
+}
 </style></head><body>
 <main>
 <header><img src="../assets/logo-bmsk-dark-bmsk.png" alt="Баня МСК"><small>Макет · Параметры проекта</small></header>
@@ -152,9 +206,10 @@ dialog .spread{flex-wrap:wrap}
 <button id="adjust" class="link">Изменить сумму</button>
 </article>
 <article id="details">
-<h2>Реквизиты</h2>
+<h2>Реквизиты<button id="book" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="16" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M9 17c0-4 8-4 8 0"/><circle cx="13" cy="9" r="2.4"/></svg>Контакты</button></h2>
 <label class="row"><span>Менеджер</span><input placeholder="Фамилия Имя Отчество" id="manager"></label>
 <label class="row"><span>Заказчик</span><input placeholder="Фамилия Имя Отчество" id="client"></label>
+<div id="current" hidden><button class="link" id="attached"></button></div>
 <div class="pair"><label>№ договора подряда<input id="num" placeholder="00000000"></label><label>Дата договора<input id="date" type="date" required></label></div>
 <div class="actions"><button id="contract"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h5"/></svg>Данные для договора</button><span class="pill" id="filled">Не заполнено</span></div>
 <div class="row" id="calcRow"><span>Расчёт</span><select hidden id="calc"><option>Каркас</option><option>Клеёный брус</option><option>Парная</option><option disabled>Камень · в разработке</option><option selected>Проектирование</option></select></div>
@@ -276,10 +331,11 @@ window.addEventListener('resize',()=>activeMenu?.position())
 window.visualViewport?.addEventListener('resize',()=>activeMenu?.position())
 const area=id('area'),tech=id('tech'),kind=id('kind'),box=$('dialog'),inner=id('inside'),rub=n=>Math.round(n).toLocaleString('ru-RU')+' ₽',value=k=>id(k).value.trim()
 const inputs=['area','tech','kind','manager','client','num','date','other']
-let selected=[0,1,2,3,4],opened=new Set(),amount=null,override=null,split=[50,25,25],customer=['',''],contact=null,link=false,presets=[],active=null
+let selected=[0,1,2,3,4],opened=new Set(),amount=null,override=null,split=[50,25,25],customer=['',''],link=false,presets=[],active=null
 const isWood=()=>tech.selectedIndex===0,available=()=>isWood()?[0,1,2,3,4]:[0,1,3,4]
 const sample=()=>kind.selectedIndex===3&&isWood()&&selected.length===5&&$('#building .on').textContent==='Баня'
 function show(title,html){
+ box.classList.toggle('directory',['Контакты','Новый контакт','Карточка контакта','Данные для договора','Изменить контакт'].includes(title))
  $('dialog h2 span').textContent=title;inner.innerHTML=html
  if(!box.open)box.showModal()
  box.scrollTop=0
@@ -315,6 +371,8 @@ function update(){
  if(eng.length)steps.push([eng.map(i=>sections[i][1]).join(' и '),'Внутренние сети',eng.length===2?20:null])
  id('stages').innerHTML=steps.map(([a,b,n],i)=>'<div class="step"><span>0'+(i+1)+'</span><div>'+a+'<small>'+b+'</small></div><b>'+(n?n+' раб. дн.':'Уточнить')+'</b></div>').join('')
  id('term').textContent=steps.length?'Сроки из образца. Время на согласование заказчиком не входит.':'Этапы и сроки пока не определены.'
+ id('current').hidden=!link
+ id('attached').innerHTML=icon('check')+'Контакт привязан'+icon('next')
  const count=[...customer,value('client'),value('num'),value('date')].filter(Boolean).length
  id('filled').textContent=count?'Заполнено '+count+' из 5':'Не заполнено'
 }
@@ -356,34 +414,121 @@ function pay(){
  inner.oninput=()=>{if(id('sum'))sync()};sync()
  id('apply').onclick=()=>{split=all('.share').map(x=>+x.value);close()}
 }
-let contactId=0
-function contacts(){
- show('Данные для договора','<div class="spread"><b>Контакт заказчика</b><button id="use" class="link">Выбрать контакт</button></div><p class="note">Для примера используйте вымышленные данные. Участок, номер и дата остаются в пресете.</p>'+['Заказчик','Телефон','Эл. почта'].map((name,i)=>'<label class="row"><span>'+name+'</span><input id="c'+i+'" autocomplete="off"></label>').join('')+'<p class="note" id="help">Один контакт можно использовать в нескольких пресетах.</p><button class="primary" id="store">Сохранить в контакты</button><button class="link" id="only">Только для этого пресета</button>')
- function fill(arr){arr.forEach((x,i)=>id('c'+i).value=x)}
- const related=presets.map((p,i)=>({p,i})).filter(({p})=>p.link&&p.link===(link||contactId))
- if(related.length){
- const title=document.createElement('p')
- title.textContent='Пресеты '+(link?'этого':'сохранённого')+' контакта · '+related.length
- inner.append(title)
- for(const {p,i} of related){
- const btn=document.createElement('button')
- btn.textContent=p.fields[2]+' · № '+p.fields[5];btn.onclick=()=>load(i)
- inner.append(btn)
- }
- }
- fill([value('client'),...customer])
- id('use').onclick=()=>{fill(contact||['Тестовый заказчик','+7 000 000-00-00','demo@example.com']);id('help').textContent='Проверьте данные и сохраните контакт.'}
- function apply(save){
- const a=[0,1,2].map(i=>value('c'+i))
- if(save&&(!a[0]||!a[1])){id('help').textContent='Для контакта нужны имя и телефон.';return}
- if(save){if(!contact||contact[1]!==a[1])contactId++;contact=a;link=contactId}else link=false
- id('client').value=a[0];customer=a.slice(1);update();close()
- id('status').textContent=save?'Контакт сохранён для повторного выбора в этой вкладке.':'Данные заполнены для этого пресета.'
- }
- id('store').onclick=()=>apply(true);id('only').onclick=()=>apply(false)
+// Sample contacts live in this tab only. A preset keeps a snapshot of the client fields.
+const directory=[
+ {id:1,name:'Морозов Алексей Игоревич',phone:'+7 000 000-11-22',mail:'morozov@example.com',tone:'green',projects:[
+ ['Проектирование','Баня 64 м²','В работе'],['Каркас','Баня «Гранада» 7×9','Расчёт'],['Парная','Баня «Гранада» 7×9','Расчёт']]},
+ {id:2,name:'Орлова Анна Сергеевна',phone:'+7 000 000-22-33',mail:'orlova@example.com',tone:'blue',projects:[['Клеёный брус','Дом 104 м²','Расчёт']]},
+ {id:3,name:'Соколов Иван Петрович',phone:'+7 000 000-33-44',mail:'sokolov@example.com',tone:'amber',projects:[['Проектирование','Дом 96 м²','Завершён'],['Каркас','Дом 96 м²','В работе']]},
+ {id:4,name:'Фомина Елена Павловна',phone:'+7 000 000-44-55',mail:'fomina@example.com',tone:'plum',projects:[]}
+]
+const icons={
+ search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
+ add:'<path d="M5 12h14M12 5v14"/>',
+ back:'<path d="m14 5-7 7 7 7"/>',
+ next:'<path d="m9 5 7 7-7 7"/>',
+ email:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+ phone:'<path d="M7 3H4a2 2 0 0 0-2 2c1 9 8 16 17 17a2 2 0 0 0 2-2v-3l-5-2-2 2a17 17 0 0 1-7-7l2-2Z"/>',
+ edit:'<path d="m15 5 4 4M4 16 17 3l4 4-13 13-5 1Z"/>',
+ check:'<path d="m4 12 5 5L20 6"/>'
 }
-id('contract').onclick=contacts
-for(const k of ['client','manager','date','num'])id(k).oninput=()=>{if(k==='client')link=false;update()}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[k]+'</svg>'
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const initials=c=>c.name.split(/\s+/).slice(0,2).map(t=>t[0]).join('').toUpperCase()
+const avatar=c=>'<span class="avatar '+c.tone+'" aria-hidden="true">'+esc(initials(c))+'</span>'
+const byId=n=>directory.find(c=>c.id===n)
+const digits=s=>s.replace(/\D/g,'').replace(/^8(?=\d{10}$)/,'7')
+const records=c=>presets.map((p,i)=>({p,i})).filter(({p})=>p.link===c.id)
+const totalFor=c=>records(c).length+c.projects.length
+const profileFields=c=>[c.name,c.phone,c.mail]
+let searchText='',draft=null,draftKey=false
+function openBook(){
+ draft=null;searchText='';listContacts()
+}
+function listContacts(){
+ show('Контакты',(draft?'<button class="link back" id="resume">'+icon('back')+'К данным договора</button>':'')+
+ '<label class="search">'+icon('search')+'<input type="search" id="findPerson" placeholder="ФИО, телефон или почта" aria-label="Поиск контакта" autocomplete="off"></label>'+
+ '<div class="spread minor"><span id="countPeople" aria-live="polite"></span><span>Пресеты</span></div><div id="people"></div>'+
+ '<button class="primary" id="addPerson">'+icon('add')+'Новый контакт</button>')
+ if(draft)id('resume').onclick=()=>contractForm(draft,draftKey)
+ const search=id('findPerson')
+ search.value=searchText
+ function filter(){
+  searchText=search.value
+  const q=searchText.trim().toLowerCase(),number=digits(q)
+  const found=directory.filter(c=>(c.name+' '+c.mail).toLowerCase().includes(q)||(number&&digits(c.phone).includes(number)))
+  id('countPeople').textContent='Заказчики · '+found.length
+  id('people').innerHTML=found.map(c=>'<button class="person" data-person="'+c.id+'">'+avatar(c)+'<span><strong>'+esc(c.name)+'</strong><small>'+esc(c.phone)+'</small></span><span class="count" title="Связанные пресеты">'+totalFor(c)+'</span>'+icon('next')+'</button>').join('')||'<p>Совпадений нет. Проверьте запрос или создайте контакт.</p>'
+  all('.person').forEach(b=>b.onclick=()=>profile(byId(+b.dataset.person)))
+ }
+ search.oninput=filter;filter()
+ id('addPerson').onclick=()=>editContact(null,draft||[value('client'),...customer])
+}
+function profile(c){
+ const rows=records(c)
+ show('Карточка контакта','<div class="return"><button class="link back" id="backList">'+icon('back')+'Контакты</button><button class="link" id="editPerson">'+icon('edit')+'Изменить</button></div>'+
+ '<div class="identity">'+avatar(c)+'<div><strong>'+esc(c.name)+'</strong><small>Заказчик</small></div></div>'+
+ '<div class="datum">'+icon('phone')+esc(c.phone)+'</div><div class="datum">'+icon('email')+esc(c.mail||'Почта не указана')+'</div>'+
+ '<div class="minor">Связанные пресеты · '+totalFor(c)+'</div>'+
+ rows.map(({p,i})=>'<button class="related" data-load="'+i+'"><span><b>Проектирование</b><small>'+esc(p.building+' '+p.fields[0]+' м² · № '+p.fields[5])+'</small></span><span class="link">Открыть</span></button>').join('')+
+ c.projects.map(([type,title,status])=>'<div class="related"><div><b>'+type+'</b><small>'+title+'</small></div><span class="tag">'+status+'</span></div>').join('')+
+ (totalFor(c)?'':'<p class="note">После сохранения расчёта он появится здесь.</p>')+
+ '<button class="primary" id="choosePerson">'+(draft?'Выбрать для договора':'Подставить в реквизиты')+'</button>')
+ id('backList').onclick=listContacts
+ id('editPerson').onclick=()=>editContact(c,profileFields(c))
+ all('[data-load]').forEach(b=>b.onclick=()=>load(+b.dataset.load))
+ id('choosePerson').onclick=()=>applyPerson(c)
+}
+function applyPerson(c){
+ if(draft){contractForm(profileFields(c),c.id);return}
+ fillClient(profileFields(c),c.id)
+}
+function fillClient(fields,key){
+ id('client').value=fields[0];customer=fields.slice(1);link=key;update();close()
+ id('status').textContent=key?'Контакт выбран. Сохраните пресет, чтобы он появился в карточке заказчика.':'Данные заполнены только для этого пресета.'
+ id('details').scrollIntoView({block:'nearest'})
+}
+function contactFields(){
+ return ['Заказчик','Телефон','Эл. почта'].map((s,i)=>'<label class="formrow">'+s+'<input autocomplete="off" id="c'+i+'" type="'+['text','tel','email'][i]+'" placeholder="'+['Фамилия Имя Отчество','+7 000 000-00-00','name@example.com'][i]+'"></label>').join('')+'<div id="notice" class="note" role="status"></div>'
+}
+const readPerson=()=>[0,1,2].map(i=>value('c'+i))
+function writePerson(a){a.forEach((v,i)=>id('c'+i).value=v)}
+function savePerson(c,next){
+ const [name,phone,mail]=readPerson()
+ if(!name||digits(phone).length<7||!id('c2').checkValidity()){id('notice').textContent='Проверьте имя, телефон и формат почты.';return}
+ const same=directory.find(x=>x!==c&&digits(x.phone)===digits(phone))
+ if(same){
+  id('notice').innerHTML='Этот номер уже сохранён. <button class="link" id="existing">Открыть контакт</button>'
+  id('existing').onclick=()=>profile(same);return
+ }
+ if(!c){c={id:directory.length+1,tone:'green',projects:[]};directory.unshift(c)}
+ Object.assign(c,{name,phone,mail})
+ next(c)
+}
+function editContact(c,data){
+ show(c?'Изменить контакт':'Новый контакт','<button class="link back" id="backList">'+icon('back')+(c?'К карточке':'Контакты')+'</button>'+contactFields()+
+ '<p class="note">'+(c?'Данные в сохранённых пресетах останутся прежними.':'Используйте вымышленные данные. Контакт сохранится до перезагрузки страницы.')+'</p><button id="store" class="primary">Сохранить контакт</button>')
+ writePerson(data)
+ id('backList').onclick=()=>c?profile(c):listContacts()
+ id('store').onclick=()=>savePerson(c,profile)
+}
+function contractForm(data=[value('client'),...customer],key=link){
+ draft=null
+ show('Данные для договора','<div class="return"><b>Заказчик</b><button id="use" class="link">Выбрать контакт</button></div>'+contactFields()+
+ '<p class="note">Номер, дата договора и участок остаются в этом пресете.</p>'+
+ '<button class="primary" id="store">'+(key?'Применить':'Сохранить в контакты')+'</button><button class="link" id="only">Только для этого пресета</button>')
+ writePerson(data)
+ id('use').onclick=()=>{draftKey=key;draft=readPerson();searchText='';listContacts()}
+ id('store').onclick=()=>{
+  if(key){fillClient(readPerson(),key);return}
+  savePerson(null,c=>fillClient(profileFields(c),c.id))
+ }
+ id('only').onclick=()=>fillClient(readPerson(),false)
+}
+id('contract').onclick=()=>contractForm()
+id('book').onclick=openBook
+id('attached').onclick=()=>{draft=null;searchText='';profile(byId(link))}
+for(const k of ['client','manager','date','num'])id(k).oninput=()=>{if(k==='client'&&link){link=false;customer=['','']};update()}
 const clone=x=>JSON.parse(JSON.stringify(x))
 function save(){
  if(!amount||!value('client')||!value('num')||!value('date')||customer.some(x=>!x)||(!id('otherRow').hidden&&!value('other'))){
@@ -446,7 +591,14 @@ $('nav').onclick=e=>{
  }
 }
 parts()
-if(location.hash==='#contacts')contacts()
+if(['#contacts','#profile','#contract','#details'].includes(location.hash)){
+ document.fonts.ready.then(()=>{
+  id('details').scrollIntoView({block:'nearest'})
+  if(location.hash==='#contacts')openBook()
+  if(location.hash==='#profile')profile(directory[0])
+  if(location.hash==='#contract')contractForm()
+ })
+}
 if(location.hash==='#plan')pay()
 if(location.hash==='#scope'){opened.add(0);parts();id('counter').scrollIntoView()}
 </script></body></html>
