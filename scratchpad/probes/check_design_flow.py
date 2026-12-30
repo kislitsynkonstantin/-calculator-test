@@ -81,6 +81,49 @@ def check_contact_editor(p, key, contact):
     assert p.evaluate('key => designRecords()[key].state', key) == original
 
 
+def check_design_scope(p):
+    def choose(field, index):
+        p.click('#'+field)
+        p.click('#'+field+str(index))
+
+    choose('dpTechnology', 1)  # Каркас
+    choose('dpKind', 0)
+    sketch = p.locator('#dpSketch')
+    assert p.locator('#dpParts .dp-part:visible').count() == 1
+    items = sketch.locator('li:visible').all_text_contents()
+    assert len(items) == 6 and 'ЭП · 6' in sketch.inner_text()
+    assert p.locator('#dpSteps [data-stage=sketch]').is_visible()
+    p.fill('#dpRate', '3000')
+    p.fill('#dpSteps [data-stage=sketch]', '12')
+    p.locator('#dpSteps [data-stage=sketch]').blur()
+    saved = p.evaluate('designSnapshot()')
+    assert saved['design']['selected'] == []
+    sketch.locator('button').click()
+    assert not sketch.locator('ul').is_visible()
+    sketch.locator('button').press('Enter')
+    assert sketch.locator('li:visible').all_text_contents() == items
+    assert p.evaluate('DesignParams.snapshot()') == saved['design']
+
+    choose('dpKind', 1)
+    assert not sketch.is_visible() and p.evaluate('DesignParams.snapshot().selected') == [0]
+    assert p.locator('#dpParts .dp-part:visible').count() == 4
+    p.click('#dpSection0 button')
+    architectural = p.locator('#dpSection0 li:visible').all_text_contents()
+    extras = {'План кровли', 'Послойный состав конструкций (пироги)', 'Экспликация окон',
+              'Спецификация применяемых отделочных материалов'}
+    assert len(architectural) == 10 and 'АР · 10' in p.inner_text('#dpSection0')
+    assert extras == set(architectural) - set(items)
+    assert items == [line for line in architectural if line not in extras]
+    p.click('#dpExpand')
+    assert p.locator('#dpParts ul:visible').count() == 4
+    p.click('#dpExpand')
+    assert not p.locator('#dpParts ul:visible').count()
+    p.evaluate('s => designRestore(s)', saved)
+    assert sketch.locator('li:visible').all_text_contents() == items
+    assert p.evaluate('DesignParams.snapshot()') == saved['design']
+    assert p.evaluate('designPrice()') == saved['totalNum']
+
+
 def run(p):
     errors = []
     p.on('pageerror', lambda e: errors.append(str(e)))
@@ -229,6 +272,7 @@ def run(p):
     rate.fill('4250.25')
     rate.blur()
     assert p.evaluate('designPrice()') == 178511
+    check_design_scope(p)
     p.evaluate('designReset({})')
     assert chip.inner_text() == 'Не сохранён'
     assert not p.is_visible('#dcAttached')

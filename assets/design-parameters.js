@@ -4,19 +4,39 @@
   const get = id => document.getElementById(id);
   const technologies = ['Клеёный брус','Каркас','Камень','Другая'];
   const kinds = ['Эскизный проект','Архитектурный проект','Конструктивный проект','Рабочий проект','Свой состав'];
+  const sketchItems = [
+    '3D-визуализация',
+    'Посадка здания на участок с учётом расположения предполагаемого дома',
+    'Эскиз',
+    'Виды в перспективе',
+    'План этажей, отделочный план и экспликация полов',
+    'Разрезы и высотные отметки'
+  ];
   const sections=[
-   ['Архитектурный проект','АР',['3D-визуализация','Посадка здания на участок с учётом расположения предполагаемого дома','Эскиз','Виды в перспективе','План этажей, отделочный план и экспликация полов','Разрезы и высотные отметки','План кровли','Спецификация применяемых отделочных материалов']],
+   [kinds[1],'АР',[...sketchItems,
+     'План кровли',
+     'Послойный состав конструкций (пироги)',
+     'Экспликация окон',
+     'Спецификация применяемых отделочных материалов'
+   ]],
    ['Конструктивный проект','КР',['План фундамента','Кладочный план с перемычками','План кровли (стропильная система)','Спецификация окон и дверей','Развёртка стен','Узлы и соединения','Спецификация материалов']],
    ['Разбрусовка','',['Пояснительная записка','Порядовые схемы (планы венцов)','Узлы и детали','Спецификация элементов','Монтажная схема']],
    ['Инженерные сети','ОВиВК',['Отопление (радиаторы и тёплые полы)','Водоснабжение','Вентиляция','Канализация (внутренние сети)','Котельная','Тепломеханическая схема','Ведомости оборудования']],
    ['Электрооборудование','ЭОМ',['Схема распределительного щита','План электрооборудования','План электроосвещения','Общий вид ЩР','Кабельный журнал','Спецификация электрооборудования и осветительных приборов']]
   ];
+  // ЭП — самостоятельный проект. В пресетах он по-прежнему хранится без выбранных разделов АР/КР.
+  const sketchIndex = sections.length;
+  const parts = [...sections, [kinds[0], 'ЭП', sketchItems]];
   const defaults = () => ({
     other: 'Баня', area: '64', technology: technologies[0],
     kind: kinds[3], selected: [0,1,2,3,4], override: null, rateKop: null, days: {}
   });
   let state = defaults(), initialized = false, menu = null;
   const expanded = new Set();
+  function resetExpanded() {
+    expanded.clear();
+    if (state.kind === kinds[0]) expanded.add(sketchIndex);
+  }
   // Сохраняем свободное название в формате, понятном прежним версиям.
   function snapshot() {
     const building = ['Баня','Дом'].includes(state.other) ? state.other : 'Другое';
@@ -114,7 +134,7 @@
       if (values[i] === state[prop]) return;
       state[prop] = values[i];
       state.selected = [[], [0], [1], available(), available().filter(j => state.selected.includes(j))][kinds.indexOf(state.kind)];
-      expanded.clear();
+      resetExpanded();
       changed();
     }
     items.forEach((el, i) => el.onclick = () => choose(i));
@@ -140,11 +160,10 @@
     get('dpCounter').textContent = sketch ? 'Состав проекта' : 'Разделы · '+state.selected.length+' из '+all.length;
     get('dpExpand').hidden = sketch;
     get('dpExpand').textContent = all.every(i => expanded.has(i)) ? 'Свернуть все' : 'Раскрыть все';
-    get('dpSketch').hidden = !sketch;
-    sections.forEach((_, i) => {
-      const row = get('dpSection'+i);
-      row.hidden = sketch || !all.includes(i);
-      row.querySelector('input').checked = state.selected.includes(i);
+    parts.forEach((_, i) => {
+      const row = get(i === sketchIndex ? 'dpSketch' : 'dpSection'+i);
+      row.hidden = sketch ? i !== sketchIndex : !all.includes(i);
+      if (i !== sketchIndex) row.querySelector('input').checked = state.selected.includes(i);
       row.querySelector('button').setAttribute('aria-expanded', String(expanded.has(i)));
       row.querySelector('ul').hidden = !expanded.has(i);
     });
@@ -258,7 +277,7 @@
       if (Number.isSafeInteger(saved.override) && saved.override > 0) state.override = saved.override;
       else if (Number.isSafeInteger(saved.rateKop) && saved.rateKop > 0) state.rateKop = saved.rateKop;
     }
-    expanded.clear();
+    resetExpanded();
     get('dpArea').value = state.area;
     get('dpOther').value = state.other;
     render();
@@ -271,18 +290,21 @@
     const style = document.createElement('style');
     style.textContent = styles;
     document.head.append(style);
-    const rows = sections.map(([name, code, list], index) =>
-      '<div class="dp-part" id="dpSection'+index+'">'+
-      '<div><label><input type="checkbox" data-section="'+index+'">'+name+'</label>'+
-      '<button type="button" aria-label="Состав: '+name+'" aria-controls="dpList'+index+'" data-open="'+index+'">'+(code ? code+' · ' : '')+list.length+arrow+'</button></div>'+
-      '<ul hidden id="dpList'+index+'">'+list.map(t => '<li>'+t+'</li>').join('')+'</ul></div>');
+    const rows = parts.map(([name, code, list], index) => {
+      const sketch = index === sketchIndex;
+      const label = sketch ? '' : '<label><input type="checkbox" data-section="'+index+'">'+name+'</label>';
+      return '<div class="dp-part" id="'+(sketch ? 'dpSketch' : 'dpSection'+index)+'"><div>'+label+
+        '<button type="button" aria-label="Состав: '+name+'" aria-controls="dpList'+index+'" data-open="'+index+'">'+
+        (sketch ? '<span>'+name+'</span>' : '')+(code ? code+' · ' : '')+list.length+arrow+'</button></div>'+
+        '<ul hidden id="dpList'+index+'">'+list.map(t => '<li>'+t+'</li>').join('')+'</ul></div>';
+    });
     root.innerHTML =
       '<div class="card-title"><span class="dot"></span>Параметры проекта</div>'+
       '<div class="field" id="dpOtherRow"><label for="dpOther">Название</label><input type="text" id="dpOther" maxlength="100" placeholder="Укажите объект"></div>'+
       '<div class="field"><label for="dpArea">Площадь</label><div class="dp-unit"><input id="dpArea" type="text" inputmode="decimal" maxlength="8" autocomplete="off" aria-label="Общая площадь, м²" aria-describedby="dpHint"><span>м²</span></div></div>'+
       selectField('dpTechnology', 'Технология', technologies)+selectField('dpKind', 'Проект', kinds)+
       '<div class="dp-bar"><span id="dpCounter"></span><button type="button" class="dp-link" id="dpExpand"></button></div>'+
-      '<div id="dpParts"><p class="dp-note" id="dpSketch" hidden>Эскиз входит в АР. Состав самостоятельного эскизного проекта нужно согласовать.</p>'+rows.join('')+'</div>'+
+      '<div id="dpParts">'+rows.join('')+'</div>'+
       '<label class="dp-price dp-rate"><span>Цена за м²</span><strong>'+
       '<input type="text" inputmode="decimal" autocomplete="off" aria-label="Цена за м², ₽" aria-describedby="dpHint" id="dpRate" class="pp-amt" placeholder="Ставка">₽</strong></label>'+
       '<label class="dp-price"><span>Стоимость проекта</span><strong id="dpPrice">'+
@@ -370,7 +392,11 @@
   #designParameters .dp-link:enabled:hover{text-decoration:underline}
   .dp-part,.dp-step{border-bottom:1px solid var(--dp-rule)}
   .dp-part>div{min-height:49px}
-  .dp-part label{cursor:pointer;min-height:44px;flex:1;font-size:.86rem;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+  .dp-part label,#dpSketch button span{cursor:pointer;flex:1;font-size:.86rem;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+  .dp-part label{min-height:44px}
+  #dpSketch button{width:100%;text-align:left}
+  #dpSketch button span{color:var(--dp-ink)}
+  #dpSketch ul{padding-left:18px}
   .dp-part button{font-size:.76rem;font-weight:400;color:var(--dp-muted);min-width:44px;justify-content:flex-end;gap:5px}
   .dp-part input{appearance:none;width:17px;height:17px;border:1px solid var(--dp-line);margin:0;border-radius:4px;flex:none;display:grid;place-items:center;cursor:pointer}
   .dp-part input:checked{background:var(--dp-accent);border-color:var(--dp-accent)}
@@ -399,12 +425,12 @@
   .dp-primary:hover{filter:brightness(1.06)}
   @media(max-width:950px){
     .dp-price{font-size:.8rem}.dp-price strong{font-size:1rem;flex-basis:min(9.5rem,48%)}
-    .dp-part label,.dp-step{font-size:.81rem}
+    .dp-part label,#dpSketch button span,.dp-step{font-size:.81rem}
     .dp-part>div{gap:4px}
     .dp-part button{gap:2px}
   }
   @media(max-width:370px){
-    .dp-part label,.dp-step{font-size:.77rem}
+    .dp-part label,#dpSketch button span,.dp-step{font-size:.77rem}
     .dp-part button{font-size:.7rem}
     .dp-step{gap:6px}
   }
