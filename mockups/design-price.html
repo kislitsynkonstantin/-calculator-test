@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Проектирование · Сравнение строк стоимости · Баня МСК</title>
+<style id="themeStyles">
+@font-face{font-family:Geologica;src:url(../assets/fonts/geologica.woff2);font-weight:100 900;font-display:swap}
+@font-face{font-family:Unbounded;src:url(../assets/fonts/unbounded.woff2);font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;--card-bg:#fff;--bl-ink:#20221e;--bl-ink3:#797e76;--bl-rule:#e1e4de;--bl-rule2:#c9cec5;--bl-acc:#74a936;--tint:#eef5e7;--action:#507b22;--red:#b63e31;
+background:var(--card-bg);color:var(--bl-ink);font:400 15px/1.4 Geologica,sans-serif;-webkit-text-size-adjust:100%;font-variant-numeric:tabular-nums}
+body.dark{color-scheme:dark;--card-bg:#1b201c;--bl-ink:#f0f3ed;--bl-ink3:#adb4a9;--bl-rule:#3b4339;--bl-rule2:#596350;--bl-acc:#a7d776;--tint:#293722;--action:#b7df8c;--red:#ff9487}
+button,input{color:inherit;font:inherit;min-width:0;border:0;background:none;padding:0}
+button{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;min-height:44px;gap:7px}
+:focus-visible{outline:2px solid var(--bl-acc);outline-offset:2px}
+</style>
+<style>
+main{max-width:1104px;margin:auto;padding:28px 48px 48px}
+header,.tools,.switch{display:flex;align-items:center}
+header{justify-content:space-between;gap:6px}
+.logo{display:block;width:105px}
+.tools{gap:14px;font-size:14px;color:var(--bl-ink3)}
+.tools button:hover{color:var(--action)}
+#theme{width:44px;margin-right:-10px}
+.dark .moon,body:not(.dark) .sun{display:none}
+h1,h2{font-family:Unbounded,sans-serif;font-weight:600;letter-spacing:-.025em;margin:0}
+.eyebrow{color:var(--bl-acc);font-size:12px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;margin:27px 0 8px}
+h1{font-size:clamp(23px,3vw,35px);line-height:1.23}
+.panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:23px;border-top:1px solid var(--bl-rule)}
+section{padding:26px 0 0;min-width:0}
+section:first-child{padding-right:clamp(22px,3vw,44px)}
+section+section{padding-left:clamp(22px,3vw,44px);border-left:1px solid var(--bl-rule)}
+h2{font-size:16px;border-bottom:2px solid var(--bl-rule2);padding-bottom:11px;margin-bottom:10px}
+section+section h2{border-color:var(--bl-acc)}
+iframe{display:block;width:100%;height:620px;border:0}
+.switch{background:var(--tint);border-radius:9px;padding:3px}
+.switch button{font:500 14px Geologica,sans-serif;padding:0 23px;border-radius:7px;min-height:40px;color:var(--bl-ink3)}
+.switch button[aria-pressed=true]{background:var(--card-bg);color:var(--action);box-shadow:0 1px 4px #0002}
+@media(min-width:681px){.switch button[data-view=before]{display:none}}
+@media(max-width:950px){main{padding:18px 4% 28px}h2{font-size:14px}}
+@media(max-width:680px){
+ main{padding:0 4% 24px}
+ header{position:sticky;top:0;background:var(--card-bg);box-shadow:0 1px var(--bl-rule);z-index:2;padding:6px 0}
+ .logo{width:77px}
+ .tools{gap:0}
+ .tools span,.eyebrow,h1,h2{display:none}
+ .switch button{font-size:13px;padding-inline:10px}
+ #reset{width:39px}
+ .panes{display:block;margin-top:10px;border:0}
+ section:first-child,section+section{padding:0;border:0}
+ main:not([data-view=before]) section:first-child,main[data-view=before] section+section{display:none}
+}
+@media(max-width:379px){.logo{width:57px}.switch button{font-size:12px;padding-inline:6px}#reset,#theme{width:34px}}
+</style>
+</head>
+<body>
+<main data-view="after">
+<header>
+<img class="logo" src="../assets/logo-bmsk-dark-bmsk.png" alt="Баня МСК">
+<div class="switch" role="group" aria-label="Вариант оформления">
+<button data-view="before" aria-pressed="false">Сейчас</button>
+<button data-view="after" aria-pressed="true">Линии</button>
+<button data-view="fields" aria-pressed="false">Поля</button>
+</div>
+<div class="tools">
+<button id="reset" aria-label="Сбросить значения" title="Сбросить значения">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg><span>Сбросить</span>
+</button>
+<button id="theme" aria-label="Тёмная тема" aria-pressed="false">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path class="moon" d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></g></svg>
+</button>
+</div>
+</header>
+<div class="eyebrow">Расчёт стоимости</div>
+<h1>Проектирование</h1>
+<div class="panes">
+<section><h2>Сейчас</h2><iframe title="Текущий вид стоимости"></iframe></section>
+<section><h2>Макет · <span id="styleName">Линии</span></h2><iframe title="Стоимость без пунктирных линий"></iframe></section>
+</div>
+</main>
+<template id="sample">
+<style>
+html{overflow:hidden}
+#designParameters{padding:2px 3px 8px}
+#designParameters .card-title,#designParameters .field:has(#dpBuilding){display:none}
+.field{display:grid;grid-template-columns:28% minmax(0,1fr);align-items:center;min-height:54px}
+.field>label{font-size:12px;color:var(--bl-ink3)}
+.field input,.custom-select-trigger{min-height:44px;border-bottom:1px solid var(--bl-rule2);padding:4px 2px;font-size:16px}
+.field input{width:100%}
+.custom-select-trigger{justify-content:space-between;font-weight:450}
+.custom-select-trigger svg{color:var(--bl-ink3)}
+.custom-select-wrap{position:relative}
+.custom-select-dropdown{display:none;position:absolute;z-index:2;left:0;right:0;border:1px solid var(--bl-rule2);background:var(--card-bg);padding:4px;border-radius:10px;box-shadow:0 8px 26px #2233111a;overflow:auto}
+.open .custom-select-dropdown{display:block}
+.custom-select-option{display:flex;align-items:center;padding:8px 9px;border-radius:6px;cursor:pointer;font-size:14px}
+.custom-select-option:is(.selected,:hover){background:var(--tint);color:var(--action)}
+.dp-price{cursor:text}
+.pp-amt{text-align:right;border-bottom:1px solid var(--bl-rule2);padding:14px 2px 4px;border-radius:0}
+.pp-amt:focus{border-color:var(--bl-acc)}
+#dpHint{color:var(--bl-ink3);text-wrap:pretty}
+.before #dpHint{margin-top:19.5px}
+#message{margin:0 3px;font-size:13px;color:var(--red)}
+/* Макет. Обе строки продолжают сетку разделов. Редактируется вся строка. */
+.after .dp-price{display:grid;grid-template-columns:minmax(0,1fr) min(48%,164px);gap:6px;align-items:baseline;margin:0;min-height:50px;padding:2px 0 3px;border-bottom:1px solid var(--dp-rule)}
+.after .dp-price::before{content:none}
+.after .dp-rate{margin-top:16.5px}
+.after .dp-price strong{grid-template-columns:minmax(0,1fr) 1rem;gap:5px;text-align:right}
+.after .dp-price strong .pp-amt{border:0;padding:0;outline:0!important;caret-color:var(--action)}
+.after .dp-price:focus-within{border-color:var(--dp-accent);box-shadow:inset 0 -1px var(--dp-accent)}
+.after .dp-price:focus-within>span{color:var(--action)}
+.after .dp-price:has([aria-invalid=true]){border-color:var(--red);box-shadow:inset 0 -1px var(--red)}
+.after .dp-price:has([aria-invalid=true]) span{color:var(--red)}
+.after #dpHint{margin-top:11px}
+@media(hover:hover){.after .dp-price:hover:not(:focus-within){border-color:var(--dp-accent)}}
+.after.fields .dp-price{border-color:transparent;box-shadow:none}
+.after.fields .dp-price strong{border-radius:8px;padding-inline:10px;background:color-mix(in srgb,var(--bl-ink) 4%,var(--card-bg));box-shadow:inset 0 0 0 1px var(--dp-rule)}
+.after.fields .dp-price:focus-within strong{box-shadow:inset 0 0 0 2px var(--dp-accent)}
+.after.fields .dp-price:has([aria-invalid=true]) strong{box-shadow:inset 0 0 0 2px var(--red)}
+@media(max-width:330px){.after.fields .dp-price strong{padding-inline:6px;gap:3px}}
+@media(max-width:370px){.field>label{font-size:11px}.field input,.custom-select-trigger{font-size:15px}}
+</style>
+<div id="designParameters"></div>
+<div id="designStages" hidden></div>
+<div role="status" id="message"></div>
+</template>
+<script>
+'use strict';
+const main=document.querySelector('main'), frames=[...document.querySelectorAll('iframe')];
+const theme=document.querySelector('#theme'), logo=document.querySelector('.logo');
+const panes=[];
+function layout(){
+  for(const pane of panes) if(pane && pane.frame.clientWidth){
+    pane.frame.style.height=Math.ceil(pane.doc.body.getBoundingClientRect().height)+4+'px';
+  }
+}
+function refresh(){
+  const active=document.body.classList.contains('dark');
+  theme.setAttribute('aria-pressed',String(active));
+  logo.src='../assets/logo-bmsk-'+(active?'light':'dark')+'-bmsk.png';
+  for(const pane of panes) if(pane) pane.doc.body.classList.toggle('dark',active);
+  requestAnimationFrame(layout);
+}
+theme.onclick=()=>{document.body.classList.toggle('dark');refresh()};
+let proposal='after';
+const choices=[...document.querySelectorAll('.switch button')];
+function choose(view){
+  main.dataset.view=view;
+  if(view!=='before') proposal=view;
+  for(const el of choices) el.setAttribute('aria-pressed',String(el.dataset.view===view));
+  document.querySelector('#styleName').textContent=proposal==='fields'?'Поля':'Линии';
+  panes[1]?.doc.body.classList.toggle('fields',proposal==='fields');
+  layout();
+}
+for(const button of choices) button.onclick=()=>choose(button.dataset.view);
+matchMedia('(min-width:681px)').addEventListener('change',e=>{
+  if(e.matches && main.dataset.view==='before') choose(proposal);
+});
+document.querySelector('#reset').onclick=()=>{
+  for(const pane of panes) if(pane){
+    pane.win.DesignParams.reset();
+    pane.doc.querySelector('#message').textContent='';
+  }
+};
+function sync(from){
+  const other=panes[1-from];
+  if(!other) return;
+  const {win,doc}=panes[from];
+  const expanded=[...doc.querySelectorAll('[data-open][aria-expanded=true]')];
+  other.win.DesignParams.restore(win.DesignParams.snapshot());
+  for(const button of expanded) other.doc.querySelector('[data-open="'+button.dataset.open+'"]').click();
+  other.doc.querySelector('#message').textContent='';
+}
+function setup(frame,i){
+  const win=frame.contentWindow, doc=frame.contentDocument;
+  const message=doc.querySelector('#message');
+  win.showToast=text=>message.textContent=text;
+  win.fmtInput=input=>{
+    const pos=input.selectionStart, original=input.value;
+    input.value=Number(original.replace(/\s/g,'')).toLocaleString('ru-RU');
+    const next=Math.max(0,pos+input.value.length-original.length);
+    input.setSelectionRange(next,next);
+  };
+  win.designChanged=()=>{message.textContent='';sync(i)};
+  win.DesignParams.init();
+  panes[i]={win,doc,frame};
+  const hint=doc.querySelector('#dpHint');
+  function keepUnits(){
+    const text=hint.textContent.replace(/(\d) (?=\d{3}\b|₽|м²)/g,'\u00a0');
+    if(hint.textContent!==text) hint.textContent=text;
+  }
+  keepUnits();
+  new MutationObserver(keepUnits).observe(hint,{childList:true});
+  doc.addEventListener('click',e=>{
+    if(e.isTrusted && e.target.closest('#dpExpand,[data-open]')) sync(i);
+  });
+  new ResizeObserver(layout).observe(doc.body);
+  refresh();
+  if(panes[0]&&panes[1]){
+    sync(1);
+    choose(main.dataset.view);
+    document.body.dataset.ready='true';
+  }
+}
+frames.forEach((frame,i)=>{
+  frame.onload=()=>setup(frame,i);
+  frame.srcdoc='<!doctype html><html lang="ru"><meta charset="utf-8">'+
+    document.querySelector('#themeStyles').outerHTML+
+    '<body class="ui-blank '+(i?'after':'before')+'">'+
+    document.querySelector('#sample').innerHTML+
+    '<script src="../assets/design-parameters.js?v=69"><\/script></body></html>';
+});
+</script>
+</body></html>
