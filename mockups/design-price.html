@@ -188,7 +188,7 @@ function setup(frame,i){
   panes[i]={win,doc,frame};
   const hint=doc.querySelector('#dpHint');
   function keepUnits(){
-    const text=hint.textContent.replace(/(\d) (?=\d{3}\b|₽|м²)/g,'\u00a0');
+    const text=hint.textContent.replace(/(\d) (?=\d{3}\b|₽|м²)/g,'$1\u00a0');
     if(hint.textContent!==text) hint.textContent=text;
   }
   keepUnits();
