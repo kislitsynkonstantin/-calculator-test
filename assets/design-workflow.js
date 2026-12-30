@@ -41,17 +41,23 @@ function designClearDetails(keepCustomer) {
   updateContractDataStatus();
 }
 function designLeave(next,opts) {
+  const sharedView=!!DesignShare.current()?.remote;
   DesignShare.leave();
   if(opts?.вЖурнал) {
     if (_presetDirty && activePresetId) автосохранитьПресет();
     отвязатьОтСохранённого();
-    designClearDetails(true);
+    designClearDetails(!sharedView);
   }
   designEl('designStatus').textContent=designHint;
   clearTimeout(_автосейвТаймер);
   _presetDirty=false;
 }
 function designReset(cfg) {
+  const view=DesignShare.current();
+  if ((view?.remote || view?.signedAt) && (cfg.project===false || cfg.requisites===false)) {
+    showToast('Для выхода из просмотра сбросьте проект и реквизиты вместе.');
+    return;
+  }
   DesignShare.leave();
   clearTimeout(_автосейвТаймер);
   if(cfg.project!==false) отвязатьОтСохранённого();

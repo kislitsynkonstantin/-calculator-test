@@ -77,6 +77,7 @@ body.tech-design #techTitle{color:inherit;font-style:normal}
 #boardPanel.show-design .dsk-bar{flex-wrap:wrap}
 #designBoard .dsk-tabs{position:relative}
 #designBoard .dsk-foot:empty,.tech-design.design-view #dpSave{display:none}
+.tech-design.design-view #contractDataOverlay :is(#cdPassportBtn,#dcActions,#dcNotice,button[onclick^="confirmClearContractData"]){display:none!important}
 #designBoard .dsk-foot button{font-weight:600;min-height:44px}
 #confirmDialog.design-confirm #confirmDialogOk{background:var(--green-dark)}
 #confirmDialog.design-confirm #confirmDialogIcon{color:var(--green-dark);background:transparent}

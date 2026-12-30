@@ -7,6 +7,10 @@ const DesignShare = (() => {
   const allowed = p => !!account() && (!p.remote || p.authorId === account() || admin());
   function clear() {
     ++request;
+    if (opened && currentTech==='design') {
+      closeContractDataModal();
+      designClearDetails(false);
+    }
     rows = [];
     opened = owner = null;
     failed = false;
@@ -39,6 +43,11 @@ const DesignShare = (() => {
     for (const el of document.querySelectorAll('#designParameters input,#designParameters .custom-select-trigger,#dpAuto,#dpSteps input,#clientName,#managerName,#contractNumber,#contractDate,#dcBook,#dcAttached,#paymentPlanBtn')) {
       if (value && !el.inert) { el.inert=true; el.dataset.designLock='1'; }
       if (!value && el.dataset.designLock) { el.inert=false; delete el.dataset.designLock; }
+    }
+    // Реквизиты можно прочитать и скопировать, не меняя данные в печатных формах.
+    for (const el of document.querySelectorAll('#contractDataOverlay input:not([type=file]),#contractDataOverlay textarea')) {
+      if (value && !el.readOnly) { el.readOnly=true; el.dataset.designReadonly='1'; }
+      if (!value && el.dataset.designReadonly) { el.readOnly=false; delete el.dataset.designReadonly; }
     }
   }
   function leave() { opened=null; lock(false); }
