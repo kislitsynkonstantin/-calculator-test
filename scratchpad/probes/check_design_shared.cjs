@@ -158,6 +158,7 @@ async function check(db){
 // Мост только для локальной проверки браузера. Вход принимает действия тестового сценария.
 async function browser(db) {
   const {as,query,list}=await setup(db);
+  await db.exec(fs.readFileSync(__dirname + '/../sql/design_chat.sql', 'utf8'));
   for await(const line of require('node:readline').createInterface({input:process.stdin})){
     const [who,method,a]=JSON.parse(line);
     try{
@@ -166,6 +167,13 @@ async function browser(db) {
       let data;
       if(method==='select') data=await list();
       else if(method==='cards') data=await query('select * from design_shared_cards');
+      else if(method==='chat') {
+        const [project]=await query('select id from design_shared_presets where id=$1 and is_public',[a.id]);
+        data=project ? {...project,design_preset_messages:await query(
+          'select * from design_preset_messages where design_id=$1 order by created_at desc,id desc limit $2 offset $3',[a.id,a.limit,a.offset])} : null;
+      }
+      else if(method==='send_design_message') data=(await query('select * from send_design_message($1,$2,$3)',
+        [a.p_design_id,a.p_id,a.p_body]))[0];
       else if(method==='publish_design_preset') data=(await query('select * from publish_design_preset($1,$2,$3,$4,$5,$6,$7)',
         [a.p_id,a.p_code,a.p_name,JSON.stringify(a.p_state),a.p_revision,a.p_stage,a.p_signed]))[0];
       else if(method==='change_design_preset') data=(await query('select * from change_design_preset($1,$2,$3)',

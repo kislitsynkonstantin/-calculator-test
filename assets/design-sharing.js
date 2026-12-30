@@ -7,6 +7,7 @@ const DesignShare = (() => {
   const allowed = p => !!account() && (!p.remote || p.authorId === account() || admin());
   function clear() {
     ++request;
+    window.DesignChat?.clear();
     if (opened && currentTech==='design') {
       closeContractDataModal();
       designClearDetails(false);
@@ -260,18 +261,22 @@ function designCard(p) {
   const line=(k,v)=>`<div class="design-line"><span>${e(k)}</span><b>${e(v)||'—'}</b></div>`;
   const title=t=>'<div class="pc-k">'+t+'</div>';
   const when=t=>new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-  const tabs=[['p','Пресет'],['l','Журнал'],['c','Проверка']];
+  const tabs=[['p','Пресет'],['l','Журнал'],['c','Проверка'],['chat','Чат']];
   const label=p.remote?'Общий пресет':'Мой пресет';
   const header='<button type="button" class="pc-x" data-act="close" aria-label="Закрыть">'+ЗНАЧОК_КРЕСТ+'</button>'+
     '<button type="button" class="pc-big" data-act="big" aria-label="Изменить размер">'+(_пкБольшое?ЗНАЧОК_МЕНЬШЕ:ЗНАЧОК_БОЛЬШЕ)+'</button>'+
-    title(label)+'<div class="pc-nm">'+(locked?e(p.name):заголовокОбщего({где:'мои',p,id:p.id,имя:p.name}))+
+    заголовокРасчётаПресета(label,'design')+'<div class="pc-nm">'+(locked?e(p.name):заголовокОбщего({где:'мои',p,id:p.id,имя:p.name}))+
     (p.localCode?' <span class="pc-nm-code pc-code" data-code="'+p.localCode+'">'+кодКрасиво(p.localCode)+'</span>':'')+'</div>'+
     (locked?'':'<div class="rename-tip">Дважды нажмите на название, чтобы изменить</div>')+
     '<div class="pc-tabs" role="tablist">'+tabs.map(([id,name])=>`<button class="pc-tab" type="button" data-act="design-tab" data-tab="${id}" id="pcTab-${id}" role="tab" aria-selected="${designTab===id}" tabindex="${designTab===id?0:-1}">${name}</button>`).join('')+'</div>';
   let body='',foot='';
   const board=ready?button('board',p.signedAt?'Подписан':'На доске','design-mark'):
     locked?'<span class="design-mark">Черновик</span>':button('details','Реквизиты','design-mark');
-  if(designTab==='c'){
+  if(designTab==='chat'){
+    if(p.publication) return header+DesignChat.panel(p.publication.id);
+    body='<div class="pc-lg-empty pc-ch-empty"><b>Чат проекта</b>Опубликуйте пресет, чтобы обсудить проект с коллегами.</div>';
+    foot=button('publish','Опубликовать','pc-pri');
+  } else if(designTab==='c'){
     body=title('Готовность договора')+
       (ready?'<p>Реквизиты заполнены. Проект на доске.</p>':'<p>Нужно заполнить</p>'+
       missing.map(v=>'<div class="design-line">'+e(v)+'</div>').join('')+

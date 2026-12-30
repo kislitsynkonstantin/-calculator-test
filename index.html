@@ -12757,11 +12757,12 @@ body.manager-sim .sim-roles input:checked + span{background:var(--green-mid);col
   </div>
 </div>
 
-<link rel="stylesheet" href="assets/design-workflow.css?v=79">
+<link rel="stylesheet" href="assets/design-workflow.css?v=83">
 <script src="assets/design-parameters.js?v=77"></script>
 <script src="assets/design-contacts.js?v=77"></script>
 <script src="assets/design-workflow.js?v=79"></script>
-<script src="assets/design-sharing.js?v=79"></script>
+<script src="assets/design-sharing.js?v=83"></script>
+<script src="assets/design-chat.js?v=83"></script>
 <script>
 // ============================================================
 // DATABASE — extracted from Каркас v.2.3 + Цена базовых проектов
@@ -45001,6 +45002,7 @@ function переключитьКарточкуЗначка() {
   try { значокМимоПанели(); } catch (e) {}
 }
 function закрытьКарточкуЗначка() {
+  window.DesignChat?.stop();
   _чатМеню = null;
   const к = document.getElementById('presetChipCard');
   if (к) к.classList.remove('show');
@@ -52781,6 +52783,10 @@ document.addEventListener('click',e=>{
     первоеКасание=null;начатьПравкуИмени(title,title.dataset.renameCode);
   } else первоеКасание={title,time:now};
 },true);
+function заголовокРасчётаПресета(подпись, тех = currentTech) {
+  const имя = TECH_NAME[тех] || TECH_NAME[currentTech];
+  return '<div class="pc-k pc-kind">' + подпись + ' <span>· ' + escapeHtml(имя) + '</span></div>';
+}
 function заполнитьКарточкуЗначка() {
   обновитьКнопкиВЧат();
   const { к } = элементыЗначка();
@@ -52792,7 +52798,7 @@ function заполнитьКарточкуЗначка() {
     // функционал должен быть также в мини-окне»). Окно имени остаётся у
     // остальных кнопок «Сохранить пресет».
     h = '<button class="pc-x" type="button" data-act="close" aria-label="Закрыть">' + ЗНАЧОК_КРЕСТ + '</button>'
-      + '<div class="pc-k">Новый пресет</div><div class="pc-nm">' + escapeHtml(имяПроектаЗначка() || 'Новый расчёт') + '</div>'
+      + заголовокРасчётаПресета('Новый пресет') + '<div class="pc-nm">' + escapeHtml(имяПроектаЗначка() || 'Новый расчёт') + '</div>'
       + '<label class="pc-name-l" for="pcName">Название пресета</label>'
       + '<input class="pc-name" id="pcName" type="text" autocomplete="off" enterkeyhint="done" value="' + escapeHtml(_пкИмя.исходное) + '">'
       + '<div class="pc-row"><button type="button" data-act="name-no">Отмена</button>'
@@ -52800,7 +52806,7 @@ function заполнитьКарточкуЗначка() {
     к.className = 'pc-card' + (к.classList.contains('show') ? ' show' : '');
   } else if (режим === 'unsaved') {
     h = '<button class="pc-x" type="button" data-act="close" aria-label="Закрыть">' + ЗНАЧОК_КРЕСТ + '</button>'
-      + '<div class="pc-k">Пресет</div><div class="pc-nm">' + escapeHtml(имяПроектаЗначка() || 'Новый расчёт') + '</div>'
+      + заголовокРасчётаПресета('Пресет') + '<div class="pc-nm">' + escapeHtml(имяПроектаЗначка() || 'Новый расчёт') + '</div>'
       + '<div class="pc-st pc-warm">Не сохранён — правки пока только на этом экране</div>'
       + '<div class="pc-row"><button type="button" class="pc-later" data-act="later">Позже</button>'
       + '<button type="button" class="pc-pri pc-save" data-act="save">' + ЗНАЧОК_ДИСК + 'Сохранить</button></div>';
@@ -52850,7 +52856,8 @@ function заполнитьКарточкуЗначка() {
       // (макет mockups/preset-code-box-v1.html, вариант А, 20.10.2026: «Эти
       // делай»). Пробел перед рамкой — место переноса: рамка уходит на
       // следующую строку целиком, без отступа слева.
-      + '<div class="pc-k">' + надзаг + '</div><div class="pc-nm">' + заголовокОбщего(о)
+      + заголовокРасчётаПресета(надзаг, о.где === 'общие' ? о.sp?.state?.tech : о.p?.state?.tech)
+      + '<div class="pc-nm">' + заголовокОбщего(о)
       + (о.код && о.имя ? ' <span class="pc-nm-code pc-code" data-code="' + String(о.код).replace(/\D/g, '') + '" title="Двойное нажатие — скопировать код">' + escapeHtml(кодКрасиво(о.код)).replace(' ', '\u00a0') + '</span>' : '') + '</div>'
       + (можноМенятьЗаголовок(о) ? '<div class="rename-tip">' + (matchMedia('(pointer:coarse)').matches?'Дважды коснись названия':'Дважды щёлкни по названию') + ', чтобы изменить</div>' : '')
       + '<div class="pc-tabs" role="tablist">'
@@ -52897,6 +52904,7 @@ function заполнитьКарточкуЗначка() {
   const былоСлева = ссылкаЖдала ? ссылкаЖдала.getBoundingClientRect().left : null;
   к.dataset.h = h;
   к.innerHTML = h;
+  window.DesignChat?.mount(к);
   if (былоСлева != null) кускиПлашкиЖурнала(к, былоСлева);
   const новая = к.querySelector('.pc-lg-sc');
   if (новая) {
@@ -61346,6 +61354,10 @@ body.total-strip-on .pc-card.pc-big{--pc-bot:calc(var(--strip-h, 68px) + 10px)}
   .pc-card.pc-big .pc-tabs{justify-content:flex-start;gap:26px}
   .pc-card.pc-big .pc-pane.on{zoom:1.12}}
 .pc-card .pc-k{font-size:.54rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--pc-ink3)}
+.pc-card .pc-kind{padding-right:32px;line-height:1.45;letter-spacing:.12em}
+.pc-card.pc-tabbed .pc-kind{padding-right:64px}
+.pc-card.pc-pub .pc-kind{padding-right:96px}
+.pc-card .pc-kind span{color:var(--pc-acc);white-space:nowrap}
 .pc-card .pc-nm{margin-top:4px;padding-right:26px;font-family:'Unbounded',sans-serif;font-weight:700;font-size:.8rem;line-height:1.35;letter-spacing:-.01em;color:var(--pc-ink);white-space:normal}
 .pc-card .pc-nm-code{display:inline-block;font-family:'Geologica',sans-serif;font-size:.66rem;font-weight:600;letter-spacing:.04em;color:var(--pc-ink);white-space:nowrap;font-variant-numeric:tabular-nums}
 /* Код пресета — в рамке, как номер заказа на листе выдачи: шапка мини-окна,

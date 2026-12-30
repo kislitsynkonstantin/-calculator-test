@@ -16,14 +16,15 @@ BRIDGE = """role=>{
     if(table==='design_shared_cards')return {select(){return this},order(){return this},
       range(){return db(role,'cards',{})}};
     if(table!=='design_shared_presets') return from(table);
-    const query={select(){return this},eq(k,v){if(k==='id')this.id=v;return this},
-      order(){return db(role,'select',{})}, async maybeSingle(){
+    const query={select(cols=''){this.chat=cols.includes('design_preset_messages');return this},eq(k,v){if(k==='id')this.id=v;return this},
+      range(start,end){this.count=end-start+1;this.offset=start;return this},order(){return this.chat?this:db(role,'select',{})}, async maybeSingle(){
+        if(this.chat)return db(role,'chat',{id:this.id,limit:this.count,offset:this.offset});
         const {data,error}=await db(role,'select',{});
         return {data:data?.find(r=>r.id===this.id),error};
       }};
     return query;
   };
-  _sb.rpc=(method,args)=>['publish_design_preset','change_design_preset'].includes(method)
+  _sb.rpc=(method,args)=>['publish_design_preset','change_design_preset','send_design_message'].includes(method)
     ?db(role,method,args):rpc(method,args);
   applyUiStyle('blank',false);
 }"""
@@ -91,7 +92,19 @@ def flow(browser,database,shot=lambda p,name:None,route=serve):
     p.evaluate(SAMPLE)
     p.click(chip)
     assert p.is_visible('[data-act=design-sign]')
+    assert 'Проектирование' in p.text_content('#presetChipCard .pc-kind')
     shot(p,'ready')
+    p.focus('#pcTab-p')
+    p.keyboard.press('ArrowLeft')
+    assert p.is_visible('#pcTab-chat[aria-selected=true]') and not p.is_visible('#designChat textarea')
+    p.click('#pcTab-p')
+    p.click('#pcTab-chat')
+    shot(p,'private')
+    p.click('[data-act=design-publish]')
+    p.click('#confirmDialogCancel')
+    assert not p.evaluate('DesignShare.current().publication')
+    if not p.locator('#presetChipCard.show').count(): p.click(chip)
+    p.click('#pcTab-p')
     p.click('[data-act=design-publish]')
     shot(p,'publish')
     p.click('#confirmDialogOk')
@@ -100,10 +113,28 @@ def flow(browser,database,shot=lambda p,name:None,route=serve):
     if not p.locator('#presetChipCard.show').count(): p.click(chip)
     p.wait_for_selector('#presetChipCard.show')
     shot(p,'published')
+    field='#designChat textarea'
+    bubble='#designChat .pc-chx'
+    p.click('#pcTab-chat')
+    p.wait_for_selector('#designChat .pc-ch-empty')
+    shot(p,'empty')
+    p.fill(field,'Уточнили размеры террасы?')
+    p.press(field,'Enter')
+    p.wait_for_selector(bubble)
+    assert p.inner_text(bubble)=='Уточнили размеры террасы?'
+    p.fill(field,'Черновик')
+    p.click('#pcTab-l')
+    p.click('#pcTab-chat')
+    assert p.input_value(field)=='Черновик'
+    p.fill(field,'')
     p.evaluate('закрытьКарточкуЗначка();открытьДоску()')
     p.wait_for_selector('#designBoard .design-board-card')
     assert p.locator('.design-board-card').count()==1
     shot(p,'board')
+    p.evaluate('закрытьДоску()')
+    p.click(chip)
+    p.click('#pcTab-chat')
+    p.wait_for_selector(bubble)
     q=new('specialist')
     q.evaluate("openPresetPanel();switchPresetTab('shared')")
     shared='#sharedPresetList .shared-pcard:has-text("Истра")'
@@ -116,6 +147,34 @@ def flow(browser,database,shot=lambda p,name:None,route=serve):
     q.click(chip)
     assert not q.is_visible('[data-act=design-sign]') and not q.is_visible('[data-act=design-publish]')
     shot(q,'opened')
+    q.click('#pcTab-chat')
+    q.wait_for_selector(bubble)
+    assert q.inner_text(bubble)=='Уточнили размеры террасы?'
+    q.fill(field,'Да, 3 × 6 м. Обновлю план первого этажа.')
+    q.click('#designChat .pc-chsend')
+    q.wait_for_function("document.querySelectorAll('#designChat .pc-chx').length===2")
+    # Другая учётная запись получает ответ без переоткрытия вкладки.
+    p.wait_for_function("document.querySelectorAll('#designChat .pc-chx').length===2")
+    assert p.locator(bubble).last.inner_text()==q.locator(bubble).last.inner_text()
+    p.evaluate('закрытьКарточкуЗначка();открытьДоску()')
+    shot(q,'conversation')
+    q.evaluate("applyThemeMode('dark',false)")
+    shot(q,'dark')
+    q.fill(field,'<b>Проверка</b>')
+    q.evaluate("""()=>{
+      const send=_sb.rpc;
+      _sb.rpc=async (...args)=>{
+        await send(...args);
+        _sb.rpc=send;
+        throw new Error('lost response');
+      };
+    }""")
+    q.press(field,'Enter')
+    q.wait_for_selector('#designChat [role=status]:not(:empty)')
+    assert q.input_value(field)=='<b>Проверка</b>'
+    q.click('#designChat .pc-chsend')
+    q.wait_for_function("!document.querySelector('#designChat textarea').value")
+    assert not q.locator(bubble+' b').count()
     q.click('#presetChipCard [data-act=close]')
     q.click('#btnContractData')
     assert q.evaluate("cdPassport.readOnly && cdPassportIssuer.readOnly && dcClient.readOnly && designNum.readOnly")
@@ -146,6 +205,29 @@ def flow(browser,database,shot=lambda p,name:None,route=serve):
     shot(p,'signed')
     p.evaluate("applyThemeMode('dark',false)")
     shot(p,'night')
+    p.click('#pcTab-chat')
+    p.wait_for_function("document.querySelectorAll('#designChat .pc-chx').length===3")
+    assert p.locator(bubble).last.text_content()=='<b>Проверка</b>'
+    p.fill(field,'Получил обновлённый план.')
+    p.press(field,'Enter')
+    p.wait_for_function("document.querySelectorAll('#designChat .pc-chx').length===4")
+    # Данные создаются только в изолированной тестовой базе PGlite.
+    p.click('#pcTab-p')
+    p.evaluate('''async ()=>{
+      for(let i=1;i<=49;i++){
+        const {error}=await _sb.rpc('send_design_message',{
+          p_design_id:DesignShare.current().publication.id,p_id:новыйИдЧата(),p_body:'Этап '+i
+        });
+        if(error)throw Error(error.message);
+      }
+    }''')
+    p.click('#pcTab-chat')
+    p.wait_for_function("document.querySelectorAll('#designChat .pc-chx').length===50")
+    p.click('#designChat .pc-ch-retry')
+    p.wait_for_function("document.querySelectorAll('#designChat .pc-chx').length===53")
+    assert p.locator(bubble).first.inner_text()=='Уточнили размеры террасы?'
+    assert p.locator(bubble).last.inner_text()=='Этап 49'
+    assert not p.locator('#designChat .pc-ch-retry').count()
     p.click('#presetChipCard [data-act=close]')
     p.evaluate('открытьДоску()')
     p.click('#designBoard .dsk-col.cur .design-board-card .dsk-foot button')
@@ -156,7 +238,7 @@ def flow(browser,database,shot=lambda p,name:None,route=serve):
     p.evaluate("designReset({})")
     assert p.evaluate("!dpRate.inert && !cdPassport.readOnly && !cdPassport.value")
     assert not errors,errors
-    print('OK Design draft, readiness, publication, specialist view, signing, board and completion')
+    print('OK Design draft, readiness, publication, specialist view, chat, retry, signing, board and completion')
 
 def run(shot=lambda p,name:None,route=serve):
     with subprocess.Popen(['node',str(Path(__file__).with_name('check_design_shared.cjs')),'--browser'],

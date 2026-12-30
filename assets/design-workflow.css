@@ -82,3 +82,11 @@ body.tech-design #techTitle{color:inherit;font-style:normal}
 #confirmDialog.design-confirm #confirmDialogOk{background:var(--green-dark)}
 #confirmDialog.design-confirm #confirmDialogIcon{color:var(--green-dark);background:transparent}
 #confirmDialog.design-confirm #confirmDialogMsg{overflow-wrap:anywhere}
+#presetChipCard.design-mini #designChat{display:flex;flex-direction:column;height:min(52vh,420px);overflow:hidden}
+#presetChipCard.design-mini.pc-big #designChat{height:auto}
+#designChat .pc-chin{padding-left:10px}
+#designChat .pc-chin textarea:focus{outline:none;box-shadow:none}
+#designChat .pc-chl>button{flex:none;align-self:center}
+#designChat .pc-chm{flex:none}
+#designChat .pc-chb{user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+#designChat .design-chat-status:not(:empty){font-size:.75rem;line-height:1.4;color:var(--pc-warm-ink);padding:4px 0}
