@@ -7,7 +7,7 @@ body.tech-design .contract-data-row {flex-wrap:wrap}
 body.tech-design #designStatus{margin:12px 0 0;font-size:.79rem;line-height:1.5;color:var(--bl-ink3,var(--gray))}
 body.tech-design #headerBtns :is(#globalHideBtn,#komplBtn){pointer-events:none;opacity:.45}
 body.tech-design #techTitle{color:inherit;font-style:normal}
-#boardPanel.show-design :is(#boardTabs,#boardCols,.dsk-bar>.dsk-seg:not(#boardKind)){display:none!important}
+#boardPanel.show-design :is(#boardTabs,#boardCols){display:none!important}
 #designBoard .dsk-board{grid-template-columns:repeat(3,minmax(210px,1fr))}
 #designBoard .design-board-card{padding:14px;background:var(--pc-bg);border:1px solid var(--pc-line);border-radius:11px}
 #designBoard button.design-load{display:grid;text-align:left;gap:6px;width:100%;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;overflow-wrap:anywhere}
@@ -47,3 +47,37 @@ body.tech-design #techTitle{color:inherit;font-style:normal}
 #designParameters .dp-price:has([aria-invalid=true])>span {color:var(--red,#c34f44)}
 #dpHint {margin-top:11px;text-wrap:pretty}
 @media(hover:hover){#designParameters .dp-price:hover:not(:focus-within){border-color:var(--dp-accent)}}
+
+/* Те же вкладки и панель действий, что у пресетов строительства. */
+#presetChipCard.design-mini {display:flex;flex-direction:column;max-height:calc(100dvh - 36px);font-size:.8rem}
+#presetChipCard.design-mini:not(.pc-big){width:350px}
+#presetChipCard.design-mini .pc-pane {min-height:0;max-height:none;overflow:auto;margin-bottom:0}
+#presetChipCard.design-mini .pc-pane .pc-k{margin:16px 0 5px;font-size:.65rem;letter-spacing:.115em}
+.design-mini .design-line,.design-amount {display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:5px 0;color:var(--pc-ink2);line-height:1.45}
+.design-line b{font-weight:500;text-align:right;color:var(--pc-ink);overflow-wrap:anywhere;max-width:68%}
+.design-mini .design-line span{min-width:0;overflow-wrap:anywhere}
+.design-amount{align-items:center}
+.design-amount strong{font:700 1.14rem Unbounded,sans-serif;letter-spacing:-.03em;color:var(--pc-ink);overflow-wrap:anywhere}
+.design-mark,.design-secondary button{border:0;color:var(--pc-acc);background:transparent;font:600 .76rem Geologica,sans-serif;padding:6px 2px;cursor:pointer}
+.design-mark{background:color-mix(in srgb,var(--pc-acc) 12%,transparent);padding:6px 9px;border-radius:7px;white-space:nowrap}
+.design-secondary{display:flex;align-items:center;justify-content:space-between;margin-top:7px}
+.design-secondary button{min-height:36px}
+.design-secondary [data-act=design-sign]{padding:5px 12px;border:1px solid var(--pc-rule);border-radius:8px;color:var(--pc-ink)}
+#presetChipCard.design-mini .design-secondary + .design-secondary{margin:0}
+#presetChipCard.design-mini .pc-foot .pc-star{flex:0 0 40px}
+#presetChipCard.design-mini .pc-foot [data-act=design-publish]{padding:0 6px}
+@media(max-width:359px){
+  #presetChipCard.design-mini .pc-foot{gap:5px}
+  #presetChipCard.design-mini .pc-foot button{font-size:.69rem}
+  #presetChipCard.design-mini .pc-foot .pc-star{flex-basis:32px;padding:0}
+}
+#presetChipCard.design-mini .pc-foot{display:flex;flex-wrap:wrap;flex:none;gap:8px}
+#presetChipCard.design-mini .pc-foot button:not(.pc-star){flex:1 1 auto}
+#presetChipCard.design-mini .pc-foot button{min-height:38px}
+#boardPanel.show-design .dsk-bar{flex-wrap:wrap}
+#designBoard .dsk-tabs{position:relative}
+#designBoard .dsk-foot:empty,.tech-design.design-view #dpSave{display:none}
+#designBoard .dsk-foot button{font-weight:600;min-height:44px}
+#confirmDialog.design-confirm #confirmDialogOk{background:var(--green-dark)}
+#confirmDialog.design-confirm #confirmDialogIcon{color:var(--green-dark);background:transparent}
+#confirmDialog.design-confirm #confirmDialogMsg{overflow-wrap:anywhere}

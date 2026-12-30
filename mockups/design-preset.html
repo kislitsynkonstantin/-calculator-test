@@ -148,6 +148,17 @@ button.pc-name{cursor:text;max-width:calc(100% - 52px);touch-action:manipulation
 .money{gap:6px;flex-wrap:wrap}
 .amount{font-size:20px;font-weight:650;line-height:1.3}
 .tag{border-radius:6px;background:var(--tint);color:var(--action);padding:4px 8px;font-size:11px;font-weight:550}
+.money .tag{min-height:32px;gap:3px}
+.money .tag .icon{width:12px;height:12px}
+.line .outline,.boardact{min-height:34px;font-size:12px;padding:0 10px}
+.line .outline{margin-block:3px}
+.boardact{margin-top:10px}
+.boardentry{padding:9px 12px 12px;margin-top:8px;border:1px solid var(--bl-rule);border-radius:10px}
+.boardentry .record{padding-top:3px}
+dialog .pc-tabs{justify-content:start;gap:20px}
+dialog .jump{font-size:13px}
+#pane .pc-foot [data-do=shared]{color:var(--action);background:var(--tint)}
+@media(max-width:340px){.pc-foot button[data-do=list] .icon{display:none}}
 .tag.draft{background:var(--cream);color:var(--warm)}
 .line{gap:8px;min-height:27px;line-height:1.4;color:var(--muted);font-size:12px}
 .line b{text-align:right;color:var(--bl-ink);font-weight:500;overflow-wrap:anywhere;max-width:64%}
@@ -239,6 +250,7 @@ dialog .btnrow button{min-height:42px;font-size:13px}
  <symbol id="up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
  <symbol id="ok" viewBox="0 0 24 24"><path d="m3 12 6 6L21 6"/></symbol>
  <symbol id="circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
+ <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
  <symbol id="local" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
  <symbol id="note" viewBox="0 0 24 24"><path d="M5 2h10l4 4v16H5ZM14 2v5h5M9 12h6m-6 4h6"/></symbol>
  <symbol id="list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></symbol>
@@ -290,7 +302,7 @@ dialog .btnrow button{min-height:42px;font-size:13px}
    </div>
    <div class="field"><span class="label">Расчёт</span><div class="value">Проектирование</div></div>
    <div id="designStages"></div>
-   <p id="status">Макет на учебных данных. Пресеты и сообщения доступны до перезагрузки страницы.</p>
+   <p id="status">Учебный макет. Публикация и подписание имитируются. Данные хранятся до перезагрузки страницы.</p>
   </section>
  </div>
 </main>
@@ -298,7 +310,7 @@ dialog .btnrow button{min-height:42px;font-size:13px}
 <aside id="mini" class="pc-card" role="dialog" aria-label="Пресет" hidden></aside>
 <dialog id="modal" aria-labelledby="modalTitle"></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="../assets/design-parameters.js?v=69"></script>
+<script src="../assets/design-parameters.js?v=77"></script>
 <script>
 'use strict';
 // Учебная модель. Никакой связи с аккаунтом, сторонним чатом или базой.
@@ -341,13 +353,14 @@ function autoName(){
 }
 function update(){
  const n=missing().length, exists=!!active;
+ for(const id of ['designParameters','requisites','designStages'])$(id).inert=!!active?.signed;
  $('saveHere').hidden=exists;$('savedHere').hidden=!exists;
  $('savedHere').innerHTML=icon('ok')+(n?'Черновик сохранён':'На доске проектирования')+icon('arrow');
  $('filled').textContent=n===5?'Не заполнено':n?'Заполнено '+(5-n)+' из 5':'Заполнено';
  $('filled').classList.toggle('ok',!n);
  chip.hidden=!mini.hidden||(!exists && Date.now()<later);
  chip.classList.toggle('saved',exists);
- chip.innerHTML=exists?icon('local')+'Мой пресет'+badge(n):disk+'Не сохранён';
+ chip.innerHTML=exists?icon(active.published?'globe':'local')+'Мой пресет'+badge(n):disk+'Не сохранён';
  chip.setAttribute('aria-expanded',String(!mini.hidden));
  if(mode==='saved'&&!mini.hidden&&!modal.open)draw();
 }
@@ -356,7 +369,7 @@ function eventRow(title,text=''){
 }
 function recordEdits(){
  clearTimeout(editTimer);
- if(!active||!DesignParams.total())return;
+ if(!active||active.signed||!DesignParams.total())return;
  const prev=active.data,next=snapshot();
  if(JSON.stringify(prev)===JSON.stringify(next))return;
  if(prev.total!==next.total)eventRow('Изменена стоимость',fmt(prev.total)+' → '+fmt(next.total));
@@ -383,7 +396,7 @@ function load(p){
 }
 function create(name){
  if(active)return openMini();
- active={name:name.trim()||autoName(),data:snapshot(),time:clock(),log:[],chat:[],star:false};
+ active={name:name.trim()||autoName(),data:snapshot(),time:clock(),log:[],chat:[],star:false,published:false,signed:false,done:false};
  records.push(active);
  eventRow('Пресет сохранён',DesignParams.title()+' · '+fmt(active.data.total));
  if(!missing().length)eventRow('Проект добавлен на доску','Новые');
@@ -433,13 +446,14 @@ function summary(){
   return '<div class="stage"><span>0'+(i+1)+'</span>'+esc(s.querySelector('div').firstChild.textContent)+'<b>'+(days?esc(days)+' раб. дн.':'—')+'</b></div>';
  }).join('');
  const line=(key,value)=>'<div class="line"><span>'+key+'</span><b>'+esc(value)+'</b></div>';
- return '<div class="stamps">'+icon('local')+'Сохранён в макете · '+active.time+'</div>'+
+ return '<div class="stamps">'+icon(active.published?'globe':'local')+(active.published?'В общих · макет':'Сохранён в макете')+' · '+active.time+'</div>'+
  '<div class="kicker">Стоимость проекта</div><div class="money"><strong class="amount">'+fmt(DesignParams.total())+'</strong>'+
- '<span class="tag '+(n?'draft':'')+'">'+(n?'Черновик':'На доске')+'</span></div>'+
+ '<button class="tag '+(n?'draft':'')+'" data-do="'+(n?'details':'board')+'">'+(n?'Реквизиты':stage(active))+icon('arrow')+'</button></div>'+
  '<div class="kicker">Проектирование</div>'+line('Объект',objectName())+line('Технология',p.technology)+line('Проект',p.kind)+
  line('Заказчик',d.client||'Не указан')+(d.contract?line('Договор',d.contract):'')+
+ (n?'':'<div class="line"><span>Статус договора</span>'+(active.signed?'<b>Подписан</b>':'<button class="outline" data-do="sign">Подписан</button>')+'</div>')+
  '<div class="kicker">Этапы</div>'+stages+
- '<div class="pc-foot"><button class="primary" data-do="'+(n?'details':'board')+'">'+(n?icon('note')+'Реквизиты':'На доску')+'</button>'+
+ '<div class="pc-foot"><button class="primary" data-do="'+(active.published?'shared':'publish')+'">'+(active.published?'В общих':'Опубликовать')+'</button>'+
  '<button class="btn star" data-do="star" aria-label="Избранное" aria-pressed="'+active.star+'">'+icon('favorite')+'</button>'+
  '<button class="btn" data-do="list">'+icon('list')+'Все пресеты</button></div>';
 }
@@ -466,8 +480,9 @@ function draw(){
  }
  const touch=matchMedia('(pointer:coarse)').matches||innerWidth<=680;
  mini.innerHTML=titleBar('Мой пресет',true)+
+ (active.signed?'<div class="pc-name">'+esc(active.name)+'</div>':
  '<button class="pc-name" id="rename" title="Изменить название">'+esc(active.name)+'</button>'+
- '<div class="pc-hint">'+(touch?'Дважды коснитесь':'Дважды щёлкните по названию')+(touch?' названия':'')+', чтобы изменить</div>'+
+ '<div class="pc-hint">'+(touch?'Дважды коснитесь':'Дважды щёлкните по названию')+(touch?' названия':'')+', чтобы изменить</div>')+
  '<div class="pc-tabs" role="tablist">'+Object.entries(tabs).map(([k,label])=>
  '<button role="tab" id="tab-'+k+'" data-do="tab" data-tab="'+k+'" aria-selected="'+(k===tab)+'" aria-controls="pane" tabindex="'+(k===tab?0:-1)+'">'+label+(k==='checks'?badge(missing().length):'')+'</button>').join('')+
  '</div><div role="tabpanel" id="pane" aria-labelledby="tab-'+tab+'" data-tab="'+tab+'">'+panel()+'</div>';
@@ -484,9 +499,10 @@ function modalTitle(text){
  return '<div class="modal-title"><h2 id="modalTitle">'+text+'</h2><button class="hit" aria-label="Закрыть" data-do="cancel">'+icon('close')+'</button></div>';
 }
 function editDetails(target){
+ if(active?.signed)return list(true);
  const data=detailsState();
  modal.innerHTML=modalTitle('Данные для договора')+
- '<p class="note">Только учебные данные. После заполнения пяти полей сохранённый проект появится на доске.</p>'+
+ '<p class="note">В макете достаточно пяти полей. Заполните их учебными данными, и сохранённый проект появится на доске.</p>'+
  '<button class="jump" data-do="fill">Заполнить примером</button>'+
  '<form id="contractForm">'+Object.entries(contractFields).map(([k,label])=>
  '<label class="box">'+label+'<input type="'+(k==='date'?'date':k==='phone'?'tel':'text')+'" id="edit-'+k+'" autocomplete="off" maxlength="'+(k==='contract'?15:80)+'" value="'+esc(data[k])+'"></label>').join('')+
@@ -500,15 +516,49 @@ function editDetails(target){
   modal.close();recordEdits();update();
  };
 }
-function list(board=false){
+function stage(p){
+ return p.done?'Завершён':p.signed?'В работе':'На доске';
+}
+function list(board=false,shared=false){
  recordEdits();
- const list=records.filter(p=>!board||!missing(p.data.details).length).sort((a,b)=>Number(b.star)-Number(a.star));
+ const entries=records.filter(p=>board?!missing(p.data.details).length:!shared||p.published)
+  .sort((a,b)=>Number(b.star)-Number(a.star));
+ function entry(p){
+  const i=records.indexOf(p);
+  const card='<button class="record" data-do="load" data-i="'+i+'"><span><b>'+(p.star?'Избранное · ':'')+esc(p.name)+'</b><small>'+
+   esc(p.data.details.client||'Без заказчика')+' · '+(missing(p.data.details).length?'Черновик':stage(p))+'</small></span><span class="amount">'+fmt(p.data.total)+'</span></button>';
+  if(!board)return card;
+  return '<div class="boardentry">'+card+'<div class="line"><span>№ '+esc(p.data.details.contract)+'</span>'+
+   (p.signed?'<b>Подписан</b>':'')+'</div><button class="outline boardact" data-do="'+(p.signed?'progress':'board-sign')+'" data-i="'+i+'">'+
+   (p.done?'Вернуть в работу':p.signed?'Завершить':'Подписан')+'</button></div>';
+ }
  modal.innerHTML=modalTitle(board?'Доска проектирования':'Пресеты')+
- '<p class="kicker">'+(board?'Новые':'Проектирование')+' · '+list.length+'</p>'+
- (list.map(p=>'<button class="record" data-do="load" data-i="'+records.indexOf(p)+'"><span><b>'+(p.star?'Избранное · ':'')+esc(p.name)+'</b><small>'+esc(p.data.details.client||'Без заказчика')+' · '+(missing(p.data.details).length?'Черновик':'На доске')+'</small></span><span class="amount">'+fmt(p.data.total)+'</span></button>').join('')||
- '<div class="empty">'+(board?'Здесь появятся сохранённые проекты с заполненными реквизитами.':'Сохраните первый пресет под стоимостью проекта.')+'</div>')+
+ (board?'':'<div class="pc-tabs"><button data-do="mine" aria-selected="'+!shared+'">Мои</button><button data-do="shared" aria-selected="'+shared+'">Общие</button></div>')+
+ (shared?'<p class="note">Публикация только в макете. Другие сотрудники этих данных не видят.</p>':'')+
+ (board?['На доске','В работе','Завершён'].map((label,i)=>{
+   const group=entries.filter(p=>stage(p)===label);
+   return group.length?'<p class="kicker">'+['Новые','В работе','Завершены'][i]+' · '+group.length+'</p>'+group.map(entry).join(''):'';
+ }).join(''):entries.map(entry).join(''))+
+ (entries.length?'':'<div class="empty">'+(board?'Здесь появятся проекты с заполненными реквизитами.':shared?'Нет опубликованных пресетов.':'Сохраните первый пресет под стоимостью проекта.')+'</div>')+
  '<button class="jump" data-do="new">Новый расчёт</button>';
- modal.showModal();
+ if(!modal.open)modal.showModal();
+}
+function confirmAction(p,publish=false,board=false){
+ recordEdits();
+ if(!publish&&(p.signed||missing(p.data.details).length))return;
+ modal.innerHTML=modalTitle(publish?'Опубликовать пресет?':'Договор подписан?')+
+ '<p class="note">'+(publish?'В калькуляторе все сотрудники смогут открыть этот пресет в «Общих». В макете публикация только имитируется.':
+ 'Подтвердите, что договор № '+esc(p.data.details.contract)+' подписан. Проект перейдёт в работу, а данные расчёта будут зафиксированы.')+'</p>'+
+ '<div class="btnrow"><button class="btn" id="reject">Отмена</button><button class="primary" id="confirm">'+(publish?'Опубликовать':'Подтвердить')+'</button></div>';
+ if(!modal.open)modal.showModal();
+ $('reject').onclick=()=>board?list(true):modal.close();
+ $('confirm').onclick=()=>{
+  if(publish)p.published=true;else p.signed=true;
+  p.time=clock();
+  p.log.unshift({time:p.time,title:publish?'Пресет опубликован в макете':'Договор подписан',text:publish?'Общие':'В работе'});
+  modal.close();update();if(board)list(true);
+ };
+ $('reject').focus();
 }
 function example(){
  // Отдельный пример открывается даже до ввода реквизитов. Не теряем начатый расчёт.
@@ -533,6 +583,9 @@ mini.addEventListener('click',e=>{
   case 'tab':tab=b.dataset.tab;draw();$('tab-'+tab).focus({preventScroll:true});break;
   case 'size':expanded=!expanded;mini.classList.toggle('big',expanded);draw();mini.querySelector('[data-do=size]').focus({preventScroll:true});break;
   case 'star':active.star=!active.star;b.setAttribute('aria-pressed',String(active.star));break;
+  case 'publish':return confirmAction(active,true);
+  case 'sign':return confirmAction(active);
+  case 'shared':return list(false,true);
   case 'list':return list();
   case 'board':return list(true);
   case 'details':return editDetails(b.dataset.key);
@@ -548,6 +601,17 @@ modal.addEventListener('click',e=>{
  const a=e.target.closest('[data-do]');if(!a)return;
  switch(a.dataset.do){
   case 'cancel':modal.close();break;
+  case 'mine':return list();
+  case 'shared':return list(false,true);
+  case 'board-sign':return confirmAction(records[+a.dataset.i],false,true);
+  case 'progress':{
+   const p=records[+a.dataset.i];
+   if(!p.signed)return;
+   p.done=!p.done;p.time=clock();
+   p.log.unshift({time:p.time,title:p.done?'Проект завершён':'Проект возвращён в работу',text:''});
+   if(!mini.hidden&&mode==='saved')draw();
+   return list(true);
+  }
   case 'load':modal.close();load(records[+a.dataset.i]);openMini();break;
   case 'new':modal.close();load(null);focusPrice();break;
   case 'fill':

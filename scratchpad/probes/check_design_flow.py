@@ -288,10 +288,21 @@ def run(p):
     contact = p.evaluate('DesignContacts.snapshot()')
     assert contact
     p.evaluate('closeContractDataModal()')
+    # Только телефона, почты и номера с датой недостаточно для договора.
+    assert not p.evaluate('designReady(designSnapshot())')
+    p.evaluate('''() => {
+        const sample = {cdBirthDate:'1991-01-01', cdRegAddress:'Учебный адрес',
+          cdPassport:'0000 123456', cdPassportDate:'2021-01-01', cdPassportIssuer:'Учебный отдел',
+          cdPassportCode:'000-001', cdPlotAddress:'Учебный участок', cdCadastral:'00:00:0000000:01'};
+        for (const [id,value] of Object.entries(sample)) document.getElementById(id).value=value;
+        updateContractDataStatus();
+    }''')
+    assert p.evaluate('getContractDataStatus().filled===12 && designReady(designSnapshot())')
     p.click('#dpSave')
-    p.click('.design-board-card .dsk-foot button:first-child')
+    p.wait_for_selector('.design-board-card')
+    assert p.locator('.design-board-card .dsk-foot button').inner_text() == 'Подписан'
     key = p.evaluate('activePresetId')
-    assert p.evaluate('designRecords()[activePresetId].designStage') == 'active'
+    assert p.evaluate('designRecords()[activePresetId].designStage') == 'new'
     p.click('.design-load')
     p.click('#paymentPlanBtn')
     p.click('#ppPanel .pp-addwrap button')

@@ -69,7 +69,7 @@ const _sb = supabase.createClient(_SB_URL, _SB_KEY, {
         }
         return Promise.resolve(Response.json({message:isManagerSim() ? 'Недоступно в режиме менеджера' : 'Недоступно в режиме имитации'}, {status:403}));
       }
-      const расчёт = /\/rest\/v1\/(preset_links|presets|preset_approvals|rpc\/(get_preset_by_code|preset_board|preset_frozen_get))(?:[?]|$)/.test(url);
+      const расчёт = /\/rest\/v1\/(design_shared_cards|design_shared_presets|preset_links|presets|preset_approvals|rpc\/(get_preset_by_code|preset_board|preset_frozen_get))(?:[?]|$)/.test(url);
       return fetch(input, расчёт ? { ...init, cache: 'no-store' } : init);
     }
   },
@@ -12757,10 +12757,11 @@ body.manager-sim .sim-roles input:checked + span{background:var(--green-mid);col
   </div>
 </div>
 
-<link rel="stylesheet" href="assets/design-workflow.css?v=77">
+<link rel="stylesheet" href="assets/design-workflow.css?v=79">
 <script src="assets/design-parameters.js?v=77"></script>
 <script src="assets/design-contacts.js?v=77"></script>
-<script src="assets/design-workflow.js?v=77"></script>
+<script src="assets/design-workflow.js?v=79"></script>
+<script src="assets/design-sharing.js?v=79"></script>
 <script>
 // ============================================================
 // DATABASE — extracted from Каркас v.2.3 + Цена базовых проектов
@@ -14474,7 +14475,7 @@ function showConfirmDialog(title, msg, onConfirm, okLabel, iconSvg) {
   document.getElementById('confirmDialog').classList.add('show');
 }
 function closeConfirmDialog() {
-  document.getElementById('confirmDialog').classList.remove('show', 'cd-info');
+  document.getElementById('confirmDialog').classList.remove('show', 'cd-info', 'design-confirm');
   _confirmCallback = null;
 }
 // То же окно сообщением: одна кнопка «Понятно» и без красного «Удалить».
@@ -26608,8 +26609,7 @@ function getContractDataStatus() {
   // У парной договор один — номера отделки нет, и в счёт он не входит.
   const обязательные = CD_FIELDS.filter(f => !f[4] && !(f[0] === 'cdContractNumO' && typeof currentTech !== 'undefined' && currentTech === 'steam'));
   if (typeof currentTech !== 'undefined' && currentTech === 'design') {
-    обязательные.splice(обязательные.findIndex(f=>f[0]==='cdContractNumKar'), 2,
-      ['contractNumber','№ договора на проектирование',true,false], ['contractDate','Дата договора',true,false]);
+    обязательные.splice(0,обязательные.length,...designRequiredFields());
   }
   const total = обязательные.length;
   const missing = { kar: [], o: [] };
@@ -42099,7 +42099,10 @@ function значокДействия(key) {
 }
 // Отзыв публикации доступен только из мини-окна открытого пресета.
 function кнопкаПубликации(p) {
-  if(техПресета(p)==='design')return '';
+  if(техПресета(p)==='design'){
+    if(p.publication || !p.localCode)return '';
+    return `<button class="pcard-publish" title="Опубликовать" aria-label="Опубликовать" onclick="event.stopPropagation();DesignShare.publish('${p.id}')">${значокДействия('pub')}</button>`;
+  }
   if (p.publishedAs) return '';
   return `<button class="pcard-publish" title="Опубликовать" aria-label="Опубликовать" onclick="event.stopPropagation();openPublishMenu('${p.id}',this)">${значокДействия('pub')}</button>`;
 }
@@ -42197,6 +42200,7 @@ function значокОбщего(sp, свой) {
 
 function значокХранения(p) {
   const проектирование = техПресета(p) === 'design';
+  if (проектирование && p.publication) return значокОбщего(p,true);
   const здесь = проектирование || вОчереди(p.id);
   // Опубликованный пресет получает тот же глобус, что на «Общих», вместо облака
   // и вместо метки «Опубл.»: состояние читается одним значком. Монитор важнее
@@ -42223,6 +42227,7 @@ document.addEventListener('click', e => {
 // „Замок“. Когда отзываю — меняем обратно. Идея в том, что опубликованный
 // пресет нельзя удалить, не сняв с публикации»).
 function кнопкаУдаленияИлиЗамка(p, shortCode) {
+  if(техПресета(p)==='design' && (p.signedAt||p.publication))return '';
   const код = shortCode || p.sharedId;
   if (p.publishedAs && код) {
     const sp = свояСтрокаПресета(p.id, код) || _sharedPresets.find(х => х.short_code === код)
@@ -42458,6 +42463,10 @@ async function renderCodeList() {
   const код = raw.replace(/\s/g, '');
   const запрос = raw.toLowerCase();
   if (/^\d{6}$/.test(код)) {
+    const sharedDesign=DesignShare.list().find(p=>p.short_code===код);
+    if(sharedDesign){
+      list.innerHTML='<div class="preset-section-label">Общие — 1</div>'+карточкаОбщего(sharedDesign,true);return;
+    }
     const local = Object.values(designRecords()).find(p => p.localCode === код);
     if (local) {
       list.innerHTML = '<div class="preset-section-label">В этом браузере — 1</div>' + makeCard(local);
@@ -42796,6 +42805,7 @@ function пресетНеУдаляется(имя, код) {
 async function deletePreset(id) {
   const presets = loadAllPresets();
   const p = presets[id];
+  if(техПресета(p)==='design' && (p.signedAt||p.publication))return showToast('Подписанный или опубликованный проект нельзя удалить');
   // Опубликованный сначала отзывают — корзины у него на карточке нет, но
   // удаление могут позвать и не с карточки.
   if (p && p.publishedAs) { showToast('Опубликованный пресет не удаляется — сначала отзовите его'); return; }
@@ -43030,8 +43040,14 @@ function switchPresetTab(tab) {
   { const кн = document.getElementById('presetExportAll'); if (кн) кн.style.display = tab === 'my' ? '' : 'none'; }
   навеситьВсеКрестики();
   обновитьКрестикиПоиска();
-  if (tab === 'shared') { loadSharedPresets(); }
-  else if (tab === 'code') { renderCodeList(); }
+  if (tab === 'shared') { DesignShare.load(); loadSharedPresets(); }
+  else if (tab === 'code') {
+    renderCodeList();
+    DesignShare.load().then(()=>{
+      const code=document.getElementById('codeSearchInput')?.value.replace(/\s/g,'');
+      if(_presetTab==='code' && DesignShare.list().some(r=>r.short_code===code))renderCodeList();
+    });
+  }
   else if (tab === 'search') { renderGlobalSearch(); }
   else { renderPresetList(); }
 }
@@ -43581,7 +43597,7 @@ function mergeGranularToState(row) {
 }
 
 async function publishPreset(presetId, visibility) {
-  if (техПресета(loadAllPresets()[presetId])==='design') return false;
+  if (техПресета(loadAllPresets()[presetId])==='design') return DesignShare.publish(presetId);
   if (!_sb) { showToast('Нет подключения к базе'); return; }
   if (!_sbUser) {
     const { data: { session } } = await _sb.auth.getSession();
@@ -44477,7 +44493,7 @@ function элементыЗначка() {
       if (e.target && e.target.id === 'pcFirst' && e.key === 'Enter') { e.preventDefault(); сохранитьПрофильИзМиниОкна(); return; }
       const т = e.target.closest ? e.target.closest('.pc-tab') : null;
       if (!т || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
-      const все = ['p', 'l', 'c', 'm'];
+      const все = [...к.querySelectorAll('.pc-tab')].map(el=>el.dataset.tab);
       const н = (все.indexOf(т.getAttribute('data-tab')) + (e.key === 'ArrowRight' ? 1 : все.length - 1)) % все.length;
       e.preventDefault();
       const след = к.querySelector('#pcTab-' + все[н]); if (след) след.click();
@@ -44488,7 +44504,7 @@ function элементыЗначка() {
 function режимЗначка() {
   if (currentTech === 'design') {
     // Локальные пресеты не запускают загрузку чата, согласования и облачной сводки.
-    if (activePresetId && designRecords()[activePresetId]) return 'design';
+    if (DesignShare.current()) return 'design';
     return надоНапомнитьСохранить() ? 'unsaved' : '';
   }
   if (_activeSharedCode) return 'shared';
@@ -44671,8 +44687,8 @@ function значокКнопкиПресетов() {
     if (открытПоКоду(sp)) { вид = 'по-коду'; svg = ЗНАЧОК_В_БАЗЕ; слова = 'Открыт пресет по коду — только просмотр'; }
   } else if (activePresetId) {
     let p = null; try { p = loadAllPresets()[activePresetId]; } catch (e) {}
-    const здесь = p?.state?.tech === 'design' || вОчереди(activePresetId);
-    if (!здесь && p && p.publishedAs) { вид = 'свой-общий'; svg = ЗНАЧОК_ДЛЯ_ВСЕХ; слова = 'Открыт ваш опубликованный пресет'; }
+    const здесь = p?.state?.tech === 'design' ? !p.publication : вОчереди(activePresetId);
+    if (!здесь && p && (p.publishedAs || p.publication)) { вид = 'свой-общий'; svg = ЗНАЧОК_ДЛЯ_ВСЕХ; слова = 'Открыт ваш опубликованный пресет'; }
     else if (здесь) { вид = 'браузер'; svg = ЗНАЧОК_В_БРАУЗЕРЕ; слова = 'Открыт пресет, сохранённый пока только в этом браузере'; }
     else { вид = 'база'; svg = ЗНАЧОК_В_БАЗЕ; слова = 'Открыт пресет, сохранённый в базе'; }
   }
@@ -44721,9 +44737,10 @@ function отрисоватьЗначокПресета() {
       + '<span class="pc-lbl">Не сохранён</span></button>';
     з.querySelector('.pc-body').onclick = function (e) { e.stopPropagation(); переключитьКарточкуЗначка(); };
   } else if (режим === 'design') {
+    const d = DesignShare.current(), label=d.remote?'Общий пресет':'Мой пресет';
     з.className = 'pchip pc-own';
-    з.innerHTML = '<button class="pc-body" type="button" aria-haspopup="dialog" aria-label="Мой пресет — подробнее">'
-      + значокРазмером(ЗНАЧОК_В_БРАУЗЕРЕ, 15) + '<span class="pc-lbl">Мой пресет</span></button>';
+    з.innerHTML = '<button class="pc-body" type="button" aria-haspopup="dialog" aria-label="'+label+' — подробнее">'
+      + значокРазмером(d.publication?ЗНАЧОК_ДЛЯ_ВСЕХ:ЗНАЧОК_В_БРАУЗЕРЕ, 15) + '<span class="pc-lbl">'+label+'</span></button>';
     з.querySelector('.pc-body').onclick = function (e) { e.stopPropagation(); переключитьКарточкуЗначка(); };
   } else if (режим === 'own') {
     // Свой пресет из «Моих»: значок места — тот же, что на кнопке «Пресеты»:
@@ -44957,6 +44974,11 @@ function переключитьКарточкуЗначка() {
   const { к } = элементыЗначка();
   if (к.classList.contains('show')) { закрытьКарточкуЗначка(); return; }
   _пкМеню = false; _пкПодтв = false; _пкИмя = null;
+  if (_значокРежим==='design'){
+    designTab='p';
+    if(_presetDirty && activePresetId)автосохранитьПресет();
+    if(DesignShare.current()?.publication)DesignShare.load();
+  }
   заполнитьКарточкуЗначка();
   к.classList.add('show');
   document.body.classList.add('pc-card-open');
@@ -50493,6 +50515,7 @@ async function загрузитьДоску(тихо) {
       return { ...с, ...авторыВоВремяЗагрузкиДоски.get(код), preset_name: имя, client_short: заказчики.get(код) ?? с.client_short };
     });
     document.querySelectorAll('#sharedPresetList [data-scode] .pcard-code-row').forEach(row => {
+      if(row.closest('[data-design-id]'))return;
       const html = отметкаСогласования(row.closest('[data-scode]').dataset.scode);
       const mark = row.querySelector('.pcard-approved');
       if (!html) mark?.remove();
@@ -52655,7 +52678,7 @@ function заголовокОбщего(о) {
 let правкаИмени=null;
 function начатьПравкуИмени(target,code,id=target.dataset.renameId) {
   const sp=id ? loadAllPresets()[id] : _sharedPresets.find(p=>p.short_code===code);
-  if(!sp || правкаИмени || (!id && !можноМенятьИмя(sp))) return;
+  if(!sp || sp.signedAt || правкаИмени || (!id && !можноМенятьИмя(sp))) return;
   if(id && (строкаДоски(sp.shortCode||sp.sharedId)?.signed_at || (activePresetId===id && договорПодписан()))) {
     showToast('Договор подписан, пресет закрыт');return;
   }
@@ -52706,7 +52729,7 @@ function начатьПравкуИмени(target,code,id=target.dataset.rename
         p.savedAt=new Date().toISOString();
         saveAllPresets(all);
         close();
-        if(_sbUser) await sbSavePreset(p);
+        if(_sbUser && техПресета(p)!=='design') await sbSavePreset(p);
         return;
       }
       const {data,error:err}=await _sb.rpc('rename_shared_preset',{p_code:code,p_previous:previous,p_title:title});
@@ -52783,14 +52806,11 @@ function заполнитьКарточкуЗначка() {
       + '<button type="button" class="pc-pri pc-save" data-act="save">' + ЗНАЧОК_ДИСК + 'Сохранить</button></div>';
     к.className = 'pc-card' + (к.classList.contains('show') ? ' show' : '');
   } else if (режим === 'design') {
-    const p = designRecords()[activePresetId];
-    if (!p) { закрытьКарточкуЗначка(); return; }
-    h = '<button class="pc-x" type="button" data-act="close" aria-label="Закрыть">' + ЗНАЧОК_КРЕСТ + '</button>'
-      + '<div class="pc-k">Мой пресет</div><div class="pc-nm">' + заголовокОбщего({где:'мои', p, id:p.id, имя:p.name}) + '</div>'
-      + '<div class="pc-st">' + значокРазмером(ЗНАЧОК_В_БРАУЗЕРЕ, 14) + 'Сохранён в этом браузере</div>'
-      + '<div class="pc-row"><button type="button" data-act="design-list">Пресеты</button>'
-      + '<button type="button" class="pc-pri" data-act="design-save">' + ЗНАЧОК_ДИСК + 'Сохранить</button></div>';
-    к.className = 'pc-card' + (к.classList.contains('show') ? ' show' : '');
+    const p=DesignShare.current();
+    if(!p){закрытьКарточкуЗначка();return;}
+    h=designCard(p);
+    к.className='pc-card pc-tabbed design-mini'+(_пкБольшое?' pc-big':'')+(к.classList.contains('show')?' show':'');
+    if(_пкБольшое)местоБольшогоОкна();
   } else if (режим === 'own' || режим === 'shared') {
     const о = пресетКарточки();
     if (!о) { закрытьКарточкуЗначка(); return; }
@@ -52958,6 +52978,25 @@ function нажатиеВКарточке(e) {
     case 'later': закрытьКарточкуЗначка(); снятьНапоминаниеСохранить(); break;
     case 'prof-later': _профильПозже = true; закрытьКарточкуЗначка(); break;
     case 'prof-save': сохранитьПрофильИзМиниОкна(); break;
+    case 'design-tab':
+      designTab=кн.dataset.tab;
+      заполнитьКарточкуЗначка();
+      к.querySelector('#pcTab-'+designTab)?.focus();
+      break;
+    case 'design-publish': DesignShare.publish(activePresetId);break;
+    case 'design-star': togglePresetStar(activePresetId).then(заполнитьКарточкуЗначка);break;
+    case 'design-sign': DesignShare.change(DesignShare.current(),'sign');break;
+    case 'design-retract': DesignShare.change(DesignShare.current(),'retract');break;
+    case 'design-board':
+      designBoardStage=designColumn(DesignShare.current());
+      закрытьКарточкуЗначка(); открытьДоску(); break;
+    case 'design-details':
+      закрытьКарточкуЗначка();
+      if (!designEl('contractDate').value)designEl('contractDate').focus();
+      else openContractDataModal();
+      break;
+    case 'design-shared':
+      закрытьКарточкуЗначка(); openPresetPanel(); switchPresetTab('shared'); break;
     case 'design-list':
       закрытьКарточкуЗначка();
       openPresetPanel();
@@ -53548,19 +53587,20 @@ function отметкаСогласования(код) {
 }
 
 function карточкаОбщего(sp, поКоду) {
+  const design=техПресета(sp)==='design';
   const isMine = sp.author_id === _sbUser?.id;
   const sc = sp.short_code;
   // Во вкладке «По коду» лежат и неопубликованные: у них нет ни замка, ни
   // отзыва, а открываются они из кэша найденного, а не из списка общих.
   const публ = !поКоду || !!sp.is_public;
   const isStarred = _sharedStars.has(sc);
-  const initials = sp.author_name.split(' ').map(w=>w[0]||'').join('').toUpperCase().slice(0,2);
+  const initials = escapeHtml(sp.author_name.split(' ').map(w=>w[0]||'').join('').toUpperCase().slice(0,2));
   const date = sharedCardDate(sp);
   const _spTNum3 = sp?.spec_state?.totalNum || sp?.state?.totalNum || (sp?.spec_state?.total || sp?.state?.total ? parseInt(sp.state.total.replace(/[^\d]/g,''),10)||0 : 0);
   const price = _spTNum3 ? new Intl.NumberFormat('ru-RU').format(_spTNum3) + ' ₽' : '';
   const project = (sp.state?.project?.name || sp.state?.project?.[0] || '');
   const thickness = sp.state?.thickness != null ? подписьТолщины(техПресета(sp), sp.state.thickness) : '';
-  const isActiveShared = _activeSharedCode === sc;
+  const isActiveShared = design ? DesignShare.current()?.id===sp.id : _activeSharedCode === sc;
   const borderStyle = '';   // черты слева нет: избранное — звезда, открытый — заливка
   // Метки «Мой» нет: свой пресет отмечен глобусом цветом схемы в строке кода.
   const badgeHtml = '';
@@ -53573,7 +53613,7 @@ function карточкаОбщего(sp, поКоду) {
       + ЗНАЧОК_В_БАЗЕ + `<span class="pst-tip">Сохранён в базе, не опубликован</span></button>`;
   const starFill = isStarred ? '#f0a030' : 'none';
   const starStroke = isStarred ? '#f0a030' : 'currentColor';
-  return `<div class="shared-pcard${isStarred?' fav':''}${isMine?' own':''}${isActiveShared?' pcard-active':''}${поКоду?' pcode':''}" data-scode="${sc}" style="${borderStyle}">
+  return `<div class="shared-pcard${isStarred?' fav':''}${isMine?' own':''}${isActiveShared?' pcard-active':''}${поКоду?' pcode':''}" data-scode="${sc}" ${design?`data-design-id="${sp.id}"`:''} style="${borderStyle}">
     <div class="shared-pcard-top">
       <button style="background:none;border:none;cursor:pointer;padding:1px 3px 0 0;color:${isStarred?'#f0a030':'var(--gray-light)'};flex-shrink:0;margin-top:1px;" onclick="toggleSharedStar('${sc}')">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="${starFill}" stroke="${starStroke}" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -53581,31 +53621,31 @@ function карточкаОбщего(sp, поКоду) {
       <div class="shared-pcard-name">${isActiveShared ? '<span style="color:var(--green-mid);margin-right:4px;"><svg aria-hidden="true" width="1em" height="1em" style="vertical-align:-.14em" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" ><circle cx="12" cy="12" r="7" fill="currentColor"/></svg></span>' : ''}${escapeHtml(sp.name)}</div>
       ${badgeHtml}
     </div>
-    ${project ? `<div class="shared-pcard-meta"><span class="shared-pcard-project">${project}${thickness?' · '+thickness:''}${date ? `<span class="sp-date">${date}</span>` : ''}</span>${суммаСМеткой(price, техПресета(sp), 'shared', 'shared-pcard-price')}</div>` : (price ? `<div class="shared-pcard-meta" style="justify-content:flex-end;">${суммаСМеткой(price, техПресета(sp), 'shared', 'shared-pcard-price')}</div>` : '')}
+    ${project ? `<div class="shared-pcard-meta"><span class="shared-pcard-project">${escapeHtml(project)}${thickness?' · '+thickness:''}${date ? `<span class="sp-date">${date}</span>` : ''}</span>${суммаСМеткой(price, техПресета(sp), 'shared', 'shared-pcard-price')}</div>` : (price ? `<div class="shared-pcard-meta" style="justify-content:flex-end;">${суммаСМеткой(price, техПресета(sp), 'shared', 'shared-pcard-price')}</div>` : '')}
     <div class="shared-pcard-author">
       <div class="shared-author-av">${initials}</div>
       <span class="shared-author-name">${escapeHtml(sp.author_name)}${isMine?' (вы)':''}</span>
       <span class="shared-author-date">${date}</span>
     </div>
     <div class="shared-pcard-actions">
-      <button class="btn-shared-use" onclick="${поКоду ? 'openSharedPresetByCode' : 'openSharedPreset'}('${sc}')">Открыть</button>
-      ${!поКоду && можноМенятьИмя(sp) ? `<button type="button" class="pcard-act rename-pencil" aria-label="Переименовать" title="Переименовать" onclick="const card=this.closest('.shared-pcard'); начатьПравкуИмени(card.querySelector('.shared-pcard-name'),card.dataset.scode)">${значокДействия('edit')}</button>` : ''}
+      <button class="btn-shared-use" onclick="${design ? 'DesignShare.open' : поКоду ? 'openSharedPresetByCode' : 'openSharedPreset'}('${design ? sp.id : sc}')">Открыть</button>
+      ${!design && !поКоду && можноМенятьИмя(sp) ? `<button type="button" class="pcard-act rename-pencil" aria-label="Переименовать" title="Переименовать" onclick="const card=this.closest('.shared-pcard'); начатьПравкуИмени(card.querySelector('.shared-pcard-name'),card.dataset.scode)">${значокДействия('edit')}</button>` : ''}
       ${/* Скачать на общей карточке нет вовсе (Константин, 19.10.2026: «С общих
          пресетов кнопку „Скачать“ вообще убери, чтобы не плодили дубли»).
          Замок — сразу за «Открыть»; прежде он стоял после скачивания, тем же
          порядком, что в «Моих» (Константин, 27.09.2026: «поменяй местами Замок и
          Скачать»). У неопубликованного
-         замка нет: закрывать нечего, правки в него и так не идут. */ публ ? кнопкаЗамкаКарточки(sp) : ''}
+         замка нет: закрывать нечего, правки в него и так не идут. */ !design && публ ? кнопкаЗамкаКарточки(sp) : ''}
     </div>
     ${sp.short_code ? `<div class="pcard-code-row">
       ${значок}<span class="pcard-code-label">Код</span>
       <span class="pcard-code-value">${sp.short_code.slice(0,3)} ${sp.short_code.slice(3)}</span>
       <div class="pcard-code-sep"></div>
-      <button class="btn-copy-link" onclick="copyPresetLink(this, buildSharedPresetCopyText('${sp.short_code}'${поКоду ? `, _foundByCodeCache['${sp.short_code}']` : ''}))">
+      <button class="btn-copy-link" onclick="copyPresetLink(this, ${design ? `'${sc}'` : `buildSharedPresetCopyText('${sp.short_code}'${поКоду ? `, _foundByCodeCache['${sp.short_code}']` : ''})`})">
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
         Скопировать
       </button>
-      ${поКоду ? '' : отметкаСогласования(sc)}
+      ${design ? (sp.signed_at ? '<span class="design-mark">Подписан</span>' : '') : поКоду ? '' : отметкаСогласования(sc)}
     </div>` : ''}
     ${/* Во вкладке «По коду» — крестик в углу: убрать карточку из списка найденных. */ поКоду ? кнопкаУбратьНайденный(sc) : ''}
   </div>`;
@@ -53625,9 +53665,14 @@ function renderSharedList() {
   if (!_общиеЗагружены) { if (счётМоих) счётМоих.textContent = ''; list.innerHTML = заглушкаЗагрузкиСписка('Общие пресеты загружаются…'); return; }
   // Сколько своих опубликовано — без поиска и отбора по технологии: число у
   // «Мои» отвечает на вопрос «сколько у меня в общих», а не «сколько найдено».
-  if (счётМоих) счётМоих.textContent = String(_sharedPresets.filter(sp => sp.is_public && sp.name && sp.author_name
+  const allShared=_sharedPresets.concat(DesignShare.list());
+  let note=document.getElementById('designSharedError');
+  if(!note){note=document.createElement('div');note.id='designSharedError';note.className='preset-section-label';list.before(note);}
+  note.hidden=!DesignShare.unavailable();
+  note.textContent=note.hidden?'':'Общие проекты недоступны. Откройте вкладку повторно.';
+  if (счётМоих) счётМоих.textContent = String(allShared.filter(sp => sp.is_public && sp.name && sp.author_name
     && _sbUser && sp.author_id === _sbUser.id).length);
-  let items = _sharedPresets.filter(sp => {
+  let items = allShared.filter(sp => {
     if (!sp.is_public) return false; // only show public in Shared tab
     if (!sp.name || !sp.author_name) return false; // урезанная строка — не карточка
     if (_sharedFilter === 'mine' && sp.author_id !== _sbUser?.id) return false;
@@ -54104,6 +54149,7 @@ function showAuthError(msg, type = 'error') {
 }
 
 async function sbSignOut() {
+  DesignShare.clear();
   resetManagerSim();
   try {
     const { error } = await Promise.race([

@@ -1,9 +1,8 @@
-// Тестовый расчёт. Боевой клиент не умеет открывать tech=design.
-// Эти пресеты не попадают в общую очередь, публичные ссылки и согласование.
+// Личные проекты хранятся на устройстве. Публикация — отдельно от расчётов строительства.
 const designEl = id => document.getElementById(id);
 const designPrice = () => DesignParams.total();
 const designTitle = () => DesignParams.title();
-const designHint = 'Проектирование на тесте сохраняется в этом браузере. Используйте учебные данные.';
+const designHint = 'До публикации пресет хранится в этом браузере. Используйте учебные данные.';
 const designFields = ['clientName','contractNumber','contractDate'];
 const designProject = Object.assign(Array(12).fill(0), {_design:true});
 function designCalc() {
@@ -42,6 +41,7 @@ function designClearDetails(keepCustomer) {
   updateContractDataStatus();
 }
 function designLeave(next,opts) {
+  DesignShare.leave();
   if(opts?.вЖурнал) {
     if (_presetDirty && activePresetId) автосохранитьПресет();
     отвязатьОтСохранённого();
@@ -52,6 +52,7 @@ function designLeave(next,opts) {
   _presetDirty=false;
 }
 function designReset(cfg) {
+  DesignShare.leave();
   clearTimeout(_автосейвТаймер);
   if(cfg.project!==false) отвязатьОтСохранённого();
   if(cfg.project!==false || cfg.checkedOptions!==false) DesignParams.reset();
@@ -107,26 +108,31 @@ function designRestore(state) {
   designEl('designStatus').textContent=designHint;
   designCalc();
 }
+// Тот же набор, что у индикатора «Данные для договора». Координаты необязательны.
+function designRequiredFields(){
+  return [...CD_FIELDS.filter(f=>!f[4] && f[2] && f[3]),
+    ['contractNumber','№ договора на проектирование',true,false],['contractDate','Дата договора',true,false]];
+}
+function designMissing(s) {
+  return [['client','ФИО заказчика'],...designRequiredFields()]
+    .filter(([key])=>!String(s?.[key] ?? s?.contractData?.[key] ?? '').trim()).map(f=>f[1]);
+}
 function designReady(s){
-  return !!(s?.totalNum>0 && s.client?.trim() && s.contractNumber && s.contractDate &&
-    s.contractData?.cdPhone?.trim() && s.contractData?.cdEmail?.trim() &&
-    (s.design?.building!=='Другое'||s.design.other?.trim()));
+  const d=s?.design;
+  return !!(s?.totalNum>0 && d && (['Баня','Дом'].includes(d.building)||d.other?.trim()) && !designMissing(s).length);
 }
 function designSave(){
   if(!DesignParams.valid())return;
   const state=designSnapshot();
   if(!designReady(state)){
-    const msg='Укажите заказчика, номер и дату договора, телефон и почту.';
-    designEl('designStatus').textContent=msg;
-    showToast(msg);
-    const missing=designFields.find(k=>!designEl(k).value.trim());
-    if(missing) designEl(missing).focus(); else openContractDataModal();
+    if(activePresetId)saveToPreset(activePresetId);
+    else savePreset();
     return;
   }
   const current=designRecords()[activePresetId];
   const name=current?.name || [state.client,designTitle(),new Date().toLocaleDateString('ru-RU')].join(' · ');
   if(designStore(name,state,current?.id,true)){
-    designBoardStage=current?.designStage||'new';
+    designBoardStage=designColumn(current);
     открытьДоску();
   }
 }
@@ -174,12 +180,18 @@ function designRemove(id){
   delete records[id];
   if(designKey())localStorage.setItem(designKey(),JSON.stringify(records));
 }
-function designPersist(p){
+function designPersist(p,transition=false){
   const key=designKey();
   if(!key)throw Error('Для сохранения войдите в аккаунт');
   const records=designRecords(true);
-  const localCode=records[p.id]?.localCode || designNewCode(p,records);
-  const clean={id:p.id,localCode,name:p.name,savedAt:p.savedAt,state:p.state,starred:!!p.starred,designStage:p.designStage||'new'};
+  const old=records[p.id];
+  if(old && !transition){
+    if(old.signedAt) p={...old,starred:p.starred};
+    else p={...p,publication:old.publication,signedAt:old.signedAt,designStage:old.designStage};
+  }
+  const localCode=(transition && p.localCode) || old?.localCode || designNewCode(p,records);
+  const clean={id:p.id,localCode,name:p.name,savedAt:p.savedAt,state:p.state,starred:!!p.starred,designStage:p.designStage||'new',
+    signedAt:p.signedAt||null,publication:p.publication||null};
   if(JSON.stringify(records[p.id])===JSON.stringify(clean))return;
   records[p.id]=clean;
   localStorage.setItem(key,JSON.stringify(records));
@@ -188,6 +200,7 @@ function designStore(name,state,id,quiet=false){
   try{
     const existing=id && designRecords()[id];
     if(id && !existing)return;
+    if(existing?.signedAt || DesignShare.current()?.remote)return;
     const p={...existing,id:id||'preset_design_'+Date.now(),state,savedAt:state.savedAt};
     p.name=имяПриСохраненииНомера({name},state.contractNumber);
     designPersist(p);
@@ -195,9 +208,11 @@ function designStore(name,state,id,quiet=false){
     _presetDirty=false;
     if(activePresetId!==p.id)setActivePreset(p.id);
     designEl('dpSave').textContent='Сохранить изменения';
-    designEl('designStatus').textContent=designReady(state)
+    designEl('designStatus').textContent=p.publication ? 'Изменения сохранены в браузере. Обновите пресет в «Общих».' : designReady(state)
       ? 'Сохранено в этом браузере · На доске проектирования'
       : 'Черновик сохранён в этом браузере. Заполните данные договора для доски.';
+    if(designEl('presetChipCard')?.classList.contains('show'))заполнитьКарточкуЗначка();
+    if(доскаОткрыта() && window.designBoardActive)designBoardRender();
     if(!quiet)showToast('Пресет сохранён в этом браузере');
     if(designEl('presetPanel').classList.contains('open')) renderPresetList();
     return p.id;
@@ -209,7 +224,7 @@ function designStore(name,state,id,quiet=false){
 }
 async function designLoad(p,onLogin){
   const user=_sbUser?.id;
-  if(!user||!designRecords()[p.id])return false;
+  if(!user||(!p.remote&&!designRecords()[p.id]))return false;
   if(activePresetId && _presetDirty)автосохранитьПресет();
   exitSharedMode();
   clearTimeout(_автосейвТаймер);
@@ -218,8 +233,10 @@ async function designLoad(p,onLogin){
   try{
     if(currentTech!=='design')await switchTech('design');
     if(currentTech!=='design'||user!==_sbUser?.id)return false;
-    setActivePreset(p.id);
+    DesignShare.setView(p);
+    setActivePreset(p.remote?null:p.id);
     restoreState(p.state);
+    DesignShare.refresh();
     renderPresetList();
     closePresetPanel();
     if(!onLogin)window.scrollTo(0,0);
@@ -227,8 +244,9 @@ async function designLoad(p,onLogin){
   }finally{_идётВосстановление--;}
 }
 
+const designColumn=p=>!p?.signedAt?'new':p.designStage==='done'?'done':'active';
 let designBoardStage='new';
-const designStagesList={new:'Новые',active:'В работе',done:'Завершены'};
+const designStagesList={new:'К подписанию',active:'В работе',done:'Завершены'};
 function designBoardSwitch(enabled,opening=false){
   window.designBoardActive=enabled;
   const panel=designEl('boardPanel');
@@ -237,6 +255,10 @@ function designBoardSwitch(enabled,opening=false){
   designEl('boardCaption').textContent=enabled?'Стоимость проектов':'Согласовано и подписано';
   designEl('boardKind').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(!!i===enabled)));
   свернутьПоискДоски(false);
+  if(enabled){
+    if(currentTech==='design' && activePresetId && _presetDirty)автосохранитьПресет();
+    DesignShare.load();
+  }
   if(!opening){
     отрисоватьДоску();
     if(!enabled)загрузитьДоску(!!_доска.когда);
@@ -244,24 +266,31 @@ function designBoardSwitch(enabled,opening=false){
 }
 function designBoardRender(){
   const q=designEl('boardQ').value.trim().toLowerCase();
-  const list=Object.values(designRecords()).filter(p=>designReady(p.state) &&
-    [p.name,p.state.client,p.state.contractNumber,p.state.manager,p.state.project.name].join(' ').toLowerCase().includes(q))
+  document.querySelectorAll('[data-dsk-who]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dskWho===доскаКто())));
+  const list=DesignShare.boardRecords().filter(p=>(p.ready??designReady(p.state)) &&
+    [p.name,p.localCode,p.author,p.state.client,p.state.contractNumber,p.state.manager,p.state.project.name].join(' ').toLowerCase().includes(q))
     .sort((a,b)=>Date.parse(b.savedAt)-Date.parse(a.savedAt));
   designEl('boardSum').textContent=fmt(list.reduce((n,p)=>n+p.state.totalNum,0));
   const root=designEl('designBoard');
   const tabs=document.createElement('div'),cols=document.createElement('div');
   tabs.className='dsk-tabs';cols.className='dsk-board';
   root.replaceChildren(tabs,cols);
+  if (DesignShare.unavailable()) {
+    const note=document.createElement('p');
+    note.className='dsk-auto';note.textContent='Общие проекты недоступны. Показаны сохранённые в этом браузере.';
+    root.prepend(note);
+  }
   for(const [key,title] of Object.entries(designStagesList)){
-    const group=list.filter(p=>(p.designStage||'new')===key);
+    const group=list.filter(p=>designColumn(p)===key);
     const tab=document.createElement('button');
     tab.textContent=title+' · '+group.length;
     tab.setAttribute('aria-pressed',String(designBoardStage===key));
     tab.onclick=()=>{designBoardStage=key;designBoardRender()};
     tabs.append(tab);
+    if(designBoardStage===key)requestAnimationFrame(()=>{if(tab.isConnected)tabs.scrollLeft=tab.offsetLeft-(tabs.clientWidth-tab.offsetWidth)/2;});
     const col=document.createElement('section');
     col.className='dsk-col'+(designBoardStage===key?' cur':'');
-    col.innerHTML='<div class="dsk-ch"><span class="dsk-dot" style="background:var(--pc-fill)"></span><span class="dsk-cn">'+title+'</span><span class="dsk-cnt">'+group.length+'</span></div><div class="dsk-auto">В этом браузере</div><div class="dsk-list"></div>';
+    col.innerHTML='<div class="dsk-ch"><span class="dsk-dot" style="background:var(--pc-fill)"></span><span class="dsk-cn">'+title+'</span><span class="dsk-cnt">'+group.length+'</span></div><div class="dsk-auto">'+({new:'Данные для договора заполнены',active:'Договор подписан',done:'Работы завершены'})[key]+'</div><div class="dsk-list"></div>';
     const cards=col.lastElementChild;
     if(!group.length)cards.innerHTML='<div class="dsk-empty">'+(q?'Ничего не найдено':'Пусто')+'</div>';
     for(const p of group){
@@ -269,18 +298,20 @@ function designBoardRender(){
       card.className='design-board-card';
       card.innerHTML='<button class="design-load"><span class="dsk-cl"></span><span class="dsk-nm2"></span><span class="dsk-sub"></span><span class="dsk-k"></span></button><div class="dsk-foot"></div>';
       const open=card.firstElementChild;
-      [s.client,s.project.name,'№ '+s.contractNumber+' · '+s.contractDate.split('-').reverse().join('.'),fmt(s.totalNum)]
+      [s.client,s.project.name,'№ '+designContractRef(s.contractNumber)+' · '+s.contractDate.split('-').reverse().join('.'),fmt(s.totalNum)]
         .forEach((text,i)=>open.children[i].textContent=text);
-      open.onclick=()=>{закрытьДоску();loadPreset(p.id)};
-      for(const [stage,label] of Object.entries(designStagesList)){
-        if(stage===key)continue;
+      const meta=document.createElement('span');
+      meta.className='dsk-sub';
+      meta.textContent=[p.signedAt?'Подписан':'',DesignShare.sharedStatus(p)||'В этом браузере',p.author||'',кодКрасиво(p.localCode||'')].filter(Boolean).join(' · ');
+      open.append(meta);
+      open.onclick=()=>{ if(p.remote)DesignShare.open(p.id);else {закрытьДоску();loadPreset(p.id);} };
+      if (DesignShare.allowed(p)){
         const move=document.createElement('button');
-        move.textContent=stage==='done'?'Завершить':stage==='new'?'В новые':label;
-        move.onclick=()=>{
-          const current=designRecords()[p.id];
-          if(current)designPersist({...current,designStage:stage});
-          designBoardStage=stage;designBoardRender();
-        };
+        move.type='button';
+        const update=DesignShare.sharedStatus(p)==='Есть изменения';
+        const action=key==='new'?'sign':key==='done'?'active':'done';
+        move.textContent=update?'Обновить в общих':action==='sign'?'Подписан':action==='done'?'Завершить':'В работу';
+        move.onclick=()=>update?DesignShare.publish(p.id):DesignShare.change(p,action);
         card.lastElementChild.append(move);
       }
       cards.append(card);
