@@ -133,6 +133,10 @@ function designSave(){
 function designKey(){
   return _sbUser?.id ? 'bmsk.design.v1.'+_sbUser.id : null;
 }
+// Не присваиваем shortCode/sharedId: эти поля участвуют в синхронизации и публикации.
+function designNewCode(p,records){
+  return новыйКодПресета(p.state?.contractNumber,{..._пресеты,...records});
+}
 function designRecords(strict=false){
   const key=designKey();
   if(!key)return {};
@@ -145,8 +149,25 @@ function designRecords(strict=false){
     console.warn('[design] read',e.name);
     return {};
   }
-  return Object.fromEntries(Object.entries(records).filter(([id,p])=>
+  const valid=Object.fromEntries(Object.entries(records).filter(([id,p])=>
     /^preset_[a-zA-Z0-9_-]+$/.test(id) && id===p?.id && p.state?.tech==='design'));
+  // Старые пресеты получают номер один раз без изменения названия, суммы и даты.
+  const seen=new Set(), missing=[];
+  for(const p of Object.values(valid)){
+    if(typeof p.localCode==='string' && /^\d{6}$/.test(p.localCode) && !seen.has(p.localCode))seen.add(p.localCode);
+    else missing.push(p);
+  }
+  if(missing.length){
+    try{
+      for(const p of missing)p.localCode=designNewCode(p,valid);
+      localStorage.setItem(key,JSON.stringify(records));
+    }catch(e){
+      if(strict)throw e;
+      for(const p of missing)delete p.localCode;
+      console.warn('[design] preset number',e.name);
+    }
+  }
+  return valid;
 }
 function designRemove(id){
   const records=designRecords(true);
@@ -157,7 +178,8 @@ function designPersist(p){
   const key=designKey();
   if(!key)throw Error('Для сохранения войдите в аккаунт');
   const records=designRecords(true);
-  const clean={id:p.id,name:p.name,savedAt:p.savedAt,state:p.state,starred:!!p.starred,designStage:p.designStage||'new'};
+  const localCode=records[p.id]?.localCode || designNewCode(p,records);
+  const clean={id:p.id,localCode,name:p.name,savedAt:p.savedAt,state:p.state,starred:!!p.starred,designStage:p.designStage||'new'};
   if(JSON.stringify(records[p.id])===JSON.stringify(clean))return;
   records[p.id]=clean;
   localStorage.setItem(key,JSON.stringify(records));

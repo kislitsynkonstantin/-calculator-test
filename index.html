@@ -12757,10 +12757,10 @@ body.manager-sim .sim-roles input:checked + span{background:var(--green-mid);col
   </div>
 </div>
 
-<link rel="stylesheet" href="assets/design-workflow.css?v=70">
-<script src="assets/design-parameters.js?v=69"></script>
-<script src="assets/design-contacts.js?v=71"></script>
-<script src="assets/design-workflow.js?v=65"></script>
+<link rel="stylesheet" href="assets/design-workflow.css?v=77">
+<script src="assets/design-parameters.js?v=77"></script>
+<script src="assets/design-contacts.js?v=77"></script>
+<script src="assets/design-workflow.js?v=77"></script>
 <script>
 // ============================================================
 // DATABASE — extracted from Каркас v.2.3 + Цена базовых проектов
@@ -42104,6 +42104,28 @@ function кнопкаПубликации(p) {
   return `<button class="pcard-publish" title="Опубликовать" aria-label="Опубликовать" onclick="event.stopPropagation();openPublishMenu('${p.id}',this)">${значокДействия('pub')}</button>`;
 }
 
+// Номер проекта не является ссылкой на preset_links. Его можно найти и скопировать локально.
+function строкаНомераПресета(p, remoteCode) {
+  const local = техПресета(p) === 'design';
+  const shortCode = local ? p.localCode : remoteCode;
+  const значок = значокХранения(p);
+  if (local && !shortCode) return `<div class="pcard-code-row">${значок}Номер недоступен</div>`;
+  return shortCode ? `<div class="pcard-code-row" onclick="event.stopPropagation()">
+      ${значок}<span class="pcard-code-label">Код</span>
+      <span class="pcard-code-value">${shortCode.slice(0,3)} ${shortCode.slice(3)}</span>
+      <div class="pcard-code-sep"></div>
+      <button class="btn-copy-link" onclick="copyPresetLink(this, buildMyPresetCopyText('${p.id}', '${shortCode}'))">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Скопировать
+      </button>
+    </div>` : `<div class="pcard-code-row pcard-code-wait" onclick="event.stopPropagation()">
+      ${значок}<span class="pcard-code-label">Код</span>
+      <span class="pcard-code-value">— — —</span>
+      <div class="pcard-code-sep"></div>
+      <span class="pcard-code-note">выдаётся…</span>
+    </div>`;
+}
+
 function makeCardPreset(p) {
     const isActive = p.id === activePresetId;
     const isStarred = !!p.starred;
@@ -42148,20 +42170,7 @@ function makeCardPreset(p) {
         </div>
         ${кнопкаПубликации(p)}
       </div>
-      ${техПресета(p)==='design' ? '<div class="pcard-code-row">В этом браузере</div>' : shortCode ? `<div class="pcard-code-row" onclick="event.stopPropagation()">
-        <span class="pcard-code-label">Код</span>
-        <span class="pcard-code-value">${shortCode.slice(0,3)} ${shortCode.slice(3)}</span>
-        <div class="pcard-code-sep"></div>
-        <button class="btn-copy-link" onclick="copyPresetLink(this, buildMyPresetCopyText('${p.id}', '${shortCode}'))">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          Скопировать
-        </button>
-      </div>` : `<div class="pcard-code-row pcard-code-wait" onclick="event.stopPropagation()">
-        <span class="pcard-code-label">Код</span>
-        <span class="pcard-code-value">— — —</span>
-        <div class="pcard-code-sep"></div>
-        <span class="pcard-code-note">выдаётся…</span>
-      </div>`}
+      ${строкаНомераПресета(p, shortCode)}
     </div>`;
   }
 
@@ -42187,13 +42196,15 @@ function значокОбщего(sp, свой) {
 }
 
 function значокХранения(p) {
-  const здесь = вОчереди(p.id);
+  const проектирование = техПресета(p) === 'design';
+  const здесь = проектирование || вОчереди(p.id);
   // Опубликованный пресет получает тот же глобус, что на «Общих», вместо облака
   // и вместо метки «Опубл.»: состояние читается одним значком. Монитор важнее
   // глобуса — пока пресет не дошёл до базы, он не опубликован по-настоящему
   // (Константин, 26.09.2026).
   if (!здесь && p.publishedAs) return значокОбщего(p, true);
-  const слова = здесь ? 'Сохранён только в этом браузере — уйдёт в базу, когда появится связь' : 'Сохранён в базе';
+  const слова = проектирование ? 'Сохранён только в этом браузере. Номер доступен только здесь.'
+    : здесь ? 'Сохранён только в этом браузере — уйдёт в базу, когда появится связь' : 'Сохранён в базе';
   return `<button type="button" class="pst${здесь ? ' loc' : ''}" aria-label="${слова}" onclick="event.stopPropagation();подсказкаХранения(this)">`
     + (здесь ? ЗНАЧОК_В_БРАУЗЕРЕ : ЗНАЧОК_В_БАЗЕ) + `<span class="pst-tip">${слова}</span></button>`;
 }
@@ -42228,7 +42239,6 @@ function makeCard(p) {
   const isPublished = !!p.publishedAs;
   const starFill = isStarred ? '#f0a030' : 'none';
   const starStroke = isStarred ? '#f0a030' : 'currentColor';
-  const значок = значокХранения(p);
   const cls = 'pcard pcard-mine' + (isStarred ? ' pcard-fav' : '') + (isActive ? ' pcard-active' : '');
   const _tNum = p.state?.totalNum || (p.state?.total ? parseInt(p.state.total.replace(/[^\d]/g,''),10)||0 : 0);
   const price = _tNum ? new Intl.NumberFormat('ru-RU').format(_tNum) + ' ₽' : '';
@@ -42264,20 +42274,7 @@ function makeCard(p) {
       </div>
       ${кнопкаПубликации(p)}
     </div>
-    ${техПресета(p)==='design' ? '<div class="pcard-code-row">В этом браузере</div>' : shortCode ? `<div class="pcard-code-row" onclick="event.stopPropagation()">
-      ${значок}<span class="pcard-code-label">Код</span>
-      <span class="pcard-code-value">${shortCode.slice(0,3)} ${shortCode.slice(3)}</span>
-      <div class="pcard-code-sep"></div>
-      <button class="btn-copy-link" onclick="copyPresetLink(this, buildMyPresetCopyText('${p.id}', '${shortCode}'))">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-        Скопировать
-      </button>
-    </div>` : `<div class="pcard-code-row pcard-code-wait" onclick="event.stopPropagation()">
-      ${значок}<span class="pcard-code-label">Код</span>
-      <span class="pcard-code-value">— — —</span>
-      <div class="pcard-code-sep"></div>
-      <span class="pcard-code-note">выдаётся…</span>
-    </div>`}
+    ${строкаНомераПресета(p, shortCode)}
   </div>`;
 }
 
@@ -42461,8 +42458,13 @@ async function renderCodeList() {
   const код = raw.replace(/\s/g, '');
   const запрос = raw.toLowerCase();
   if (/^\d{6}$/.test(код)) {
+    const local = Object.values(designRecords()).find(p => p.localCode === код);
+    if (local) {
+      list.innerHTML = '<div class="preset-section-label">В этом браузере — 1</div>' + makeCard(local);
+      return;
+    }
     list.innerHTML = заглушкаЗагрузкиСписка('Поиск по коду…');
-    const sp = await fetchPrivatePresetByCode(код);
+    let sp = await fetchPrivatePresetByCode(код);
     if (поле().replace(/\s/g, '') !== код) return;
     if (!sp) {
       list.innerHTML = заглушкаЗагрузкиСписка('Поиск по коду…');
@@ -42538,7 +42540,7 @@ function renderPresetList() {
   if (query) {
     if (/^\d{1,6}$/.test(codeQuery)) {
       // Search by short code prefix
-      entries = entries.filter(p => p.shortCode && p.shortCode.startsWith(codeQuery));
+      entries = entries.filter(p => (p.localCode || p.shortCode || '').startsWith(codeQuery));
     } else {
       entries = entries.filter(p => p.name.toLowerCase().includes(query));
     }
@@ -43362,15 +43364,16 @@ async function свободенКод(код) {
 // приватным ловит сама таблица (уникальность `short_code`), и тогда номер
 // переназначается молча, до того как его успели скопировать.
 // Константин, 19.09.2026: «чтобы сразу номер присваивался».
-function новыйКодПресета(номерКлиента) {
+function новыйКодПресета(номерКлиента, известные) {
   const занято = new Set([String(номерКлиента||'').trim()]);
   try {
     if (typeof _sharedPresets !== 'undefined')
       _sharedPresets.forEach(sp => { if (sp && sp.short_code) занято.add(String(sp.short_code)); });
   } catch (e) {}
   try {
-    Object.values(loadAllPresets()).forEach(п => {
+    Object.values(известные || loadAllPresets()).forEach(п => {
       if (!п) return;
+      if (п.localCode) занято.add(String(п.localCode));
       if (п.shortCode) занято.add(String(п.shortCode));
       if (п.sharedId) занято.add(String(п.sharedId));
     });
@@ -53684,7 +53687,7 @@ function renderGlobalSearch() {
   if (/^\d{1,6}$/.test(codeClean)) {
     const isExact = codeClean.length === 6;
     const matches = _sharedPresets.filter(sp => sp.is_public && sp.short_code && sp.short_code.startsWith(codeClean));
-    const myMatches = Object.values(loadAllPresets()).filter(p => p.shortCode && p.shortCode.startsWith(codeClean));
+    const myMatches = Object.values(loadAllPresets()).filter(p => (p.localCode || p.shortCode || '').startsWith(codeClean));
     if (matches.length === 0 && myMatches.length === 0) {
       // Точный 6-значный код — ищем приватный пресет в Supabase
       if (isExact && _sbUser) {
@@ -54690,8 +54693,9 @@ function ссылкаНаПресет(код) {
   return /^\d{6}$/.test(String(код || '')) ? location.origin + '/' + код : '';
 }
 function buildMyPresetCopyText(presetId, shortCode) {
-  const presets = loadAllPresets();
-  const p = presets[presetId];
+  const p = loadAllPresets()[presetId];
+  // Не создаём ссылку на облачный расчёт из локального номера.
+  if (техПресета(p) === 'design') return shortCode;
   if (!p) return [shortCode, ссылкаНаПресет(shortCode)].filter(Boolean).join('\n');
   const author = _sbProfile?.full_name || _sbProfile?.email || '';
   const project = (p.state?.project?.name || p.state?.project?.[0] || p.name || '');

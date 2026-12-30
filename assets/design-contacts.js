@@ -254,7 +254,9 @@
       #dcDialog label {display:block;margin-top:14px}
       #dcDialog input {width:100%;min-width:0;min-height:44px;font:400 16px Geologica,sans-serif;color:var(--bl-ink,var(--black));background:transparent;border:none;border-bottom:1px solid var(--bl-rule2,var(--green-pale))}
       #dcDialog .dc-search {display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--bl-rule2,var(--green-pale))}
-      #dcDialog .dc-search input {border:none}
+      /* Как в поиске печей (.cso-search), линия принадлежит всей строке. */
+      #dcDialog .dc-search:focus-within {border-bottom-color:var(--bl-acc2,var(--green-mid))}
+      #dcDialog #dcSearch {appearance:none;border:0;border-radius:0;outline:none;box-shadow:none}
       #dcDialog input::placeholder {font-size:14px}
       .dc-minor {margin:20px 0 4px}
       #dcDialog :is(.dc-person,.dc-related),#dcDialog .dc-line,.dc-identity {display:flex;justify-content:flex-start;text-align:left;align-items:center;gap:12px;padding:12px 0;width:100%;border-bottom:1px solid var(--bl-rule,var(--green-bg));font-size:14px}

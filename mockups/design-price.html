@@ -85,7 +85,7 @@ iframe{display:block;width:100%;height:620px;border:0}
 <style>
 html{overflow:hidden}
 #designParameters{padding:2px 3px 8px}
-#designParameters .card-title,#designParameters .field:has(#dpBuilding){display:none}
+#designParameters .card-title,#designParameters #dpOtherRow{display:none}
 .field{display:grid;grid-template-columns:28% minmax(0,1fr);align-items:center;min-height:54px}
 .field>label{font-size:12px;color:var(--bl-ink3)}
 .field input,.custom-select-trigger{min-height:44px;border-bottom:1px solid var(--bl-rule2);padding:4px 2px;font-size:16px}
@@ -210,7 +210,7 @@ frames.forEach((frame,i)=>{
     document.querySelector('#themeStyles').outerHTML+
     '<body class="ui-blank '+(i?'after':'before')+'">'+
     document.querySelector('#sample').innerHTML+
-    '<script src="../assets/design-parameters.js?v=69"><\/script></body></html>';
+    '<script src="../assets/design-parameters.js?v=77"><\/script></body></html>';
 });
 </script>
 </body></html>

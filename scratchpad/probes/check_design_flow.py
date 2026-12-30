@@ -97,6 +97,15 @@ def run(p):
     p.click('#techSelectTrigger')
     p.click('[data-tech=design]')
     p.wait_for_selector('#dpArea')
+    assert not p.locator('#dpBuilding').count() and p.is_visible('#dpOther')
+    for building, old_name, name in [('Дом','Скрытое имя','Дом'), ('Другое','Мастерская','Мастерская'), ('Баня','','Баня')]:
+        p.evaluate('''([building, other]) => DesignParams.restore({...DesignParams.snapshot(), building, other})''',
+                   [building, old_name])
+        assert p.input_value('#dpOther') == name and p.evaluate('designPrice()') == 220000
+        assert p.evaluate('DesignParams.snapshot().building') == building
+    p.fill('#dpOther', 'Летняя кухня')
+    assert p.evaluate('designTitle()').startswith('Летняя кухня · ')
+    assert p.locator('#dpOther').evaluate('n=>getComputedStyle(n).outlineStyle') == 'none'
     assert p.evaluate('designPrice()') == 220000
     chip = p.locator('#presetChip .pc-body')
     card = p.locator('#presetChipCard')
@@ -113,6 +122,8 @@ def run(p):
     p.fill('#pcName', 'Проект в Истре')
     p.press('#pcName', 'Enter')
     draft = p.evaluate('activePresetId')
+    code = p.evaluate('designRecords()[activePresetId].localCode')
+    assert code.isdigit() and len(code) == 6
     assert draft and chip.inner_text() == 'Мой пресет'
     assert p.evaluate('!designReady(designRecords()[activePresetId].state)')
     p.fill('#dpArea', '64')
@@ -122,18 +133,71 @@ def run(p):
     assert p.evaluate('activePresetId') == draft
     assert p.evaluate('Object.keys(designRecords()).length===1 && designRecords()[activePresetId].state.totalNum===220000')
     assert p.evaluate('!_пресеты[activePresetId] && !_очередь()[activePresetId]')
+    # Локальный код копируется без ссылки. Старый пресет получает свой номер ровно один раз.
+    assert p.evaluate("""code => {
+        const records = designRecords(), d = records[activePresetId];
+        if (d.localCode !== code || d.shortCode || d.sharedId || buildMyPresetCopyText(d.id,code) !== code) return false;
+        const old = {...d, id:'preset_legacy'};
+        delete old.localCode;
+        localStorage.setItem(designKey(), JSON.stringify({...records, [old.id]:old}));
+        const added = designRecords()[old.id], again = designRecords()[old.id];
+        designRemove(old.id);
+        return added.localCode.length === 6 && added.localCode !== code && added.localCode === again.localCode &&
+               added.savedAt === old.savedAt && JSON.stringify(added.state) === JSON.stringify(old.state);
+    }""", code)
+    p.evaluate("""async code => {
+        document.getElementById('codeSearchInput').value = code.slice(0,3)+' '+code.slice(3);
+        await renderCodeList();
+    }""", code)
+    footer = p.locator('#codePresetList .pcard-code-row')
+    assert footer.locator('.pst.loc').count() == 1 and footer.locator('.btn-copy-link').count() == 1
+    assert footer.locator('.pcard-code-value').text_content() == code[:3] + ' ' + code[3:]
+    # Проверяем саму кнопку, оба поиска и ввод неизвестного номера без обращения к серверу.
+    assert p.evaluate("""async code => {
+        const clip = navigator.clipboard, write = clip.writeText, fetchCode = fetchPrivatePresetByCode;
+        const field = document.getElementById('codeSearchInput');
+        const query = document.getElementById('presetSearchInput');
+        let copied = '', redirected = false;
+        try {
+            clip.writeText = async text => {copied = text};
+            document.querySelector('#codePresetList .btn-copy-link').click();
+            query.value = code.slice(0,4);
+            renderPresetList();
+            const found = document.querySelector('#presetList [data-pid="'+activePresetId+'"]');
+            fetchPrivatePresetByCode = async () => {redirected = true; return null};
+            await renderCodeList();
+            if (redirected || !found || copied !== code) return false;
+            field.value = '000000';
+            await renderCodeList();
+            return redirected && document.querySelector('#codePresetList .preset-empty') !== null;
+        } finally {
+            field.value = query.value = '';
+            clip.writeText = write;
+            fetchPrivatePresetByCode = fetchCode;
+        }
+    }""", code)
     # Цена за м² — отдельная ставка. Значение, вычисленное из итога, не активирует её.
     rate = p.locator('#dpRate')
     assert ''.join(rate.input_value().split()) == '3437,5'
     rate.fill('4 312,50')
+    assert p.evaluate('''() => {
+        const [active, other] = [...document.querySelectorAll('.dp-price')].map(n => getComputedStyle(n));
+        return active.borderBottomColor !== other.borderBottomColor && active.boxShadow !== 'none';
+    }''')
     rate.blur()
     assert p.evaluate('designPrice()') == 276000
     assert p.evaluate('invoiceModel().total') == 138000
-    # У ставки и итога разные шрифты, но края подчёркиваний должны совпадать.
+    # Сверяем всю строку с последним разделом, а не только два числовых поля.
     for width in (1440, 834, 768, 320, 390):
         p.set_viewport_size({'width': width, 'height': 844})
         boxes = p.locator('.dp-price input').evaluate_all('''inputs => inputs.map(input => {
             const r = input.getBoundingClientRect();
+            const row = input.closest('.dp-price'), bounds = row.getBoundingClientRect();
+            const ref = document.getElementById('dpSection4').getBoundingClientRect();
+            if (Math.abs(bounds.left-ref.left) > .5 || Math.abs(bounds.right-ref.right) > .5 ||
+                getComputedStyle(row).borderBottomStyle !== 'solid' ||
+                getComputedStyle(row, '::before').content !== 'none' ||
+                getComputedStyle(input).borderBottomWidth !== '0px') throw Error('Линия цены');
             return [r.left, r.right, r.height];
         })''')
         assert len(boxes) == 2 and boxes[0][2] >= 44, (width, boxes)
@@ -145,6 +209,8 @@ def run(p):
     p.evaluate('автосохранитьПресет()')
     login()
     p.evaluate('id=>loadPreset(id)', draft)
+    assert p.input_value('#dpOther') == 'Летняя кухня'
+    assert p.evaluate('designRecords()[activePresetId].localCode') == code
     assert ''.join(rate.input_value().split()) == '4312,5'
     p.fill('#dpArea', '75,5')
     assert p.evaluate('designPrice()') == 325594
@@ -169,6 +235,20 @@ def run(p):
     assert 'radial-gradient' in p.evaluate("getComputedStyle(document.getElementById('dcBook')).backgroundImage")
     p.click('#dcBook')
     assert p.locator('#dcClose').bounding_box()['width'] == 28
+    search = p.locator('#dcSearch')
+    p.locator('#dcClose').focus()
+    normal = search.evaluate('n=>getComputedStyle(n.parentElement).borderBottomColor')
+    p.keyboard.press('Tab')
+    assert search.evaluate("n=>document.activeElement===n && getComputedStyle(n).outlineStyle==='none'")
+    p.keyboard.type('Test')
+    assert search.evaluate('''n => {
+        const s=getComputedStyle(n), line=getComputedStyle(n.parentElement);
+        return [s.outlineStyle, s.boxShadow, s.borderBottomWidth, line.borderBottomWidth];
+    }''') == ['none', 'none', '0px', '1px']
+    assert normal != search.evaluate('n=>getComputedStyle(n.parentElement).borderBottomColor')
+    search.fill('')
+    p.keyboard.press('Shift+Tab')
+    assert normal == search.evaluate('n=>getComputedStyle(n.parentElement).borderBottomColor')
     p.click('#dcClose')
     p.fill('#dpArea', '65')
     assert p.evaluate('ppState[1].amounts') == [111750, 55875, 55875]

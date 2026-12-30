@@ -2,7 +2,6 @@
 (() => {
   'use strict';
   const get = id => document.getElementById(id);
-  const buildings = ['Баня','Дом','Другое'];
   const technologies = ['Клеёный брус','Каркас','Камень','Другая'];
   const kinds = ['Эскизный проект','Архитектурный проект','Конструктивный проект','Рабочий проект','Свой состав'];
   const sections=[
@@ -13,20 +12,24 @@
    ['Электрооборудование','ЭОМ',['Схема распределительного щита','План электрооборудования','План электроосвещения','Общий вид ЩР','Кабельный журнал','Спецификация электрооборудования и осветительных приборов']]
   ];
   const defaults = () => ({
-    building: buildings[0], other: '', area: '64', technology: technologies[0],
+    other: 'Баня', area: '64', technology: technologies[0],
     kind: kinds[3], selected: [0,1,2,3,4], override: null, rateKop: null, days: {}
   });
   let state = defaults(), initialized = false, menu = null;
   const expanded = new Set();
-  const snapshot = () => ({...state, selected: state.selected.slice(), days: {...state.days}});
+  // Сохраняем свободное название в формате, понятном прежним версиям.
+  function snapshot() {
+    const building = ['Баня','Дом'].includes(state.other) ? state.other : 'Другое';
+    return {...state, building, selected: state.selected.slice(), days: {...state.days}};
+  }
   const available = () => state.technology === technologies[0] ? [0,1,2,3,4] : [0,1,3,4];
   const isStandard = () => state.kind === kinds[3] && state.technology === technologies[0]
-    && state.building === buildings[0] && state.selected.length === 5;
+    && state.selected.length === 5;
   const parseArea = () => /^\d+([.,]\d{1,2})?$/.test(state.area.trim()) ? Number(state.area.replace(',','.')) : 0;
   const empty = () => state.kind !== kinds[0] && !state.selected.length;
   function calculatedPrice() {
     const area = parseArea();
-    // Единственная известная ставка относится к полному рабочему проекту бани из клеёного бруса от 64 м².
+    // Для полного рабочего проекта из клеёного бруса от 64 м² название объекта не влияет на цену.
     return isStandard() && area >= 64 ? 220000 + Math.round((area - 64) * 3500) : 0;
   }
   function total() {
@@ -38,12 +41,12 @@
     return Number.isSafeInteger(rubles) ? rubles : 0;
   }
   function title() {
-    const object = state.building === buildings[2] ? (state.other.trim() || 'Объект') : state.building;
+    const object = state.other.trim() || 'Объект';
     return [object, parseArea() ? parseArea().toLocaleString('ru-RU') + ' м²' : '', state.technology, state.kind].filter(Boolean).join(' · ');
   }
   function valid() {
     let warning, target;
-    if (state.building === buildings[2] && !state.other.trim()) {
+    if (!state.other.trim()) {
       warning = 'Укажите название объекта.'; target = 'dpOther';
     } else if (!parseArea() || !total()) {
       warning = get('dpHint').textContent; target = !parseArea() ? 'dpArea' : empty() ? 'dpKind' : state.rateKop ? 'dpRate' : 'dpAmount';
@@ -228,12 +231,6 @@
   function render() {
     syncTechnology();
     syncKind();
-    for (const el of get('dpBuilding').children) {
-      const active = el.textContent === state.building;
-      el.classList.toggle('active', active);
-      el.setAttribute('aria-pressed', String(active));
-    }
-    get('dpOtherRow').hidden = state.building !== buildings[2];
     renderSections();
     renderStages();
     renderPrice();
@@ -248,11 +245,12 @@
     menu?.close();
     state = defaults();
     if (saved && typeof saved === 'object') {
-      if (buildings.includes(saved.building)) state.building = saved.building;
+      // У старого пресета «Дом»/«Баня» важнее оставшегося скрытого поля «Другое».
+      if (saved.building === 'Дом' || saved.building === 'Баня') state.other = saved.building;
+      else if (typeof saved.other === 'string') state.other = saved.other.slice(0,100);
       if (technologies.includes(saved.technology)) state.technology = saved.technology;
       if (kinds.includes(saved.kind)) state.kind = saved.kind;
       state.area = String(saved.area ?? '').slice(0,8);
-      state.other = typeof saved.other === 'string' ? saved.other.slice(0,100) : '';
       state.selected = [[], [0], [1], available(), available().filter(i => Array.isArray(saved.selected) && saved.selected.includes(i))][kinds.indexOf(state.kind)];
       for (const key of ['ar','kr','eng','structure','timber','networks','electric','sketch']) {
         if (Number.isSafeInteger(saved.days?.[key]) && saved.days[key] > 0) state.days[key] = saved.days[key];
@@ -280,9 +278,7 @@
       '<ul hidden id="dpList'+index+'">'+list.map(t => '<li>'+t+'</li>').join('')+'</ul></div>');
     root.innerHTML =
       '<div class="card-title"><span class="dot"></span>Параметры проекта</div>'+
-      '<div class="field"><label id="dpObject">Объект</label><div id="dpBuilding" class="roof-tabs" role="group" aria-labelledby="dpObject">'+
-      buildings.map(name => '<button type="button" class="roof-btn">'+name+'</button>').join('')+'</div></div>'+
-      '<div class="field" id="dpOtherRow" hidden><label for="dpOther">Название</label><input type="text" id="dpOther" maxlength="100" placeholder="Укажите объект"></div>'+
+      '<div class="field" id="dpOtherRow"><label for="dpOther">Название</label><input type="text" id="dpOther" maxlength="100" placeholder="Укажите объект"></div>'+
       '<div class="field"><label for="dpArea">Площадь</label><div class="dp-unit"><input id="dpArea" type="text" inputmode="decimal" maxlength="8" autocomplete="off" aria-label="Общая площадь, м²" aria-describedby="dpHint"><span>м²</span></div></div>'+
       selectField('dpTechnology', 'Технология', technologies)+selectField('dpKind', 'Проект', kinds)+
       '<div class="dp-bar"><span id="dpCounter"></span><button type="button" class="dp-link" id="dpExpand"></button></div>'+
@@ -305,12 +301,6 @@
       get('dpAmount').focus();
     };
     get('dpSave').onclick = () => { if (valid()) designSave(); };
-    get('dpBuilding').onclick = e => {
-      const button = e.target.closest('button');
-      if (!button || state.building === button.textContent) return;
-      state.building = button.textContent;
-      changed();
-    };
     get('dpArea').oninput = e => {
       state.area = e.target.value;
       state.override = null;
@@ -358,6 +348,7 @@
   }
   body.dark :is(#designParameters,#designStages){--dp-accent:var(--bl-acc,var(--green-pale))}
   :is(#designParameters,#designStages) :focus-visible{outline:2px solid var(--dp-accent);outline-offset:2px}
+  #designParameters .field input:focus-visible{outline:none}
   #designParameters [hidden]{display:none!important}
   #designParameters .custom-select-trigger{
     width:100%;height:auto;min-height:44px;text-align:left;gap:6px;line-height:1.35;overflow-wrap:anywhere;
@@ -368,8 +359,6 @@
   #designParameters .custom-select-option{min-height:44px;overflow-wrap:anywhere}
   #designParameters .custom-select-dropdown{overscroll-behavior:contain}
   #designParameters .dp-key{outline:2px solid var(--dp-accent);outline-offset:-2px}
-  #dpBuilding button{min-height:44px;font-size:.81rem;padding-inline:3px;min-width:0;font-family:'Geologica',sans-serif}
-  #dpBuilding button::before{content:none}
   #designParameters .dp-unit{position:relative;min-width:0}
   #designParameters #dpArea{padding-right:40px;min-height:44px}
   #designParameters .dp-unit span{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:.82rem;color:var(--dp-muted);pointer-events:none}
@@ -415,7 +404,6 @@
     .dp-part button{gap:2px}
   }
   @media(max-width:370px){
-    #dpBuilding button{font-size:.74rem}
     .dp-part label,.dp-step{font-size:.77rem}
     .dp-part button{font-size:.7rem}
     .dp-step{gap:6px}
