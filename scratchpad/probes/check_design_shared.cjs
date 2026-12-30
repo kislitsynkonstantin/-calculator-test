@@ -3,7 +3,7 @@ const { PGlite } = require('@electric-sql/pglite');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const migration = fs.readFileSync(__dirname + '/../sql/design_shared.sql', 'utf8');
-const people = ['manager','admin','specialist','editor','disabled','unknown'];
+const people = ['manager','admin','specialist','editor','disabled','knowledge','unknown'];
 const id = Object.fromEntries(people.map((who,i) => [who,'00000000-0000-0000-0000-' + (i+1).toString().padStart(12,'0')]));
 const fields = ['cdPhone','cdEmail','cdRegAddress','cdBirthDate','cdPassport','cdPassportDate',
   'cdPassportIssuer','cdPassportCode','cdPlotAddress','cdCadastral'];
@@ -84,9 +84,10 @@ async function check(db){
   await fails(change(ready,'approve'),'22023');
   await fails(publish({rev:2,stage:'active'}),'22023');
 
-  for(const who of ['anon','unknown','disabled']) {
+  for(const who of ['anon','unknown','disabled','knowledge']) {
     await as(who);
     if (who==='anon') await fails(list()); else assert.deepEqual(await list(),[]);
+    if (who!=='anon') assert.deepEqual(await query('select * from design_shared_cards'),[]);
     await fails(change(ready,'sign'));
     await fails(change(ready,'retract'));
     await fails(publish());

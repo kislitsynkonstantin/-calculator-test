@@ -45,9 +45,11 @@ create index design_shared_recent on public.design_shared_presets (updated_at de
 alter table public.design_shared_presets enable row level security;
 revoke all on public.design_shared_presets from public, anon, authenticated;
 grant select on public.design_shared_presets to authenticated;
+-- У роли knowledge есть активный профиль, но нет доступа к калькулятору.
 create policy read_shared_design on public.design_shared_presets
   for select to authenticated using (
-    is_public and exists (select from public.profiles p where p.id = (select auth.uid()) and p.is_active is true)
+    is_public and exists (select from public.profiles p where p.id = (select auth.uid()) and p.is_active is true
+      and p.role in ('admin','editor','manager','specialist'))
   );
 
 -- Для списков не загружаем паспортные данные, контакты, адреса и платёжные документы.
@@ -78,7 +80,8 @@ declare
   stamp timestamptz;
 begin
   select coalesce(nullif(btrim(concat_ws(' ',btrim(first_name),btrim(last_name))),''),'Сотрудник')
-  into actor_name from public.profiles where id = actor and is_active is true for share;
+  into actor_name from public.profiles where id = actor and is_active is true
+    and role in ('admin','editor','manager','specialist') for share;
   if not found then
     raise exception 'Нет доступа к публикации' using errcode='42501';
   end if;
@@ -133,7 +136,8 @@ declare
   item public.design_shared_presets;
 begin
   select coalesce(role = 'admin', false) into admin from public.profiles
-    where id = actor and is_active is true for share;
+    where id = actor and is_active is true
+      and role in ('admin','editor','manager','specialist') for share;
   if not found then
     raise exception 'Нет доступа к пресету' using errcode='42501';
   end if;
