@@ -9,6 +9,8 @@ create table public.design_journal_entries (
   preset_id text not null,
   shared_id uuid,
   actor_id uuid,
+  request_id uuid,
+  unique(actor_id,request_id),
   actor_name text not null,
   title text not null,
   details jsonb not null check (jsonb_typeof(details) = 'array')
@@ -268,7 +270,8 @@ revoke all on function public.design_journal(text,uuid,bigint) from public,anon,
 grant execute on function public.design_journal(text,uuid,bigint) to authenticated;
 
 -- Для операций без изменения снимка клиент передаёт только тип действия.
-create function public.design_journal_action(p_preset text,p_shared uuid,p_action text)
+create function public.design_journal_action(p_preset text,p_shared uuid,p_action text,
+    p_request uuid default gen_random_uuid(),p_user uuid default auth.uid())
 returns void language plpgsql security definer set search_path='' as $$
 declare
   actor uuid := auth.uid();
@@ -277,6 +280,9 @@ declare
   preset_key text;
   heading text;
 begin
+  if actor is distinct from p_user or p_request is null then
+    raise exception 'Нет доступа к журналу' using errcode='42501';
+  end if;
   heading := case p_action when 'open' then 'Пресет открыт' when 'print' then 'Отправлено на печать'
     when 'export' then 'Выполнена выгрузка' when 'save' then 'Пресет сохранён' end;
   if heading is null or (p_preset is null) = (p_shared is null) then
@@ -294,10 +300,11 @@ begin
       where id=p_shared and is_public for share;
   end if;
   if owner_key is null then raise exception 'Нет доступа к журналу' using errcode='42501'; end if;
-  insert into public.design_journal_entries(owner_id,preset_id,shared_id,actor_id,actor_name,title,details)
-    values(owner_key,preset_key,p_shared,actor,coalesce(employee,'Сотрудник'),heading,'[]');
+  insert into public.design_journal_entries(owner_id,preset_id,shared_id,actor_id,actor_name,title,details,request_id)
+    values(owner_key,preset_key,p_shared,actor,coalesce(employee,'Сотрудник'),heading,'[]',p_request)
+    on conflict(actor_id,request_id) do nothing;
 end;
 $$;
-revoke all on function public.design_journal_action(text,uuid,text) from public,anon,authenticated;
-grant execute on function public.design_journal_action(text,uuid,text) to authenticated;
+revoke all on function public.design_journal_action(text,uuid,text,uuid,uuid) from public,anon,authenticated;
+grant execute on function public.design_journal_action(text,uuid,text,uuid,uuid) to authenticated;
 commit;

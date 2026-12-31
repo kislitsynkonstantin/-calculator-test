@@ -83,16 +83,41 @@ const DesignJournal = (() => {
     }else load(v,button.dataset.act==='dj-more');
   }
   // Открытие, экспорт и печать сами не создают новую редакцию пресета.
-  async function action(p,kind){
-    if(!p || !p.id || !_sbUser)return;
-    const user=_sbUser.id;
+  // События без снимка повторяем с тем же идентификатором даже при потере ответа.
+  const prefix = user => 'bmsk.design.actions.'+user+'.';
+  const sending=new Set();
+  async function send(key,args){
+    if(sending.has(key) || args.p_user!==_sbUser?.id)return;
+    if(args.p_preset && DesignCloud.pending({id:args.p_preset}))return;
+    sending.add(key);
     try{
-      if(!p.remote && DesignCloud.pending(p))await DesignCloud.sync(false);
-      if(_sbUser?.id!==user)return;
-      const {error}=await withTimeout(_sb.rpc('design_journal_action',{...target(p),p_action:kind}),15000,'design action');
-      if(error)throw error;
-      if(same(view,p))refresh();
+      const {error}=await withTimeout(_sb.rpc('design_journal_action',args),15000,'design action');
+      if(error){
+        if(['42501','22023'].includes(error.code) && args.p_user===_sbUser?.id)localStorage.removeItem(key);
+        throw error;
+      }
+      localStorage.removeItem(key);
+      if(view?.id===(args.p_preset||args.p_shared))refresh();
     }catch(e){console.warn('[design] journal action',e?.code||e?.name);}
+    finally{sending.delete(key);}
   }
-  return {panel,mount,click,refresh,action,stop};
+  function retry(){
+    if(!_sbUser)return;
+    const start=prefix(_sbUser.id);
+    try{
+      for(const key of Object.keys(localStorage).filter(k=>k.startsWith(start)).sort()){
+        const args=JSON.parse(localStorage.getItem(key));
+        if(args?.p_request)send(key,args);
+      }
+    }catch(e){console.warn('[design] journal retry',e.name);}
+  }
+  function action(p,kind){
+    if(!p?.id || !_sbUser)return;
+    const args={...target(p),p_action:kind,p_request:crypto.randomUUID(),p_user:_sbUser.id};
+    const key=prefix(args.p_user)+Date.now()+'.'+args.p_request;
+    try{localStorage.setItem(key,JSON.stringify(args));}
+    catch(e){console.warn('[design] journal queue',e.name);}
+    return send(key,args);
+  }
+  return {panel,mount,click,refresh,action,retry,stop};
 })();

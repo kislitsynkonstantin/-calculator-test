@@ -169,6 +169,7 @@ const DesignCloud = (() => {
       s.retry=setTimeout(()=>{if(current(s))sync();},30000);
     }
     if(changed && !document.querySelector('#presetChipCard .pc-name:focus,#presetChipCard textarea:focus'))DesignShare.refresh();
+    DesignJournal.retry();
     if(changed)DesignJournal.refresh();
     return !s.queue.size && !s.readFailed;
   }

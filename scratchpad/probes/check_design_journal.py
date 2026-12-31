@@ -70,6 +70,19 @@ def check(p, db, shot, route):
     assert journal.inner_text().count('Срок АР')==3
     assert not errors,errors
     print('PASS read failure and retry',flush=True)
+    p.evaluate('''async()=>{
+        _sb.rpc=async (method,args)=>{
+          const response=await rpc96(method,args);
+          return method==='design_journal_action'?{error:{code:'offline'}}:response;
+        };
+        await DesignJournal.action(DesignShare.current(),'print');
+        _sb.rpc=rpc96;
+    }''')
+    assert p.evaluate('Object.keys(localStorage).some(k=>k.startsWith("bmsk.design.actions."))')
+    p.evaluate("window.dispatchEvent(new Event('online'))")
+    p.wait_for_function('!Object.keys(localStorage).some(k=>k.startsWith("bmsk.design.actions.")) && designJournal.innerText.includes("Отправлено на печать")')
+    assert journal.inner_text().count('Отправлено на печать')==1
+    print('PASS replay after lost acknowledgement',flush=True)
 
 
 def run(shot=lambda p,tag:None,route=serve):

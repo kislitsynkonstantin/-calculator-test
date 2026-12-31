@@ -177,7 +177,7 @@ async function browser(db) {
       else if(method==='design_journal') data=await query(
         'select id::text,created_at,actor_name,title,details from design_journal($1,$2,$3)',[a.p_preset,a.p_shared,a.p_before]);
       else if(method==='design_journal_action') {
-        await query('select design_journal_action($1,$2,$3)',[a.p_preset,a.p_shared,a.p_action]);
+        await query('select design_journal_action($1,$2,$3,$4,$5)',[a.p_preset,a.p_shared,a.p_action,a.p_request,a.p_user]);
         data=null;
       }
       else if(method==='cards') data=await query('select * from design_shared_cards');

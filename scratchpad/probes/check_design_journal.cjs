@@ -53,7 +53,13 @@ async function check(db) {
     'Координаты участка: очищено','Номер счёта','Дата приходника','Пресет переименован','Добавлен в избранное'])
     assert.ok(info.includes(s),s+' отсутствует в '+info);
   assert.ok(!info.includes(secret));
-  for(const verb of ['open','print','save','export'])await action(verb);
+  const receipt=randomUUID(),count=(await read()).length;
+  const retry=user=>query("select design_journal_action($1,null,'open',$2,$3)",[key,receipt,user]);
+  await fail(retry(id.editor));
+  await retry(id.manager);
+  await retry(id.manager);
+  assert.equal((await read()).length,count+1);
+  for(const verb of ['print','save','export'])await action(verb);
   const shared=await publish({snapshot:updated.state,name:updated.name});
   const pub=()=>read(null,shared.id);
   assert.equal((await pub()).length,1);
