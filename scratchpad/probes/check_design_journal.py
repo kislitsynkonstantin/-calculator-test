@@ -68,7 +68,10 @@ def check(p, db, shot, route):
     p.fill('#pprow_1_0 .pp-pct','40')
     synced()
     assert p.evaluate('designRecords()[activePresetId].state.ppState[1].pcts[0]===40')
-    p.evaluate('closePaymentPlan()')
+    # Hiding a focused payment field also fires change/focusout. Finish that
+    # save before installing the controlled journal request below.
+    p.evaluate('document.activeElement.blur();closePaymentPlan()')
+    synced()
     # A successful write must never touch disk, even briefly. Sign-out waits for
     # the in-flight action rather than sending a second copy.
     assert p.evaluate("""async () => {
