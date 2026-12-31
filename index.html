@@ -12757,12 +12757,13 @@ body.manager-sim .sim-roles input:checked + span{background:var(--green-mid);col
   </div>
 </div>
 
-<link rel="stylesheet" href="assets/design-workflow.css?v=95">
+<link rel="stylesheet" href="assets/design-workflow.css?v=96">
 <script src="assets/design-parameters.js?v=93"></script>
 <script src="assets/design-contacts.js?v=77"></script>
-<script src="assets/design-cloud.js?v=94"></script>
-<script src="assets/design-workflow.js?v=94"></script>
-<script src="assets/design-sharing.js?v=95"></script>
+<script src="assets/design-cloud.js?v=96"></script>
+<script src="assets/design-workflow.js?v=96"></script>
+<script src="assets/design-journal.js?v=96"></script>
+<script src="assets/design-sharing.js?v=96"></script>
 <script src="assets/design-chat.js?v=83"></script>
 <script>
 // ============================================================
@@ -41370,6 +41371,8 @@ function вЖурналПресетаСразу(вид, код, проект, de
   } catch (e) {}
 }
 async function logEvent(eventType, details, опц) {
+  if(currentTech==='design' && !опц?.безРасчёта && ['print','contract_printed'].includes(eventType))
+    DesignJournal.action(DesignShare.current(),'print');
   if (!_sbUser) return;
   try {
     const proj = (опц && опц.проект !== undefined) ? опц.проект
@@ -42773,6 +42776,7 @@ function exportPreset(id) {
   if (p.publishedAs) { showToast(СКАЧАТЬ_НЕЛЬЗЯ); return; }
   const filename = (p.name || 'preset').replace(/[^a-zA-Z0-9Ѐ-ӿ .,()\-]/g, '_') + '.txt';
   triggerDownload(JSON.stringify(p, null, 2), filename);
+  if(p.state?.tech==='design')DesignJournal.action(p,'export');
 }
 
 // ── Export ALL presets as single JSON file ──
@@ -42783,6 +42787,7 @@ function exportAllPresets() {
   if (!Object.keys(presets).length) { showToast('Личных пресетов для скачивания нет'); return; }
   const date = new Date().toLocaleDateString('ru-RU').replace(/\./g, '-');
   triggerDownload(JSON.stringify({ presets, exportedAt: new Date().toISOString() }, null, 2), 'banya_msk_all_presets_' + date.replace(/\.|-/g, d => d) + '.txt');
+  for(const p of Object.values(presets))if(p.state?.tech==='design')DesignJournal.action(p,'export');
 }
 
 // ── Delete preset ──
@@ -45004,6 +45009,7 @@ function переключитьКарточкуЗначка() {
   try { значокМимоПанели(); } catch (e) {}
 }
 function закрытьКарточкуЗначка() {
+  DesignJournal.stop();
   window.DesignChat?.stop();
   _чатМеню = null;
   const к = document.getElementById('presetChipCard');
@@ -52910,6 +52916,7 @@ function заполнитьКарточкуЗначка() {
   к.dataset.h = h;
   к.innerHTML = h;
   window.DesignChat?.mount(к);
+  DesignJournal.mount(к);
   if (былоСлева != null) кускиПлашкиЖурнала(к, былоСлева);
   const новая = к.querySelector('.pc-lg-sc');
   if (новая) {
@@ -52991,6 +52998,7 @@ function нажатиеВКарточке(e) {
     case 'later': закрытьКарточкуЗначка(); снятьНапоминаниеСохранить(); break;
     case 'prof-later': _профильПозже = true; закрытьКарточкуЗначка(); break;
     case 'prof-save': сохранитьПрофильИзМиниОкна(); break;
+    case 'dj-refresh': case 'dj-more': case 'dj-expand': DesignJournal.click(кн);break;
     case 'design-tab':
       designTab=кн.dataset.tab;
       заполнитьКарточкуЗначка();

@@ -263,7 +263,6 @@ function designCard(p) {
   const button=(act,label,cls='')=>`<button type="button" class="${cls}" data-act="design-${act}">${label}</button>`;
   const line=(k,v)=>`<div class="design-line"><span>${e(k)}</span><b>${e(v)||'—'}</b></div>`;
   const title=t=>'<div class="pc-k">'+t+'</div>';
-  const when=t=>new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
   const tabs=[['p','Пресет'],['l','Журнал'],['c','Проверка'],['chat','Чат']];
   const label=p.remote?'Общий пресет':'Мой пресет';
   const header='<button type="button" class="pc-x" data-act="close" aria-label="Закрыть">'+ЗНАЧОК_КРЕСТ+'</button>'+
@@ -286,9 +285,7 @@ function designCard(p) {
       (!s.totalNum||!d.other?.trim()&&!['Дом','Баня'].includes(d.building)?'<p>Проверьте название и стоимость проекта.</p>':''));
     foot=ready?button('board','Открыть доску','pc-pri'):!locked?button('details','Заполнить реквизиты','pc-pri'):'';
   } else if(designTab==='l'){
-    body=title('Последние изменения')+line(p.remote?'Последнее обновление':'Сохранено',when(p.savedAt))+
-      (p.author?line('Автор',p.author):'')+(p.publication?line('Публикация',status):'')+
-      (p.signedAt?line('Договор подписан',when(p.signedAt)):'')+line('Этап',ready?designStagesList[designColumn(p)]:'Черновик');
+    body=DesignJournal.panel(p);
   } else {
     const saved=p.remote?'Общий · '+e(p.author):DesignCloud.pending(p)?DesignCloud.status(p):
       'Сохранён <b>'+e(датаКарточки(p.savedAt))+'</b><i aria-hidden="true">·</i>'+(status||'в «Общих» нет');

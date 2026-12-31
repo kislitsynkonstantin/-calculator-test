@@ -26,7 +26,7 @@ BRIDGE = """role=>{
       }};
     return query;
   };
-  _sb.rpc=(method,args)=>['save_design_private','publish_design_preset','change_design_preset','send_design_message'].includes(method)
+  _sb.rpc=(method,args)=>['design_journal','design_journal_action','save_design_private','publish_design_preset','change_design_preset','send_design_message'].includes(method)
     ?db(role,method,args):rpc(method,args);
   applyUiStyle('blank',false);
 }"""
@@ -84,7 +84,8 @@ def flow(browser,database,shot=lambda p,name:None,route=serve):
     assert 'заказчика' in p.inner_text('#presetChipCard .pc-pane')
     shot(p,'missing')
     p.click('#pcTab-l')
-    assert 'Сохранено' in p.inner_text('#presetChipCard .pc-pane')
+    p.wait_for_selector('#designJournal .pc-lg-w')
+    assert 'Пресет создан' in p.inner_text('#designJournal')
     shot(p,'journal')
     p.click('#pcTab-p')
     p.click('#presetChipCard [data-act=close]')

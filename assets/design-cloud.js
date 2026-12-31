@@ -20,10 +20,11 @@ const DesignCloud = (() => {
     for(const key of Object.keys(localStorage)){
       if(!key.startsWith(prefix))continue;
       const id=key.slice(prefix.length), item=JSON.parse(localStorage.getItem(key));
-      if(!item?.mutation || (item.payload!==null && !valid(id,item.payload)))throw Error('Очередь проектов повреждена');
+      if(![item,...(item?.following||[])].every(x=>x?.mutation && (x.payload===null || valid(id,x.payload))))throw Error('Очередь проектов повреждена');
       s.versions.set(id,item.revision);
       s.queue.set(id,item);
-      if(item.payload)s.records[id]=item.payload;
+      const latest=item.following?.at(-1)||item;
+      if(latest.payload)s.records[id]=latest.payload;
     }
     // Старые браузерные пресеты: номер и дата сохраняются. До записи очереди исходник не удаляем.
     const legacy=localStorage.getItem(designKey());
@@ -45,9 +46,17 @@ const DesignCloud = (() => {
   }
   function enqueue(s,id,payload){
     const item={payload,revision:s.versions.get(id)||0,mutation:crypto.randomUUID()};
-    // Не снимаем предыдущую запись при ошибке квоты.
-    localStorage.setItem(s.prefix+id,JSON.stringify(item));
-    s.queue.set(id,item);
+    // Пока нет ответа, сохраняем порядок редакций: иначе журнал потеряет
+    // промежуточные цены и сроки. Старые очереди состоят из одной записи.
+    const first=s.queue.get(id);
+    if(first){
+      const following=[...(first.following||[]),item];
+      localStorage.setItem(s.prefix+id,JSON.stringify({...first,following}));
+      first.following=following;
+    }else{
+      localStorage.setItem(s.prefix+id,JSON.stringify(item));
+      s.queue.set(id,item);
+    }
     if(payload)s.records[id]=payload;
     else delete s.records[id];
   }
@@ -58,19 +67,21 @@ const DesignCloud = (() => {
     s.failed.delete(id);
     sync(false);
   }
-  function acknowledge(s,id,item,revision){
+  function acknowledge(s,id,item,revision,discard=false){
     s.versions.set(id,revision);
     s.failed.delete(id);
-    const next=s.queue.get(id);
     const key=s.prefix+id;
     const stored=JSON.parse(localStorage.getItem(key)||'null');
-    if(next===item){
-      if(stored?.mutation===item.mutation)localStorage.removeItem(key);
+    const own=stored?.mutation===item.mutation &&
+      stored.following?.at(-1)?.mutation===item.following?.at(-1)?.mutation;
+    if(!discard && item.following?.length){
+      const [next,...following]=item.following;
+      const head={...next,revision,following};
+      if(own)localStorage.setItem(key,JSON.stringify(head));
+      s.queue.set(id,head);
+    }else{
+      if(own)localStorage.removeItem(key);
       s.queue.delete(id);
-    }else if(next){
-      // Пока шёл запрос, пользователь внёс ещё одну правку.
-      next.revision=revision;
-      if(stored?.mutation===next.mutation)localStorage.setItem(key,JSON.stringify(next));
     }
   }
   function accept(s,row){
@@ -86,14 +97,15 @@ const DesignCloud = (() => {
         return true;
       }
       // Не затираем более свежую редакцию с другого устройства при повторе без сети.
-      if(item.payload){
-        const copy={...item.payload,id:'preset_design_'+crypto.randomUUID(),name:item.payload.name+' (копия)',
-          publication:null,signedAt:null,designStage:'new',localCode:designNewCode(item.payload,s.records)};
+      const latest=s.records[id];
+      if(latest){
+        const copy={...latest,id:'preset_design_'+crypto.randomUUID(),name:latest.name+' (копия)',
+          publication:null,signedAt:null,designStage:'new',localCode:designNewCode(latest,s.records)};
         enqueue(s,copy.id,copy);
         if(active)setActivePreset(copy.id);
         showToast('Проект изменён на другом устройстве. Ваши правки сохранены в отдельной копии.');
       }else if(payload)showToast('На другом устройстве проект изменился. Удаление отменено.');
-      acknowledge(s,id,item,revision);
+      acknowledge(s,id,item,revision,true);
     }
     s.versions.set(id,revision);
     if(payload)s.records[id]=payload;
@@ -157,6 +169,7 @@ const DesignCloud = (() => {
       s.retry=setTimeout(()=>{if(current(s))sync();},30000);
     }
     if(changed && !document.querySelector('#presetChipCard .pc-name:focus,#presetChipCard textarea:focus'))DesignShare.refresh();
+    if(changed)DesignJournal.refresh();
     return !s.queue.size && !s.readFailed;
   }
   function sync(fetchRows=true){

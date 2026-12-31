@@ -164,6 +164,7 @@ async function check(db){
 async function browser(db) {
   const {as,query,list,privateList,savePrivate}=await setup(db);
   await db.exec(fs.readFileSync(__dirname + '/../sql/design_chat.sql', 'utf8'));
+  await db.exec(fs.readFileSync(__dirname + '/../sql/design_journal.sql', 'utf8'));
   for await(const line of require('node:readline').createInterface({input:process.stdin})){
     const [who,method,a]=JSON.parse(line);
     try{
@@ -173,6 +174,12 @@ async function browser(db) {
       if(method==='select') data=await list();
       else if(method==='privateList') data=await privateList(a);
       else if(method==='save_design_private') data=await savePrivate(a);
+      else if(method==='design_journal') data=await query(
+        'select id::text,created_at,actor_name,title,details from design_journal($1,$2,$3)',[a.p_preset,a.p_shared,a.p_before]);
+      else if(method==='design_journal_action') {
+        await query('select design_journal_action($1,$2,$3)',[a.p_preset,a.p_shared,a.p_action]);
+        data=null;
+      }
       else if(method==='cards') data=await query('select * from design_shared_cards');
       else if(method==='chat') {
         const [project]=await query('select id from design_shared_presets where id=$1 and is_public',[a.id]);

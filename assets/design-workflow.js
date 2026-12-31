@@ -137,7 +137,7 @@ function designSave(){
   }
   const current=designRecords()[activePresetId];
   const name=current?.name || [state.client,designTitle(),new Date().toLocaleDateString('ru-RU')].join(' · ');
-  if(designStore(name,state,current?.id,true)){
+  if(designStore(name,state,current?.id,true,true)){
     designBoardStage=designColumn(current);
     открытьДоску();
   }
@@ -176,7 +176,7 @@ function designPersist(p,transition=false){
   if(JSON.stringify(records[p.id])===JSON.stringify(clean))return;
   DesignCloud.persist(p.id,clean);
 }
-function designStore(name,state,id,quiet=false){
+function designStore(name,state,id,quiet=false,explicit=!quiet){
   try{
     const existing=id && designRecords()[id];
     if(id && !existing)return;
@@ -184,6 +184,7 @@ function designStore(name,state,id,quiet=false){
     const p={...existing,id:id||'preset_design_'+crypto.randomUUID(),state,savedAt:state.savedAt};
     p.name=имяПриСохраненииНомера({name},state.contractNumber);
     designPersist(p);
+    if(existing && explicit)DesignJournal.action(p,'save');
     clearTimeout(_автосейвТаймер);
     _presetDirty=false;
     if(activePresetId!==p.id)setActivePreset(p.id);
@@ -218,7 +219,10 @@ async function designLoad(p,onLogin){
     DesignShare.refresh();
     renderPresetList();
     closePresetPanel();
-    if(!onLogin)window.scrollTo(0,0);
+    if(!onLogin){
+      DesignJournal.action(p,'open');
+      window.scrollTo(0,0);
+    }
     return true;
   }finally{_идётВосстановление--;}
 }
