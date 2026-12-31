@@ -14,7 +14,15 @@ def check(browser, db, shot, route):
         p.evaluate("applyThemeMode('light',false);switchTech('design',{вЖурнал:true})")
         p.wait_for_selector('#dpArea')
         assert p.evaluate('DesignCloud.sync()')
-        p.set_default_timeout(9000)
+        p.evaluate('''() => {
+            window.designWrites=[];
+            const store=Storage.prototype.setItem;
+            Storage.prototype.setItem=function(k,v){
+                if(k.startsWith('bmsk.design.'))designWrites.push(k);
+                return store.call(this,k,v);
+            };
+        }''')
+        p.set_default_timeout(12000)
         return p
 
     p = device()
@@ -55,6 +63,7 @@ def check(browser, db, shot, route):
     assert snapshot['state']['totalNum']==140250
     assert snapshot['state']['contractData']['cdPlotAddress']=='Учебный участок'
     assert p.evaluate('!Object.keys(localStorage).some(k=>k.startsWith("bmsk.design.queue."))')
+    assert p.evaluate('designWrites')==[], p.evaluate('designWrites')
     q = device()
     assert q.evaluate('id=>designRecords()[id]',key)==snapshot
     q.evaluate('id=>loadPreset(id)',key)
@@ -68,11 +77,19 @@ def check(browser, db, shot, route):
 
     q.evaluate("""() => {
         window.onlineRpc=_sb.rpc;
-        _sb.rpc=(method,args)=>method==='save_design_private'?Promise.resolve({error:{code:'offline'}}):onlineRpc(method,args);
+        _sb.rpc=(method,args)=>method==='save_design_private'?Promise.resolve({error:{code:'42501'}}):onlineRpc(method,args);
     }""")
     q.fill('#dpArea','60')
     q.evaluate('DesignCloud.flush()')
     assert not q.evaluate('DesignCloud.sync()')
+    assert q.evaluate('designWrites')==[]
+    assert q.evaluate('DesignCloud.status(DesignShare.current())').startswith('Не удалось')
+    q.evaluate('''() => {
+        _sb.rpc=(method,args)=>method==='save_design_private'
+          ?Promise.resolve({error:{code:'',message:'TypeError: Failed to fetch'}}):onlineRpc(method,args);
+    }''')
+    assert not q.evaluate('DesignCloud.sync(false)')
+    assert q.evaluate("designWrites.some(k=>k.startsWith('bmsk.design.queue.'))")
     q.click('#presetChip .pc-body')
     assert 'в этом браузере' in q.inner_text('#presetChipCard')
     shot(q,'pending')
@@ -80,6 +97,16 @@ def check(browser, db, shot, route):
     q.wait_for_function('!DesignCloud.pending(DesignShare.current())')
     assert p.evaluate('DesignCloud.sync()')
     assert p.input_value('#dpArea')=='60'
+    assert q.evaluate('!Object.keys(localStorage).some(k=>k.startsWith("bmsk.design.queue."))')
+    q.context.set_offline(True)
+    q.fill('#dpArea','59')
+    q.evaluate('DesignCloud.flush()')
+    assert q.evaluate('Object.keys(localStorage).some(k=>k.startsWith("bmsk.design.queue."))')
+    q.context.set_offline(False)
+    q.wait_for_function('!DesignCloud.pending(DesignShare.current())')
+    assert q.evaluate('!Object.keys(localStorage).some(k=>k.startsWith("bmsk.design.queue."))')
+    assert p.evaluate('DesignCloud.sync()')
+    assert p.input_value('#dpArea')=='59'
     print('PASS offline queue and reconnect',flush=True)
     p.fill('#dpArea','61')
     p.evaluate('DesignCloud.flush()')

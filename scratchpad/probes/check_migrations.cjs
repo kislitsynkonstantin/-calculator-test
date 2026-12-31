@@ -32,6 +32,11 @@ async function main() {
       create table public.preset_links(short_code text primary key);
       create table public.preset_messages(id uuid primary key, code text, kind text, deleted_at timestamptz);
     `)
+    // The shared Design board and chat predate the private preset migrations.
+    await db.exec('create table profiles(id uuid primary key,role text,first_name text,last_name text,is_active boolean)')
+    for (const file of ['design_shared','design_chat']) {
+      await db.exec(readFileSync('scratchpad/sql/' + file + '.sql', 'utf8'))
+    }
     let last = ''
     for (const name of names) {
       assert(/^\d{14}_[a-z][a-z0-9_]*\.sql$/.test(name), 'Invalid migration name: ' + name)

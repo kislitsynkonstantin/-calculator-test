@@ -1,4 +1,4 @@
-// Личные проекты не попадают в общие списки. На диск пишем только очередь без подтверждения.
+// Личные проекты не попадают в общие списки. На диск пишем только при потере связи.
 const DesignCloud = (() => {
   const owner = () => _sbUser?.id && window._sbProfile?.is_active === true &&
     ['manager','editor','admin','specialist'].includes(_sbProfile.role) ? _sbUser.id : null;
@@ -16,73 +16,90 @@ const DesignCloud = (() => {
     clear();
     if(!user)return null;
     const prefix='bmsk.design.queue.'+user+'.';
-    const s={user,prefix,records:{},versions:new Map(),queue:new Map(),failed:new Set()};
+    const s={user,prefix,records:{},versions:new Map(),queue:new Map(),failed:new Set(),offline:new Set(),legacy:new Set()};
     for(const key of Object.keys(localStorage)){
       if(!key.startsWith(prefix))continue;
       const id=key.slice(prefix.length), item=JSON.parse(localStorage.getItem(key));
       if(![item,...(item?.following||[])].every(x=>x?.mutation && (x.payload===null || valid(id,x.payload))))throw Error('Очередь проектов повреждена');
       s.versions.set(id,item.revision);
       s.queue.set(id,item);
+      s.offline.add(id);
       const latest=item.following?.at(-1)||item;
       if(latest.payload)s.records[id]=latest.payload;
     }
-    // Старые браузерные пресеты: номер и дата сохраняются. До записи очереди исходник не удаляем.
+    // Старые браузерные пресеты: номер и дата сохраняются. Оставляем исходник до подтверждения из базы.
     const legacy=localStorage.getItem(designKey());
     if(legacy){
       const old=JSON.parse(legacy);
       if(!old || Array.isArray(old) || typeof old!=='object')throw Error('Формат пресетов');
       const codes=new Set(Object.values(s.records).map(p=>p.localCode));
       for(const [id,p] of Object.entries(old)){
+        s.legacy.add(id);
         if(s.queue.has(id))continue;
         if(!valid(id,p))throw Error('Формат проекта');
         if(!/^\d{6}$/.test(p.localCode)||codes.has(p.localCode))p.localCode=designNewCode(p,{...old,...s.records});
         codes.add(p.localCode);
         enqueue(s,id,p);
       }
-      localStorage.removeItem(designKey());
+      s.source=legacy;
     }
     session=s;
     return s;
   }
+  function disconnected(error,id){
+    if(!error)return navigator.onLine===false || !!session?.offline.has(id);
+    return error.code==='offline' || [502,503,504].includes(error.status) ||
+      ['AbortError','TimeoutError','NetworkError'].includes(error.name) ||
+      /^(TypeError: )?(Failed to fetch|Load failed|NetworkError|Network request failed|Timeout:|AbortError)/i.test(error.message||'');
+  }
+  function backup(s,id){
+    s.offline.add(id);
+    try{
+      const key=s.prefix+id, value=JSON.stringify(s.queue.get(id));
+      if(localStorage.getItem(key)!==value)localStorage.setItem(key,value);
+      s.failed.delete(id);
+    }catch(e){
+      s.failed.add(id);
+      console.warn('[design] offline backup',e.name);
+    }
+  }
   function enqueue(s,id,payload){
     const item={payload,revision:s.versions.get(id)||0,mutation:crypto.randomUUID()};
-    // Пока нет ответа, сохраняем порядок редакций: иначе журнал потеряет
-    // промежуточные цены и сроки. Старые очереди состоят из одной записи.
+    // Каждая редакция нужна журналу, даже если предыдущая ещё отправляется.
     const first=s.queue.get(id);
-    if(first){
-      const following=[...(first.following||[]),item];
-      localStorage.setItem(s.prefix+id,JSON.stringify({...first,following}));
-      first.following=following;
-    }else{
-      localStorage.setItem(s.prefix+id,JSON.stringify(item));
-      s.queue.set(id,item);
-    }
+    if(first)(first.following??=[]).push(item);
+    else s.queue.set(id,item);
     if(payload)s.records[id]=payload;
     else delete s.records[id];
+    if(navigator.onLine===false)backup(s,id);
   }
   function persist(id,payload){
     const s=open();
     if(!s)throw Error('Нет доступа к проектированию');
     enqueue(s,id,payload);
-    s.failed.delete(id);
     sync(false);
   }
   function acknowledge(s,id,item,revision,discard=false){
     s.versions.set(id,revision);
     s.failed.delete(id);
-    const key=s.prefix+id;
-    const stored=JSON.parse(localStorage.getItem(key)||'null');
-    const own=stored?.mutation===item.mutation &&
-      stored.following?.at(-1)?.mutation===item.following?.at(-1)?.mutation;
+    const wasOffline=s.offline.delete(id);
     if(!discard && item.following?.length){
       const [next,...following]=item.following;
-      const head={...next,revision,following};
-      if(own)localStorage.setItem(key,JSON.stringify(head));
-      s.queue.set(id,head);
-    }else{
-      if(own)localStorage.removeItem(key);
-      s.queue.delete(id);
-    }
+      s.queue.set(id,{...next,revision,following});
+    }else s.queue.delete(id);
+    if(s.legacy.delete(id) && !s.legacy.size && localStorage.getItem(designKey())===s.source)
+      localStorage.removeItem(designKey());
+    if(!wasOffline)return;
+    // Подтверждаем только собственную часть очереди. Новые онлайн-правки
+    // не добавляем в резервную копию, даже пока идёт догрузка старых.
+    const key=s.prefix+id, stored=JSON.parse(localStorage.getItem(key)||'null');
+    if(stored?.mutation!==item.mutation)return;
+    const [next,...following]=stored.following||[];
+    if(!discard && next){
+      if(next.mutation!==s.queue.get(id)?.mutation)return;
+      s.offline.add(id);
+      localStorage.setItem(key,JSON.stringify({...next,revision,following}));
+    }else if(!next || next.mutation===item.following?.[0]?.mutation)localStorage.removeItem(key);
   }
   function accept(s,row){
     const {owner_id,preset_id:id,payload,revision,mutation_id}=row;
@@ -135,6 +152,12 @@ const DesignCloud = (() => {
   async function run(s){
     let changed=false;
     do {
+      if(navigator.onLine===false){
+        for(const id of s.queue.keys())backup(s,id);
+        changed=!!s.queue.size;
+        s.readFailed=true;
+        break;
+      }
       if(s.pull){
         s.pull=false;
         try{if(await pull(s))changed=true;s.readFailed=false;}
@@ -144,16 +167,18 @@ const DesignCloud = (() => {
       for(const [id,item] of s.queue){
         if(!current(s))return false;
         try{
-          const {data,error}=await withTimeout(_sb.rpc('save_design_private',{
+          const {data,error,status}=await withTimeout(_sb.rpc('save_design_private',{
             p_owner:s.user,p_id:id,p_payload:item.payload,p_revision:item.revision,p_mutation:item.mutation
           }),15000,'save design');
           if(!current(s))return false;
-          if(error || !Number.isInteger(data) || data<=item.revision)throw error || Error('Нет подтверждения');
+          if(error)throw Object.assign(error,{status:status??error.status});
+          if(!Number.isInteger(data) || data<=item.revision)throw Error('Нет подтверждения');
           acknowledge(s,id,item,data);
           if(s.queue.has(id))s.again=true;
         }catch(e){
           if(!current(s))return false;
-          s.failed.add(id);
+          if(disconnected(e))backup(s,id);
+          else s.failed.add(id);
           if(e.code==='40001' && !s.recovering){s.recovering=true;s.pull=true;}
           console.warn('[design] cloud write',e.code||e.name);
         }
@@ -164,9 +189,9 @@ const DesignCloud = (() => {
       if(!s.pull && !repeat)break;
     }while(current(s));
     if(!current(s))return false;
+    clearTimeout(s.retry);
     if(s.queue.size){
-      clearTimeout(s.retry);
-      s.retry=setTimeout(()=>{if(current(s))sync();},30000);
+      s.retry=setTimeout(()=>{if(current(s))sync(false);},s.offline.size?10000:30000);
     }
     if(changed && !document.querySelector('#presetChipCard .pc-name:focus,#presetChipCard textarea:focus'))DesignShare.refresh();
     DesignJournal.retry();
@@ -195,7 +220,8 @@ const DesignCloud = (() => {
   }
   function status(p){
     if(!pending(p))return 'Сохранён в облаке';
-    return session?.failed.has(p.id) ? 'Сохранён в этом браузере. Повторим отправку в облако.' : 'Сохранение в облаке…';
+    if(session?.failed.has(p.id))return 'Не удалось сохранить. Оставьте страницу открытой. Повторим отправку автоматически.';
+    return session?.offline.has(p.id) ? 'Сохранён в этом браузере. Повторим отправку в облако.' : 'Сохранение в облаке…';
   }
   function flush(){
     if(currentTech==='design' && activePresetId && _presetDirty)автосохранитьПресет();
@@ -224,10 +250,19 @@ const DesignCloud = (() => {
       DesignShare.clear();
     }
   }
-  window.addEventListener('online',()=>sync());
+  window.addEventListener('offline',()=>{
+    flush();
+    if(session && current(session))for(const id of session.queue.keys())backup(session,id);
+  });
+  window.addEventListener('online',async()=>{
+    flush();
+    const user=owner();
+    await sync(false);
+    if(user && user===owner())sync();
+  });
   document.addEventListener('change',flush);
   document.addEventListener('focusout',flush);
   window.addEventListener('pagehide',flush);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();});
-  return {sync,clear,signOut,pending,status,persist,flush,records:()=>structuredClone(open()?.records||{})};
+  return {sync,disconnected,clear,signOut,pending,status,persist,flush,records:()=>structuredClone(open()?.records||{})};
 })();

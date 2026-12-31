@@ -69,15 +69,62 @@ def check(p, db, shot, route):
     synced()
     assert p.evaluate('designRecords()[activePresetId].state.ppState[1].pcts[0]===40')
     p.evaluate('closePaymentPlan()')
-    p.evaluate("""() => {
+    # A successful write must never touch disk, even briefly. Sign-out waits for
+    # the in-flight action rather than sending a second copy.
+    assert p.evaluate("""async () => {
       window.rpc96=_sb.rpc;
+      window.actionKeys=()=>Object.keys(localStorage).filter(k=>k.startsWith('bmsk.design.actions.'));
+      const write=Storage.prototype.setItem;
+      let writes=0,calls=0,release,settled=false;
+      Storage.prototype.setItem=function(k,v){
+        if(k.startsWith('bmsk.design.actions.'))writes++;
+        return write.call(this,k,v);
+      };
+      try{
+        _sb.rpc=(method,args)=>{
+          if(method!=='design_journal_action')return rpc96(method,args);
+          calls++;
+          return new Promise(resolve=>{release=()=>resolve(rpc96(method,args));});
+        };
+        const send=DesignJournal.action(DesignShare.current(),'export');
+        const draining=DesignJournal.drain().then(ok=>{settled=true;return ok;});
+        await new Promise(r=>setTimeout(r,10));
+        const waited=!settled && !actionKeys().length;
+        release();
+        await send;
+        return await draining && waited && calls===1 && writes===0 && !actionKeys().length;
+      }finally{Storage.prototype.setItem=write; _sb.rpc=rpc96;}
+    }""")
+    assert p.evaluate("""async () => {
+      _sb.rpc=async (name,args)=>name==='design_journal_action'?{error:{code:'42501'}}:rpc96(name,args);
+      try{
+        await DesignJournal.action(DesignShare.current(),'export');
+        return !actionKeys().length && await DesignJournal.drain();
+      }finally{_sb.rpc=rpc96;}
+    }""")
+    print('PASS online journal actions stay in memory, drain waits, permission failure is not offline',flush=True)
+    p.evaluate("""() => {
       _sb.rpc=(name,args)=>name==='save_design_private'?Promise.resolve({error:{code:'offline'}}):rpc96(name,args);
     }""")
     for days in ['16','17']:
         p.fill('[data-stage=ar]',days)
         p.wait_for_function("!_presetDirty && DesignCloud.status(DesignShare.current()).includes('в этом браузере')")
-    p.evaluate('DesignCloud.clear();_sb.rpc=rpc96')
+    # A private project can lose connectivity before its action RPC even starts.
+    assert p.evaluate("""async () => {
+      await DesignJournal.action(DesignShare.current(),'export');
+      if(actionKeys().length!==1)return false;
+      const user=_sbUser, request=JSON.parse(localStorage.getItem(actionKeys()[0]));
+      let attempted=false;
+      try{
+        _sbUser={...user,id:crypto.randomUUID()};
+        _sb.rpc=()=>{attempted=true;return Promise.resolve({});};
+        return await DesignJournal.drain() && !attempted && actionKeys().length===1 &&
+          request.p_user===user.id && request.p_preset===activePresetId;
+      }finally{_sbUser=user;_sb.rpc=rpc96;}
+    }""")
+    p.evaluate('DesignCloud.clear()')
     assert p.evaluate('DesignCloud.sync()')
+    p.wait_for_function('actionKeys().length===0')
     p.evaluate('id=>loadPreset(id)',key)
     p.click('#presetChip .pc-body')
     p.click('#pcTab-l')

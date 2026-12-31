@@ -121,39 +121,86 @@ const DesignJournal = (() => {
   // Открытие, экспорт и печать сами не создают новую редакцию пресета.
   // События без снимка повторяем с тем же идентификатором даже при потере ответа.
   const prefix = user => 'bmsk.design.actions.'+user+'.';
-  const sending=new Set();
-  async function send(key,args){
-    if(sending.has(key) || args.p_user!==_sbUser?.id)return;
-    if(args.p_preset && DesignCloud.pending({id:args.p_preset}))return;
-    sending.add(key);
+  // При рабочей связи очередь живёт только в памяти. После потери связи
+  // оставляем тот же ключ запроса до подтверждения от сервера.
+  const queue=new Map();
+  let retryTimer;
+  function backup(key,item){
+    if(item.stored)return;
     try{
-      const {error}=await withTimeout(_sb.rpc('design_journal_action',args),15000,'design action');
-      if(error){
-        if(['42501','22023'].includes(error.code) && args.p_user===_sbUser?.id)localStorage.removeItem(key);
-        throw error;
+      localStorage.setItem(key,JSON.stringify(item.args));
+      item.stored=true;
+    }catch(e){console.warn('[design] journal queue',e.name);}
+  }
+  function remove(key,item){
+    queue.delete(key);
+    if(item.stored){
+      try{localStorage.removeItem(key);}
+      catch(e){console.warn('[design] journal cleanup',e.name);}
+    }
+  }
+  function send(key,item){
+    const {args}=item;
+    if(args.p_user!==_sbUser?.id)return;
+    if(item.request)return item.request;
+    if(DesignCloud.disconnected(null,args.p_preset)){
+      backup(key,item);
+      return;
+    }
+    if(args.p_preset && DesignCloud.pending({id:args.p_preset}))return;
+    item.request=submit(key,item).finally(()=>{item.request=null;});
+    return item.request;
+  }
+  async function submit(key,item){
+    const {args}=item;
+    try{
+      const {error,status}=await withTimeout(_sb.rpc('design_journal_action',args),15000,'design action');
+      if(error)throw Object.assign(error,{status:status??error.status});
+    }catch(e){
+      if(['42501','22023'].includes(e?.code)){
+        if(args.p_user===_sbUser?.id)remove(key,item);
+      }else{
+        if(DesignCloud.disconnected(e))backup(key,item);
+        // Недоступность сервера не всегда вызывает событие online.
+        if(!retryTimer)retryTimer=setTimeout(()=>{retryTimer=null;retry();},10000);
       }
-      localStorage.removeItem(key);
-      if(view?.id===(args.p_preset||args.p_shared))refresh();
-    }catch(e){console.warn('[design] journal action',e?.code||e?.name);}
-    finally{sending.delete(key);}
+      console.warn('[design] journal action',e?.code||e?.name);
+      return;
+    }
+    remove(key,item);
+    if(view?.user===args.p_user && view?.id===(args.p_preset||args.p_shared))refresh();
   }
   function retry(){
-    if(!_sbUser)return;
-    const start=prefix(_sbUser.id);
+    const user=_sbUser?.id;
+    if(!user)return;
+    const start=prefix(user);
     try{
       for(const key of Object.keys(localStorage).filter(k=>k.startsWith(start)).sort()){
+        if(queue.has(key))continue;
         const args=JSON.parse(localStorage.getItem(key));
-        if(args?.p_request)send(key,args);
+        if(args?.p_user===user && args.p_request)queue.set(key,{args,stored:true});
       }
     }catch(e){console.warn('[design] journal retry',e.name);}
+    for(const [key,item] of queue)if(item.args.p_user===user)send(key,item);
+  }
+  window.addEventListener('offline',()=>{
+    for(const [key,item] of queue)if(item.args.p_user===_sbUser?.id)backup(key,item);
+  });
+  async function drain(){
+    const user=_sbUser?.id;
+    if(!user)return true;
+    retry();
+    const mine=()=>[...queue.values()].filter(item=>item.args.p_user===user);
+    await Promise.all(mine().map(item=>item.request));
+    return !mine().length;
   }
   function action(p,kind){
     if(!p?.id || !_sbUser)return;
     const args={...target(p),p_action:kind,p_request:crypto.randomUUID(),p_user:_sbUser.id};
     const key=prefix(args.p_user)+Date.now()+'.'+args.p_request;
-    try{localStorage.setItem(key,JSON.stringify(args));}
-    catch(e){console.warn('[design] journal queue',e.name);}
-    return send(key,args);
+    const item={args,stored:false};
+    queue.set(key,item);
+    return send(key,item);
   }
-  return {panel,mount,click,refresh,action,retry,stop};
+  return {panel,mount,click,refresh,action,retry,drain,stop};
 })();

@@ -31,7 +31,7 @@ async function setup(db) {
       [id[role], role==='disabled'?'admin':role,'Имя','Пример',role!=='disabled']);
   }
   await db.exec(migration);
-  await db.exec(fs.readFileSync(__dirname + '/../sql/design_private.sql', 'utf8'));
+  await db.exec(fs.readFileSync(__dirname + '/../../supabase/migrations/20261231094500_design_private.sql', 'utf8'));
   const as = async who => db.exec("reset role; set mock.uid='" + (id[who] || '') +
     "'; set role " + (who === 'anon' ? 'anon' : 'authenticated'));
   const query = async (sql, params=[]) => (await db.query(sql, params)).rows;
@@ -164,7 +164,7 @@ async function check(db){
 async function browser(db) {
   const {as,query,list,privateList,savePrivate}=await setup(db);
   await db.exec(fs.readFileSync(__dirname + '/../sql/design_chat.sql', 'utf8'));
-  await db.exec(fs.readFileSync(__dirname + '/../sql/design_journal.sql', 'utf8'));
+  await db.exec(fs.readFileSync(__dirname + '/../../supabase/migrations/20261231094600_design_journal.sql', 'utf8'));
   for await(const line of require('node:readline').createInterface({input:process.stdin})){
     const [who,method,a]=JSON.parse(line);
     try{

@@ -7,8 +7,8 @@ const {setup,id,state}=require('./check_design_shared.cjs');
 
 async function check(db) {
   const {query,as,savePrivate,publish,change}=await setup(db);
-  for (const name of ['design_chat','design_journal'])
-    await db.exec(readFileSync(__dirname+'/../sql/'+name+'.sql','utf8'));
+  for (const name of ['../sql/design_chat','../../supabase/migrations/20261231094600_design_journal'])
+    await db.exec(readFileSync(__dirname+'/'+name+'.sql','utf8'));
   const key='preset_design_1', secret='НЕ_СОХРАНЯТЬ';
   const read=(preset=key,shared=null,before=null)=>query('select * from design_journal($1,$2,$3)',[preset,shared,before]);
   const action=(verb,preset=key,shared=null)=>query('select design_journal_action($1,$2,$3)',[preset,shared,verb]);

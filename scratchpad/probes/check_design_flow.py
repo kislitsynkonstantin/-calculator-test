@@ -165,6 +165,10 @@ def run(p):
         p.wait_for_function('!!window._sbProfile && !!_sbUser')
         p.wait_for_timeout(900)
         p.evaluate("Object.assign(window._sbProfile,{role:'manager',is_active:true})")
+        p.evaluate('''() => {
+            const rpc = _sb.rpc.bind(_sb);
+            _sb.rpc = (m,a) => m === 'save_design_private' ? Promise.resolve({error:{code:'offline'}}) : rpc(m,a);
+        }''')
         p.evaluate("applyUiStyle('blank',false)")
     login()
     p.click('#techSelectTrigger')
