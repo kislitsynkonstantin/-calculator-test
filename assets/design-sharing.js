@@ -297,8 +297,8 @@ function designCard(p) {
       Array.from(designEl('dpSteps').querySelectorAll('.dp-step'),step=>line(step.querySelector('div').firstChild.textContent,
         (step.querySelector('input').value||'—')+' раб. дн.')).join('');
     const sign=ready && !p.signedAt && !changed && DesignShare.allowed(p);
-    if(!locked)body+='<div class="design-secondary">'+button('save','Сохранить')+
-      (sign && !p.publication?button('sign','Подписан'):'')+'</div>';
+    if(sign && !p.publication && !locked)
+      body+='<div class="design-secondary">'+button('sign','Подписан')+'</div>';
     if(p.publication && !p.signedAt && DesignShare.admin())body+='<div class="design-secondary">'+button('retract','Снять с публикации')+'</div>';
     if(!p.remote && (!p.publication||changed))foot+=button('publish',changed?'Обновить в общих':значокРазмером(ЗНАЧОК_ДЛЯ_ВСЕХ,14)+'Опубликовать','pc-pri');
     if(sign && p.publication)foot+=button('sign','Подписан','pc-pri');

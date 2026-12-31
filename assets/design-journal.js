@@ -7,7 +7,7 @@ const DesignJournal = (() => {
   const visible = v => v===view && v.el.isConnected && same(v,DesignShare.current());
   const esc = v => escapeHtml(String(v ?? ''));
   const label = value => esc(value).replace(/\d{4,}/g,n=>n.replace(/\B(?=(\d{3})+(?!\d))/g,' '));
-  function stop(){view=null;}
+  function stop(){clearTimeout(view?.timer);view=null;}
   function panel(p){
     return '<div id="designJournal" data-preset="'+esc(p.id)+'" aria-live="polite" aria-busy="true">'+
       '<div class="pc-lg-empty">Загружаем журнал…</div></div>';
@@ -38,41 +38,77 @@ const DesignJournal = (() => {
     const pending=DesignCloud.pending(DesignShare.current());
     v.el.innerHTML=(pending?'<div class="pc-st pc-warm">Новые записи появятся после синхронизации.</div>':'')+
       (html.length?'<ul class="pc-lg">'+html.join('')+'</ul>':v.error?'':'<div class="pc-lg-empty"><b>В журнале пока нет записей</b>Здесь появятся новые действия с пресетом.</div>')+
-      (v.error?'<div class="pc-lg-empty" role="alert">Не удалось загрузить журнал. Проверьте подключение.</div>':'')+
-      '<div class="pc-row pc-lg-foot">'+(v.next?'<button type="button" data-act="dj-more">Показать ещё</button>':'<span class="dj-count">Записей: '+v.rows.length+'</span>')+
-      '<button type="button" data-act="dj-refresh">'+(v.error?'Повторить':'Обновить')+'</button></div>';
+      (v.error?'<div class="pc-lg-empty" role="alert">Нет связи с журналом. Повторим автоматически.</div>':'')+
+      (v.next?'<div class="pc-row pc-lg-foot"><button type="button" data-act="dj-more">Показать ещё</button></div>':'');
     v.el.parentElement.scrollTop=scroll;
     if(focused)v.el.querySelector('[data-event="'+focused+'"]')?.focus({preventScroll:true});
   }
+  // Свои изменения появляются после подтверждения записи. Действия коллег
+  // проверяем только в открытой вкладке, как в чате. Запросы не перекрываются.
   async function load(v,more=false){
-    const seq=++v.seq;
-    v.el.setAttribute('aria-busy','true');
+    if(!visible(v) || document.hidden)return;
+    if(v.loading){
+      if(more)v.more=true;
+      else v.refresh=true;
+      return;
+    }
+    clearTimeout(v.timer);
+    retry();
+    v.loading=true;
+    const pending=DesignCloud.pending(DesignShare.current());
+    let changed=v.pending!==pending || v.error || !v.ready;
     try{
       const {data,error}=await withTimeout(_sb.rpc('design_journal',{
         ...target(v),p_before:more?v.rows.at(-1)?.id:null
       }),15000,'design journal');
-      if(!visible(v)||seq!==v.seq)return;
+      if(!visible(v))return;
       if(error||!Array.isArray(data))throw error||Error();
-      v.rows=more?v.rows.concat(data):data;
-      v.next=data.length===50;
+      if(more){
+        v.rows.push(...data);
+        v.next=data.length===50;
+        changed=true;
+      }else if(!v.ready || v.rows[0]?.id!==data[0]?.id){
+        // Не сбрасываем раскрытие и загруженные страницы при появлении новых строк.
+        const overlap=data.findIndex(row=>row.id===v.rows[0]?.id);
+        if(overlap<0){
+          v.rows=data;
+          v.next=data.length===50;
+        }else v.rows.unshift(...data.slice(0,overlap));
+        changed=true;
+      }
+      v.ready=true;
       v.error=false;
     }catch(e){
-      if(!visible(v)||seq!==v.seq)return;
+      changed=!v.error;
       v.error=true;
+    }finally{
+      v.loading=false;
+      if(visible(v)){
+        v.pending=pending;
+        v.el.setAttribute('aria-busy','false');
+        if(changed)render(v);
+        if(v.more){v.more=false;load(v,true);}
+        else if(v.refresh){v.refresh=false;load(v);}
+        else if(!document.hidden)v.timer=setTimeout(()=>load(v),5000);
+      }
     }
-    v.el.setAttribute('aria-busy','false');
-    render(v);
   }
   function mount(card){
+    stop();
     const el=card.querySelector('#designJournal');
     const p=el && DesignShare.current();
-    if(!p){stop();return;}
-    view={el,id:p.id,user:_sbUser.id,remote:!!p.remote,seq:0,rows:[],open:new Set()};
+    if(!p)return;
+    view={el,id:p.id,user:_sbUser.id,remote:!!p.remote,rows:[],open:new Set()};
     load(view);
   }
   function refresh(){
-    if(view && visible(view))load(view);
+    if(view)load(view);
   }
+  window.addEventListener('online',refresh);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)clearTimeout(view?.timer);
+    else refresh();
+  });
   function click(button){
     const v=view;
     if(!v||!visible(v))return;

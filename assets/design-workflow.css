@@ -68,7 +68,7 @@ body.tech-design #techTitle{color:inherit;font-style:normal}
 #presetChipCard.design-mini .pc-foot .pc-pri{white-space:normal;height:auto;min-height:36px;line-height:1.2}
 #boardPanel.show-design .dsk-bar{flex-wrap:wrap}
 #designBoard .dsk-tabs{position:relative}
-#designBoard .dsk-foot:empty,.tech-design.design-view #dpSave{display:none}
+#designBoard .dsk-foot:empty,.tech-design.design-view #dpSave,.tech-design #dpSave[hidden]{display:none}
 .tech-design.design-view #contractDataOverlay :is(#cdPassportBtn,#dcActions,#dcNotice,button[onclick^="confirmClearContractData"]){display:none!important}
 #designBoard .dsk-foot button{font-weight:600;min-height:44px}
 #confirmDialog.design-confirm #confirmDialogOk{background:var(--green-dark)}
@@ -88,6 +88,5 @@ body.tech-design #techTitle{color:inherit;font-style:normal}
 #designJournal .pc-lg-has:not(.open) .pc-lg-d {grid-column:2}
 #designJournal .dj-extra {white-space:nowrap;color:var(--pc-acc);font-weight:600}
 #designJournal .dj-author {grid-column:2/-1;font-size:.66rem;color:var(--pc-ink2);overflow-wrap:anywhere}
-#designJournal .pc-lg-foot {margin:12px 0 3px;align-items:center;justify-content:space-between}
-#designJournal .dj-count {font-size:.7rem;color:var(--pc-ink2)}
+#designJournal .pc-lg-foot {margin:12px 0 3px;align-items:center;justify-content:center}
 #designJournal .pc-row button {flex:none;padding:0 12px}

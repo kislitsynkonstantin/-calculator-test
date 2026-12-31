@@ -225,6 +225,8 @@ const DesignCloud = (() => {
     }
   }
   window.addEventListener('online',()=>sync());
+  document.addEventListener('change',flush);
+  document.addEventListener('focusout',flush);
   window.addEventListener('pagehide',flush);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();});
   return {sync,clear,signOut,pending,status,persist,flush,records:()=>structuredClone(open()?.records||{})};

@@ -18,8 +18,7 @@ function designCalc() {
   for(const id of ['printPreviewWrap','paymentPlanBtn']) designEl(id).style.pointerEvents='';
   for(const id of ['printPreviewBtn','paymentPlanBtn']) designEl(id).style.opacity = price ? '1' : '0.55';
   designSyncPlan();
-  const active = activePresetId && designRecords()[activePresetId];
-  designEl('dpSave').textContent = active ? 'Сохранить изменения' : 'Сохранить пресет';
+  designEl('dpSave').hidden=!!activePresetId;
   if (!designEl('designStatus').textContent) designEl('designStatus').textContent = designHint;
 }
 function designChanged(resetPlan=false){
@@ -128,17 +127,12 @@ function designReady(s){
   return !!(s?.totalNum>0 && d && (['Баня','Дом'].includes(d.building)||d.other?.trim()) && !designMissing(s).length);
 }
 function designSave(){
-  if(!DesignParams.valid())return;
+  if(activePresetId || DesignShare.current()?.remote || !DesignParams.valid())return;
   const state=designSnapshot();
-  if(!designReady(state)){
-    if(activePresetId)saveToPreset(activePresetId);
-    else savePreset();
-    return;
-  }
-  const current=designRecords()[activePresetId];
-  const name=current?.name || [state.client,designTitle(),new Date().toLocaleDateString('ru-RU')].join(' · ');
-  if(designStore(name,state,current?.id,true,true)){
-    designBoardStage=designColumn(current);
+  if(!designReady(state))return savePreset();
+  const name=[state.client,designTitle(),new Date().toLocaleDateString('ru-RU')].join(' · ');
+  if(designStore(name,state,null,true)){
+    designBoardStage='new';
     открытьДоску();
   }
 }
@@ -176,7 +170,7 @@ function designPersist(p,transition=false){
   if(JSON.stringify(records[p.id])===JSON.stringify(clean))return;
   DesignCloud.persist(p.id,clean);
 }
-function designStore(name,state,id,quiet=false,explicit=!quiet){
+function designStore(name,state,id,quiet=false){
   try{
     const existing=id && designRecords()[id];
     if(id && !existing)return;
@@ -184,11 +178,9 @@ function designStore(name,state,id,quiet=false,explicit=!quiet){
     const p={...existing,id:id||'preset_design_'+crypto.randomUUID(),state,savedAt:state.savedAt};
     p.name=имяПриСохраненииНомера({name},state.contractNumber);
     designPersist(p);
-    if(existing && explicit)DesignJournal.action(p,'save');
     clearTimeout(_автосейвТаймер);
     _presetDirty=false;
     if(activePresetId!==p.id)setActivePreset(p.id);
-    designEl('dpSave').textContent='Сохранить изменения';
     designEl('designStatus').textContent=DesignCloud.status(p);
     if(designEl('presetChipCard')?.classList.contains('show'))заполнитьКарточкуЗначка();
     if(доскаОткрыта() && window.designBoardActive)designBoardRender();

@@ -203,7 +203,9 @@ def run(p):
     chip.click()
     p.wait_for_function("presetChipCard.innerText.includes('в этом браузере')")
     assert 'Проект в Истре' in card.inner_text() and 'в этом браузере' in card.inner_text()
-    card.locator('[data-act=design-save]').click()
+    assert not card.locator('[data-act=design-save]').count()
+    assert not p.is_visible('#dpSave')
+    card.locator('[data-act=close]').click()
     assert p.evaluate('activePresetId') == draft
     assert p.evaluate('Object.keys(designRecords()).length===1 && designRecords()[activePresetId].state.totalNum===160000')
     assert p.evaluate('!_пресеты[activePresetId] && !_очередь()[activePresetId]')

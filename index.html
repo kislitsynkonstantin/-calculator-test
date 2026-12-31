@@ -12757,13 +12757,13 @@ body.manager-sim .sim-roles input:checked + span{background:var(--green-mid);col
   </div>
 </div>
 
-<link rel="stylesheet" href="assets/design-workflow.css?v=96">
+<link rel="stylesheet" href="assets/design-workflow.css?v=96a">
 <script src="assets/design-parameters.js?v=93"></script>
 <script src="assets/design-contacts.js?v=77"></script>
-<script src="assets/design-cloud.js?v=96"></script>
-<script src="assets/design-workflow.js?v=96"></script>
-<script src="assets/design-journal.js?v=96"></script>
-<script src="assets/design-sharing.js?v=96"></script>
+<script src="assets/design-cloud.js?v=96a"></script>
+<script src="assets/design-workflow.js?v=96a"></script>
+<script src="assets/design-journal.js?v=96a"></script>
+<script src="assets/design-sharing.js?v=96a"></script>
 <script src="assets/design-chat.js?v=83"></script>
 <script>
 // ============================================================
@@ -31842,6 +31842,7 @@ function designSetStage(idx,amount){
   if (idx<last) setAmount(last, Math.max(0,total-st.amounts.slice(0,last).reduce((a,b)=>a+b,0)));
   ppПравкаРуками(1);
   designClearPaymentSelection();
+  пометитьПресетГрязным();
 }
 function openPaymentPlan() {
   if (currentTech==='design') {
@@ -32199,6 +32200,15 @@ function ppEditLabel(e, cid, idx) {
       style="width:100%;border:none;border-bottom:1px solid var(--border);outline:none;background:transparent;font-size:0.64rem;font-family:'Geologica',sans-serif;color:var(--gray-light);padding:0;margin-top:3px;display:block;"
       onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
       onblur="ppSaveLabel(${cid},${idx})">`;
+  if(currentTech==='design'){
+    const [label,sub]=el.querySelectorAll('input');
+    const original=p.label;
+    label.oninput=sub.oninput=()=>{
+      p.label=label.value||original;
+      p.sub=sub.value;
+      пометитьПресетГрязным();
+    };
+  }
   document.getElementById(`ppLabelInput_${cid}_${idx}`).focus();
   // Save on click outside
   function onOutsideClick(ev) {
@@ -36837,6 +36847,8 @@ let activePresetId = localStorage.getItem(ACTIVE_PRESET_KEY) || null;
 
 function setActivePreset(id) {
   activePresetId = id;
+  const createDesign=document.getElementById('dpSave');
+  if(createDesign)createDesign.hidden=!!id;
   // Закрыли подписанный пресет или открыли другой — каталог снова живой
   // (сверка после этого хода; раскладка нового пресета снимет его раньше).
   if (typeof _заморозка !== 'undefined' && _заморозка) setTimeout(сверитьЗаморозку, 0);
@@ -41993,7 +42005,11 @@ function пометитьПресетГрязным() {
   _presetDirty = true;
   updatePresetSaveBtn();
   clearTimeout(_автосейвТаймер);
-  _автосейвТаймер = setTimeout(автосохранитьПресет, АВТОСЕЙВ_ПАУЗА);
+  // В проектировании объединяем набор текста, завершённое поле пишем сразу.
+  if(currentTech==='design'){
+    const typing=document.activeElement?.matches('input:not([type=checkbox]):not([type=radio]),textarea');
+    _автосейвТаймер=setTimeout(DesignCloud.flush,typing?350:0);
+  }else _автосейвТаймер = setTimeout(автосохранитьПресет, АВТОСЕЙВ_ПАУЗА);
 }
 
 /* Отвязать расчёт от того места, куда он сохраняется: от своего пресета и от
@@ -44747,9 +44763,22 @@ function отрисоватьЗначокПресета() {
   } else if (режим === 'design') {
     const d = DesignShare.current(), label=d.remote?'Общий пресет':'Мой пресет';
     з.className = 'pchip pc-own';
-    з.innerHTML = '<button class="pc-body" type="button" aria-haspopup="dialog" aria-label="'+label+' — подробнее">'
-      + значокРазмером(designStorageIcon(d), 15) + '<span class="pc-lbl">'+label+'</span></button>';
-    з.querySelector('.pc-body').onclick = function (e) { e.stopPropagation(); переключитьКарточкуЗначка(); };
+    // Ответ автосохранения может прийти между нажатием на значок и отпусканием.
+    // Сохраняем узел кнопки, чтобы не потерять клик или клавиатурный фокус.
+    if(было!=='design' || !з.querySelector('.pc-body')){
+      з.innerHTML='<button class="pc-body" type="button" aria-haspopup="dialog"></button>';
+      з.querySelector('.pc-body').onclick = function (e) { e.stopPropagation(); переключитьКарточкуЗначка(); };
+    }
+    const button=з.querySelector('.pc-body');
+    button.dataset.ar=label+' — подробнее';
+    button.setAttribute('aria-label',button.dataset.ar);
+    const icon=значокРазмером(designStorageIcon(d),15);
+    if(button.dataset.icon!==icon){
+      button.dataset.icon=icon;
+      button.innerHTML=icon+'<span class="pc-lbl"></span>';
+    }
+    const caption=button.querySelector('.pc-lbl');
+    if(caption.textContent!==label)caption.textContent=label;
   } else if (режим === 'own') {
     // Свой пресет из «Моих»: значок места — тот же, что на кнопке «Пресеты»:
     // экран тёплым — ждёт связи, глобус — опубликован, облако с галочкой — в
@@ -52998,7 +53027,7 @@ function нажатиеВКарточке(e) {
     case 'later': закрытьКарточкуЗначка(); снятьНапоминаниеСохранить(); break;
     case 'prof-later': _профильПозже = true; закрытьКарточкуЗначка(); break;
     case 'prof-save': сохранитьПрофильИзМиниОкна(); break;
-    case 'dj-refresh': case 'dj-more': case 'dj-expand': DesignJournal.click(кн);break;
+    case 'dj-more': case 'dj-expand': DesignJournal.click(кн);break;
     case 'design-tab':
       designTab=кн.dataset.tab;
       заполнитьКарточкуЗначка();
@@ -53018,10 +53047,6 @@ function нажатиеВКарточке(e) {
       break;
     case 'design-shared':
       закрытьКарточкуЗначка(); openPresetPanel(); switchPresetTab('shared'); break;
-    case 'design-save':
-      закрытьКарточкуЗначка();
-      if (currentTech === 'design' && activePresetId && DesignParams.valid()) saveToPreset(activePresetId);
-      break;
     case 'save': {
       if (currentTech === 'design' && !DesignParams.valid()) { закрытьКарточкуЗначка(); return; }
       const { autoName } = данныеНовогоПресета();
