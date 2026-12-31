@@ -13,6 +13,8 @@ BRIDGE = """role=>{
   Object.assign(window._sbProfile,{role,is_active:true});
   const from=_sb.from.bind(_sb), rpc=_sb.rpc.bind(_sb);
   _sb.from=table=>{
+    if(table==='design_private_presets')return {select(){return this},eq(){return this},order(){return this},
+      range(start,end){return db(role,'privateList',{start,end})}};
     if(table==='design_shared_cards')return {select(){return this},order(){return this},
       range(){return db(role,'cards',{})}};
     if(table!=='design_shared_presets') return from(table);
@@ -24,7 +26,7 @@ BRIDGE = """role=>{
       }};
     return query;
   };
-  _sb.rpc=(method,args)=>['publish_design_preset','change_design_preset','send_design_message'].includes(method)
+  _sb.rpc=(method,args)=>['save_design_private','publish_design_preset','change_design_preset','send_design_message'].includes(method)
     ?db(role,method,args):rpc(method,args);
   applyUiStyle('blank',false);
 }"""

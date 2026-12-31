@@ -31,6 +31,7 @@ async function setup(db) {
       [id[role], role==='disabled'?'admin':role,'Имя','Пример',role!=='disabled']);
   }
   await db.exec(migration);
+  await db.exec(fs.readFileSync(__dirname + '/../sql/design_private.sql', 'utf8'));
   const as = async who => db.exec("reset role; set mock.uid='" + (id[who] || '') +
     "'; set role " + (who === 'anon' ? 'anon' : 'authenticated'));
   const query = async (sql, params=[]) => (await db.query(sql, params)).rows;
@@ -41,7 +42,11 @@ async function setup(db) {
   const change = async (row, action) =>
     (await query('select * from change_design_preset($1,$2,$3)',[row.id,row.revision,action]))[0];
   const list = () => query('select * from design_shared_presets order by short_code');
-  return {as,query,publish,change,list};
+  const privateList = ({start=0,end=999}={}) => query(
+    'select * from design_private_presets order by preset_id limit $1 offset $2', [end-start+1,start]);
+  const savePrivate = async a => (await query('select save_design_private($1,$2,$3,$4,$5) as revision',
+    [a.p_id,a.p_payload===null ? null : JSON.stringify(a.p_payload),a.p_revision,a.p_mutation,a.p_owner]))[0].revision;
+  return {as,query,publish,change,list,privateList,savePrivate};
 }
 
 async function check(db){
@@ -157,7 +162,7 @@ async function check(db){
 
 // Мост только для локальной проверки браузера. Вход принимает действия тестового сценария.
 async function browser(db) {
-  const {as,query,list}=await setup(db);
+  const {as,query,list,privateList,savePrivate}=await setup(db);
   await db.exec(fs.readFileSync(__dirname + '/../sql/design_chat.sql', 'utf8'));
   for await(const line of require('node:readline').createInterface({input:process.stdin})){
     const [who,method,a]=JSON.parse(line);
@@ -166,6 +171,8 @@ async function browser(db) {
       await as(who);
       let data;
       if(method==='select') data=await list();
+      else if(method==='privateList') data=await privateList(a);
+      else if(method==='save_design_private') data=await savePrivate(a);
       else if(method==='cards') data=await query('select * from design_shared_cards');
       else if(method==='chat') {
         const [project]=await query('select id from design_shared_presets where id=$1 and is_public',[a.id]);
@@ -183,7 +190,8 @@ async function browser(db) {
     }catch(e){console.log(JSON.stringify({error:{code:e.code,message:e.message}}));}
   }
 }
-(async () => {
+module.exports={setup,id,state};
+if (require.main === module) (async () => {
   const db = new PGlite();
   try { await (process.argv.includes('--browser')?browser(db):check(db)); } finally { await db.close(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });

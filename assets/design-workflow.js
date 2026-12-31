@@ -1,8 +1,8 @@
-// Личные проекты хранятся на устройстве. Публикация — отдельно от расчётов строительства.
+// Личные проекты сохраняются в облаке владельца. Публикация — отдельно от расчётов строительства.
 const designEl = id => document.getElementById(id);
 const designPrice = () => DesignParams.total();
 const designTitle = () => DesignParams.title();
-const designHint = 'До публикации пресет хранится в этом браузере. Используйте учебные данные.';
+const designHint = 'Личные пресеты сохраняются в облаке. Используйте учебные данные.';
 const designFields = ['clientName','contractNumber','contractDate'];
 const designProject = Object.assign(Array(12).fill(0), {_design:true});
 function designCalc() {
@@ -150,45 +150,20 @@ function designNewCode(p,records){
   return новыйКодПресета(p.state?.contractNumber,{..._пресеты,...records});
 }
 function designRecords(strict=false){
-  const key=designKey();
-  if(!key)return {};
-  let records;
-  try {
-    records=JSON.parse(localStorage.getItem(key)||'{}');
-    if (!records || typeof records!=='object'||Array.isArray(records))throw Error('Формат данных');
-  } catch(e){
+  try{return DesignCloud.records();}
+  catch(e){
     if(strict)throw e;
     console.warn('[design] read',e.name);
     return {};
   }
-  const valid=Object.fromEntries(Object.entries(records).filter(([id,p])=>
-    /^preset_[a-zA-Z0-9_-]+$/.test(id) && id===p?.id && p.state?.tech==='design'));
-  // Старые пресеты получают номер один раз без изменения названия, суммы и даты.
-  const seen=new Set(), missing=[];
-  for(const p of Object.values(valid)){
-    if(typeof p.localCode==='string' && /^\d{6}$/.test(p.localCode) && !seen.has(p.localCode))seen.add(p.localCode);
-    else missing.push(p);
-  }
-  if(missing.length){
-    try{
-      for(const p of missing)p.localCode=designNewCode(p,valid);
-      localStorage.setItem(key,JSON.stringify(records));
-    }catch(e){
-      if(strict)throw e;
-      for(const p of missing)delete p.localCode;
-      console.warn('[design] preset number',e.name);
-    }
-  }
-  return valid;
 }
 function designRemove(id){
-  const records=designRecords(true);
-  delete records[id];
-  if(designKey())localStorage.setItem(designKey(),JSON.stringify(records));
+  const p=designRecords(true)[id];
+  if(!p || p.signedAt || p.publication)return false;
+  DesignCloud.persist(id,null);
+  return true;
 }
 function designPersist(p,transition=false){
-  const key=designKey();
-  if(!key)throw Error('Для сохранения войдите в аккаунт');
   const records=designRecords(true);
   const old=records[p.id];
   if(old && !transition){
@@ -199,31 +174,29 @@ function designPersist(p,transition=false){
   const clean={id:p.id,localCode,name:p.name,savedAt:p.savedAt,state:p.state,starred:!!p.starred,designStage:p.designStage||'new',
     signedAt:p.signedAt||null,publication:p.publication||null};
   if(JSON.stringify(records[p.id])===JSON.stringify(clean))return;
-  records[p.id]=clean;
-  localStorage.setItem(key,JSON.stringify(records));
+  DesignCloud.persist(p.id,clean);
 }
 function designStore(name,state,id,quiet=false){
   try{
     const existing=id && designRecords()[id];
     if(id && !existing)return;
     if(existing?.signedAt || DesignShare.current()?.remote)return;
-    const p={...existing,id:id||'preset_design_'+Date.now(),state,savedAt:state.savedAt};
+    const p={...existing,id:id||'preset_design_'+crypto.randomUUID(),state,savedAt:state.savedAt};
     p.name=имяПриСохраненииНомера({name},state.contractNumber);
     designPersist(p);
     clearTimeout(_автосейвТаймер);
     _presetDirty=false;
     if(activePresetId!==p.id)setActivePreset(p.id);
     designEl('dpSave').textContent='Сохранить изменения';
-    designEl('designStatus').textContent=p.publication ? 'Изменения сохранены в браузере. Обновите пресет в «Общих».' : designReady(state)
-      ? 'Сохранено в этом браузере · На доске проектирования'
-      : 'Черновик сохранён в этом браузере. Заполните данные договора для доски.';
+    designEl('designStatus').textContent=DesignCloud.status(p);
     if(designEl('presetChipCard')?.classList.contains('show'))заполнитьКарточкуЗначка();
     if(доскаОткрыта() && window.designBoardActive)designBoardRender();
-    if(!quiet)showToast('Пресет сохранён в этом браузере');
+    if(!quiet)showToast(DesignCloud.status(p));
     if(designEl('presetPanel').classList.contains('open')) renderPresetList();
     return p.id;
   }catch(e){
-    designEl('designStatus').textContent='Не удалось сохранить проект в этом браузере.';
+    _presetDirty=true;
+    designEl('designStatus').textContent='Проект не сохранён. Проверьте доступ и свободное место в браузере.';
     showToast(designEl('designStatus').textContent);
     console.warn('[design] save',e.name);
   }
@@ -263,7 +236,7 @@ function designBoardSwitch(enabled,opening=false){
   свернутьПоискДоски(false);
   if(enabled){
     if(currentTech==='design' && activePresetId && _presetDirty)автосохранитьПресет();
-    DesignShare.load();
+    DesignCloud.sync().then(()=>DesignShare.load());
   }
   if(!opening){
     отрисоватьДоску();
@@ -283,7 +256,7 @@ function designBoardRender(){
   root.replaceChildren(tabs,cols);
   if (DesignShare.unavailable()) {
     const note=document.createElement('p');
-    note.className='dsk-auto';note.textContent='Общие проекты недоступны. Показаны сохранённые в этом браузере.';
+    note.className='dsk-auto';note.textContent='Общие проекты недоступны. Показаны личные проекты.';
     root.prepend(note);
   }
   for(const [key,title] of Object.entries(designStagesList)){
@@ -308,7 +281,7 @@ function designBoardRender(){
         .forEach((text,i)=>open.children[i].textContent=text);
       const meta=document.createElement('span');
       meta.className='dsk-sub';
-      meta.textContent=[p.signedAt?'Подписан':'',DesignShare.sharedStatus(p)||'В этом браузере',p.author||'',кодКрасиво(p.localCode||'')].filter(Boolean).join(' · ');
+      meta.textContent=[p.signedAt?'Подписан':'',DesignShare.sharedStatus(p)||DesignCloud.status(p),p.author||'',кодКрасиво(p.localCode||'')].filter(Boolean).join(' · ');
       open.append(meta);
       open.onclick=()=>{ if(p.remote)DesignShare.open(p.id);else {закрытьДоску();loadPreset(p.id);} };
       if (DesignShare.allowed(p)){

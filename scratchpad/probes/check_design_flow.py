@@ -201,6 +201,7 @@ def run(p):
     assert p.evaluate('!designReady(designRecords()[activePresetId].state)')
     p.fill('#dpArea', '64')
     chip.click()
+    p.wait_for_function("presetChipCard.innerText.includes('в этом браузере')")
     assert 'Проект в Истре' in card.inner_text() and 'в этом браузере' in card.inner_text()
     card.locator('[data-act=design-save]').click()
     assert p.evaluate('activePresetId') == draft
@@ -212,7 +213,8 @@ def run(p):
         if (d.localCode !== code || d.shortCode || d.sharedId || buildMyPresetCopyText(d.id,code) !== code) return false;
         const old = {...d, id:'preset_legacy'};
         delete old.localCode;
-        localStorage.setItem(designKey(), JSON.stringify({...records, [old.id]:old}));
+        localStorage.setItem(designKey(), JSON.stringify({[old.id]:old}));
+        DesignCloud.clear();
         const added = designRecords()[old.id], again = designRecords()[old.id];
         designRemove(old.id);
         return added.localCode.length === 6 && added.localCode !== code && added.localCode === again.localCode &&

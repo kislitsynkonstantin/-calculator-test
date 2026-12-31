@@ -64,16 +64,8 @@ body.tech-design #techTitle{color:inherit;font-style:normal}
 .design-secondary button{min-height:36px}
 .design-secondary [data-act=design-sign]{padding:5px 12px;border:1px solid var(--pc-rule);border-radius:8px;color:var(--pc-ink)}
 #presetChipCard.design-mini .design-secondary + .design-secondary{margin:0}
-#presetChipCard.design-mini .pc-foot .pc-star{flex:0 0 40px}
-#presetChipCard.design-mini .pc-foot [data-act=design-publish]{padding:0 6px}
-@media(max-width:359px){
-  #presetChipCard.design-mini .pc-foot{gap:5px}
-  #presetChipCard.design-mini .pc-foot button{font-size:.69rem}
-  #presetChipCard.design-mini .pc-foot .pc-star{flex-basis:32px;padding:0}
-}
-#presetChipCard.design-mini .pc-foot{display:flex;flex-wrap:wrap;flex:none;gap:8px}
-#presetChipCard.design-mini .pc-foot button:not(.pc-star){flex:1 1 auto}
-#presetChipCard.design-mini .pc-foot button{min-height:38px}
+#presetChipCard.design-mini .pc-foot{flex:none}
+#presetChipCard.design-mini .pc-foot .pc-pri{white-space:normal;height:auto;min-height:36px;line-height:1.2}
 #boardPanel.show-design .dsk-bar{flex-wrap:wrap}
 #designBoard .dsk-tabs{position:relative}
 #designBoard .dsk-foot:empty,.tech-design.design-view #dpSave{display:none}

@@ -58,7 +58,7 @@ const DesignShare = (() => {
       lock(!!(p?.remote || p?.signedAt));
       if (p) {
         const state=p.signedAt?'Подписан':designReady(p.state)?'На доске проектирования':'Черновик';
-        designEl('designStatus').textContent=[sharedStatus(p)||'Сохранён в этом браузере',state,
+        designEl('designStatus').textContent=[p.remote?'Общий пресет':DesignCloud.status(p),sharedStatus(p),state,
           p.remote?'Только просмотр':''].filter(Boolean).join(' · ');
       }
       отрисоватьЗначокПресета();
@@ -78,7 +78,7 @@ const DesignShare = (() => {
       savedAt:source ? source.savedAt : row.state.savedAt
     } : null;
     designPersist({...p,publication,localCode:row.short_code,designStage:row.stage,
-      ...(row.signed_at && row.state.design ? {state:{...row.state,contactId:p.state.contactId},name:row.name,signedAt:row.signed_at} : {})},true);
+      ...(row.signed_at && row.state.design ? {state:p.signedAt?p.state:{...row.state,contactId:p.state.contactId},name:row.name,signedAt:row.signed_at} : {})},true);
   }
   async function load() {
     const who=account();
@@ -252,6 +252,9 @@ const DesignShare = (() => {
     unavailable:()=>failed && owner===account()};
 })();
 
+function designStorageIcon(p) {
+  return DesignCloud.pending(p) ? ЗНАЧОК_В_БРАУЗЕРЕ : p.publication ? ЗНАЧОК_ДЛЯ_ВСЕХ : ЗНАЧОК_В_БАЗЕ;
+}
 let designTab='p';
 function designCard(p) {
   const s=p.state, d=s.design, ready=designReady(s), missing=designMissing(s);
@@ -287,8 +290,9 @@ function designCard(p) {
       (p.author?line('Автор',p.author):'')+(p.publication?line('Публикация',status):'')+
       (p.signedAt?line('Договор подписан',when(p.signedAt)):'')+line('Этап',ready?designStagesList[designColumn(p)]:'Черновик');
   } else {
-    body='<div class="pc-stl">'+значокРазмером(p.publication?ЗНАЧОК_ДЛЯ_ВСЕХ:ЗНАЧОК_В_БРАУЗЕРЕ,14)+
-      (p.remote?'Общий · '+e(p.author):status||'Сохранён в этом браузере')+'</div>'+
+    const saved=p.remote?'Общий · '+e(p.author):DesignCloud.pending(p)?DesignCloud.status(p):
+      'Сохранён <b>'+e(датаКарточки(p.savedAt))+'</b><i aria-hidden="true">·</i>'+(status||'в «Общих» нет');
+    body='<div class="pc-stl">'+значокРазмером(designStorageIcon(p),14)+'<span>'+saved+'</span></div>'+
       title('Стоимость проекта')+'<div class="design-amount"><strong>'+fmt(s.totalNum)+'</strong>'+board+'</div>'+
       title('Проектирование')+line('Объект',(d.building==='Другое'?d.other:d.building)+' · '+d.area+' м²')+
       line('Технология',d.technology)+line('Проект',d.kind)+line('Заказчик',s.client)+
@@ -299,11 +303,11 @@ function designCard(p) {
     if(!locked)body+='<div class="design-secondary">'+button('save','Сохранить')+
       (sign && !p.publication?button('sign','Подписан'):'')+'</div>';
     if(p.publication && !p.signedAt && DesignShare.admin())body+='<div class="design-secondary">'+button('retract','Снять с публикации')+'</div>';
-    if(!p.remote && (!p.publication||changed))foot+=button('publish',changed?'Обновить в общих':'Опубликовать','pc-pri');
+    if(!p.remote && (!p.publication||changed))foot+=button('publish',changed?'Обновить в общих':значокРазмером(ЗНАЧОК_ДЛЯ_ВСЕХ,14)+'Опубликовать','pc-pri');
     if(sign && p.publication)foot+=button('sign','Подписан','pc-pri');
     if(!foot)foot+=ready?button('board','На доску','pc-pri'):button('shared','Общие','pc-pri');
     if(!p.remote)foot+='<button type="button" data-act="design-star" aria-label="Избранное" aria-pressed="'+!!p.starred+'" class="pc-star">'+звездаЗначка(p.starred)+'</button>';
-    foot+=button('list','Все пресеты');
+    foot+=кнопкаВсехПресетов();
   }
   return header+'<div role="tabpanel" aria-labelledby="pcTab-'+designTab+'" class="pc-pane on">'+body+'</div>'+
     (foot?'<div class="pc-row pc-foot">'+foot+'</div>':'');

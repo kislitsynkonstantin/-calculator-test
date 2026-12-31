@@ -69,7 +69,7 @@ const _sb = supabase.createClient(_SB_URL, _SB_KEY, {
         }
         return Promise.resolve(Response.json({message:isManagerSim() ? 'Недоступно в режиме менеджера' : 'Недоступно в режиме имитации'}, {status:403}));
       }
-      const расчёт = /\/rest\/v1\/(design_shared_cards|design_shared_presets|preset_links|presets|preset_approvals|rpc\/(get_preset_by_code|preset_board|preset_frozen_get))(?:[?]|$)/.test(url);
+      const расчёт = /\/rest\/v1\/(design_private_presets|design_shared_cards|design_shared_presets|preset_links|presets|preset_approvals|rpc\/(get_preset_by_code|preset_board|preset_frozen_get))(?:[?]|$)/.test(url);
       return fetch(input, расчёт ? { ...init, cache: 'no-store' } : init);
     }
   },
@@ -12757,11 +12757,12 @@ body.manager-sim .sim-roles input:checked + span{background:var(--green-mid);col
   </div>
 </div>
 
-<link rel="stylesheet" href="assets/design-workflow.css?v=83">
+<link rel="stylesheet" href="assets/design-workflow.css?v=95">
 <script src="assets/design-parameters.js?v=93"></script>
 <script src="assets/design-contacts.js?v=77"></script>
-<script src="assets/design-workflow.js?v=93"></script>
-<script src="assets/design-sharing.js?v=83"></script>
+<script src="assets/design-cloud.js?v=94"></script>
+<script src="assets/design-workflow.js?v=94"></script>
+<script src="assets/design-sharing.js?v=95"></script>
 <script src="assets/design-chat.js?v=83"></script>
 <script>
 // ============================================================
@@ -29360,7 +29361,7 @@ function панельОрдера(хозяин) {
   п.innerHTML = '<div class="payment-header"><div class="ко-ряд"><span class="ко-м">Документ</span><div class="ко-сег" role="group" aria-label="Документ">'
     + '<button type="button" data-payment-mode="invoice" aria-pressed="' + счёт + '">Счёт</button>'
     + '<button type="button" data-payment-mode="cash" aria-pressed="' + !счёт + '">Приходник</button></div></div>'
-    + (!счёт && currentTech==='design' ? '<p class="payment-note" role="status">Тестовый номер хранится в этом браузере и не резервируется в кассовой книге.</p>' : '')
+    + (!счёт && currentTech==='design' ? '<p class="payment-note" role="status">Тестовый номер сохраняется в пресете и не резервируется в кассовой книге.</p>' : '')
     + (счёт && defaultPaymentMode() === 'cash'
       ? '<p class="payment-note" role="status"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.2"/></svg>'
         + '<span>В расчёте отмечено «За наличные». При выборе счёта цена не меняется.</span></p>'
@@ -34078,7 +34079,7 @@ async function switchTech(код, опц) {
   checkedOptions = {};
   _парнаяБыла = null;
   if (код === 'steam') ПАР = парНачало();
-  if (код === 'design') { DesignParams.init(); DesignParams.reset(); }
+  if (код === 'design') { DesignParams.init(); DesignParams.reset(); DesignCloud.sync(); }
   try { setActivePreset(null); } catch (e) {}
   try { clearAppliedKit(); } catch (e) {}
   // Снимки принадлежат расчёту, а смена технологии начинает расчёт заново:
@@ -36876,6 +36877,7 @@ function обновитьТочкуПресета() {
 }
 
 function openPresetPanel() {
+  DesignCloud.sync();
   closeSideNav();
   const si = document.getElementById('presetSearchInput');
   if (si) si.value = '';
@@ -41806,8 +41808,7 @@ function saveAllPresets(presets) {
   const all = Object.assign({}, presets || {});
   for (const [id,preset] of Object.entries(all)) {
     if (preset?.state?.tech !== 'design') continue;
-    designPersist(preset);
-    delete all[id];
+    delete all[id]; // Личные проекты записываются отдельно, без перезаписи устаревшим списком.
   }
   _пресеты = all;
   return true;
@@ -41952,7 +41953,8 @@ async function togglePresetStar(id) {
   if (!presets[id]) return;
   const было = !!presets[id].starred;
   presets[id].starred = !было;
-  saveAllPresets(presets);
+  if (техПресета(presets[id])==='design') designPersist(presets[id]);
+  else saveAllPresets(presets);
   renderPresetList();
   if (_presetTab === 'search') renderGlobalSearch();
   if (техПресета(presets[id])==='design'||!_sb||!_sbUser) return;
@@ -42201,14 +42203,14 @@ function значокОбщего(sp, свой) {
 
 function значокХранения(p) {
   const проектирование = техПресета(p) === 'design';
-  if (проектирование && p.publication) return значокОбщего(p,true);
-  const здесь = проектирование || вОчереди(p.id);
+  const здесь = проектирование ? DesignCloud.pending(p) : вОчереди(p.id);
+  if (проектирование && p.publication && !здесь) return значокОбщего(p,true);
   // Опубликованный пресет получает тот же глобус, что на «Общих», вместо облака
   // и вместо метки «Опубл.»: состояние читается одним значком. Монитор важнее
   // глобуса — пока пресет не дошёл до базы, он не опубликован по-настоящему
   // (Константин, 26.09.2026).
   if (!здесь && p.publishedAs) return значокОбщего(p, true);
-  const слова = проектирование ? 'Сохранён только в этом браузере. Номер доступен только здесь.'
+  const слова = проектирование ? DesignCloud.status(p)
     : здесь ? 'Сохранён только в этом браузере — уйдёт в базу, когда появится связь' : 'Сохранён в базе';
   return `<button type="button" class="pst${здесь ? ' loc' : ''}" aria-label="${слова}" onclick="event.stopPropagation();подсказкаХранения(this)">`
     + (здесь ? ЗНАЧОК_В_БРАУЗЕРЕ : ЗНАЧОК_В_БАЗЕ) + `<span class="pst-tip">${слова}</span></button>`;
@@ -42470,7 +42472,7 @@ async function renderCodeList() {
     }
     const local = Object.values(designRecords()).find(p => p.localCode === код);
     if (local) {
-      list.innerHTML = '<div class="preset-section-label">В этом браузере — 1</div>' + makeCard(local);
+      list.innerHTML = '<div class="preset-section-label">Мои пресеты — 1</div>' + makeCard(local);
       return;
     }
     list.innerHTML = заглушкаЗагрузкиСписка('Поиск по коду…');
@@ -42815,11 +42817,11 @@ async function deletePreset(id) {
   const name = p ? p.name : '';
   const isPublished = !!p?.publishedAs;
   const sharedId = p?.sharedId;
-  const msg = isPublished
+  const msg = техПресета(p)==='design' ? `«${name}» будет удалён из личных пресетов на всех устройствах.` : isPublished
     ? `«${name}» будет удалён из браузера и снят с публикации у всех.`
     : `«${name}» будет удалён из браузера.`;
   showConfirmDialog('Удалить пресет?', msg, async () => {
-    if(техПресета(p)==='design')designRemove(id);
+    if(техПресета(p)==='design' && !designRemove(id))return;
     delete presets[id];
     saveAllPresets(presets);
     // Удалили открытый пресет — расчёт на экране остаётся, но больше никуда
@@ -44688,7 +44690,7 @@ function значокКнопкиПресетов() {
     if (открытПоКоду(sp)) { вид = 'по-коду'; svg = ЗНАЧОК_В_БАЗЕ; слова = 'Открыт пресет по коду — только просмотр'; }
   } else if (activePresetId) {
     let p = null; try { p = loadAllPresets()[activePresetId]; } catch (e) {}
-    const здесь = p?.state?.tech === 'design' ? !p.publication : вОчереди(activePresetId);
+    const здесь = p?.state?.tech === 'design' ? DesignCloud.pending(p) : вОчереди(activePresetId);
     if (!здесь && p && (p.publishedAs || p.publication)) { вид = 'свой-общий'; svg = ЗНАЧОК_ДЛЯ_ВСЕХ; слова = 'Открыт ваш опубликованный пресет'; }
     else if (здесь) { вид = 'браузер'; svg = ЗНАЧОК_В_БРАУЗЕРЕ; слова = 'Открыт пресет, сохранённый пока только в этом браузере'; }
     else { вид = 'база'; svg = ЗНАЧОК_В_БАЗЕ; слова = 'Открыт пресет, сохранённый в базе'; }
@@ -44741,7 +44743,7 @@ function отрисоватьЗначокПресета() {
     const d = DesignShare.current(), label=d.remote?'Общий пресет':'Мой пресет';
     з.className = 'pchip pc-own';
     з.innerHTML = '<button class="pc-body" type="button" aria-haspopup="dialog" aria-label="'+label+' — подробнее">'
-      + значокРазмером(d.publication?ЗНАЧОК_ДЛЯ_ВСЕХ:ЗНАЧОК_В_БРАУЗЕРЕ, 15) + '<span class="pc-lbl">'+label+'</span></button>';
+      + значокРазмером(designStorageIcon(d), 15) + '<span class="pc-lbl">'+label+'</span></button>';
     з.querySelector('.pc-body').onclick = function (e) { e.stopPropagation(); переключитьКарточкуЗначка(); };
   } else if (режим === 'own') {
     // Свой пресет из «Моих»: значок места — тот же, что на кнопке «Пресеты»:
@@ -45060,13 +45062,16 @@ function низПресетаКарточки(о) {
   const н = панельПресетаБезПодписи(о).низ;
   return н ? '<div class="pc-row pc-foot">' + н + '</div>' : '';
 }
+function кнопкаВсехПресетов() {
+  return '<button type="button" class="pc-all" data-act="all">' + ЗНАЧОК_СПИСОК + 'Все пресеты</button>';
+}
 function панельПресетаБезПодписи(о) {
   const звездаВкл = о.где === 'мои' ? !!(о.p && о.p.starred) : _sharedStars.has(о.код);
   const звезда = '<button type="button" class="pc-star" data-act="star" aria-pressed="' + звездаВкл + '" title="' + (звездаВкл ? 'Убрать из избранных' : 'В избранные') + '">'
     // Подписи у звезды нет ни у одного пресета: у чужого рядом встала «Сохранить
     // себе», и три кнопки с подписями в низ карточки не помещались.
     + звездаЗначка(звездаВкл) + '</button>';
-  const все = '<button type="button" class="pc-all" data-act="all">' + ЗНАЧОК_СПИСОК + 'Все пресеты</button>';
+  const все = кнопкаВсехПресетов();
   const разрешённаяПравка = window._sbProfile?.role === 'specialist'
     ? 'Доступны реквизиты, визуализация и планировка'
     : 'Открыт для правки — изменения сохраняются';
@@ -52729,7 +52734,7 @@ function начатьПравкуИмени(target,code,id=target.dataset.rename
         const prefix=/^\d+$/.test(no) ? '#'+no+' ' : previous.slice(0,previous.length-base.length);
         p.name=prefix+title;
         p.savedAt=new Date().toISOString();
-        saveAllPresets(all);
+        if(техПресета(p)==='design') designPersist(p); else saveAllPresets(all);
         close();
         if(_sbUser && техПресета(p)!=='design') await sbSavePreset(p);
         return;
@@ -53005,10 +53010,6 @@ function нажатиеВКарточке(e) {
       break;
     case 'design-shared':
       закрытьКарточкуЗначка(); openPresetPanel(); switchPresetTab('shared'); break;
-    case 'design-list':
-      закрытьКарточкуЗначка();
-      openPresetPanel();
-      break;
     case 'design-save':
       закрытьКарточкуЗначка();
       if (currentTech === 'design' && activePresetId && DesignParams.valid()) saveToPreset(activePresetId);
@@ -53045,7 +53046,12 @@ function нажатиеВКарточке(e) {
     // Список открывается на самом пресете, как по кнопке «Активный»: нужная
     // вкладка, снятый фильтр, прокрутка и подсветка карточки (Константин,
     // 27.09.2026: «по кнопке „Все пресеты“ должен перекидывать на текущий»).
-    case 'all': закрытьКарточкуЗначка(); openPresetPanel(); scrollToActivePreset(); break;
+    case 'all':
+      закрытьКарточкуЗначка();
+      openPresetPanel();
+      if (DesignShare.current()?.remote) switchPresetTab('shared');
+      else scrollToActivePreset();
+      break;
     case 'publish': if (о && о.id) publishPreset(о.id, 'public'); break;
     case 'copy-mine': закрытьКарточкуЗначка(); сохранитьОбщийСебе(); break;
     case 'lock': if (о && о.код) togglePresetLock(о.код, true); break;
@@ -54157,7 +54163,7 @@ function showAuthError(msg, type = 'error') {
 }
 
 async function sbSignOut() {
-  DesignShare.clear();
+  DesignCloud.signOut();
   resetManagerSim();
   try {
     const { error } = await Promise.race([
@@ -54188,7 +54194,10 @@ function updateAuthUI() {
 }
 
 async function sbSavePreset(preset, отпечаток = '') {
-  if (preset?.state?.tech === 'design') return true;
+  if (preset?.state?.tech === 'design') {
+    designPersist(preset);
+    return DesignCloud.sync(false);
+  }
   // Возвращает, легла ли строка в базу: пресеты хранятся там. Не легла — пресет
   // встаёт в очередь в браузере и уйдёт в базу, когда появится связь.
   if (!preset) return false;
@@ -55206,10 +55215,11 @@ async function sbSyncPresets(silent = false) {
     // Очередь в браузере — сохранённое без связи и старая копия пресетов —
     // уходит в базу и снимается оттуда по мере подтверждения.
     await выгрузитьОчередь();
+    const designSynced=await DesignCloud.sync();
     renderPresetList();
     localStorage.setItem('sb_last_sync', new Date().toISOString());
-    updateSyncIndicator('synced');
-    if (!silent) showToast('Пресеты синхронизированы');
+    updateSyncIndicator(designSynced?'synced':'local');
+    if (!silent) showToast(designSynced?'Пресеты синхронизированы':'Не удалось синхронизировать проекты. Повторите позже.');
     // Refresh preset_links to update shortCode/publishedAs flags
     if (_sb && _sbUser) {
       // Замок и дата нужны тут же: по ним выбирается строка пресета и решается,
@@ -55307,7 +55317,7 @@ let _sbInitialSession = false;
 _sb.auth.onAuthStateChange(async (event, session) => {
   if (_sbUser?.id !== session?.user?.id) {
     уведомленияСверху.clear();
-    if (_sbUser?.id) { resetManagerSim(); window._sbProfile = null; }
+    if (_sbUser?.id) { DesignCloud.signOut(); resetManagerSim(); window._sbProfile = null; }
   }
   _sbUser = session?.user || null;
   updateAuthUI();
