@@ -86,8 +86,37 @@ def check_design_scope(p):
         p.click('#'+field)
         p.click('#'+field+str(index))
 
+    # v2.5 #93. Ниже прежнего порога 64 м² проверяем именно автоматические ставки.
+    p.fill('#dpArea', '42')
+
+    def check_rate(rate):
+        assert ''.join(p.input_value('#dpRate').split()) == str(rate)
+        assert ''.join(p.input_value('#dpAmount').split()) == str(rate * 42)
+        assert p.evaluate('designPrice()') == rate * 42
+        assert p.evaluate('ppState[1].amounts') == [rate * 21, rate * 42 // 4, rate * 42 // 4]
+        assert p.evaluate('designPlanBalanced()')
+
+    p.click('#dpAuto')
+    check_rate(2500)
+    # У бруса разбрусовка входит в стоимость конструктивного раздела.
+    p.uncheck('#dpSection2 input')
+    check_rate(2500)
+    p.check('#dpSection2 input')
+    check_rate(2500)
     choose('dpTechnology', 1)  # Каркас
+    check_rate(2500)
+    choose('dpKind', 2)
+    check_rate(500)
+    p.check('#dpSection3 input')
+    check_rate(1000)
+    p.uncheck('#dpSection1 input')
+    check_rate(500)  # Только сети
+    p.check('#dpSection4 input')
+    check_rate(1000)
+    p.uncheck('#dpSection3 input')
+    check_rate(500)  # Только электрика
     choose('dpKind', 0)
+    check_rate(600)
     sketch = p.locator('#dpSketch')
     assert p.locator('#dpParts .dp-part:visible').count() == 1
     items = sketch.locator('li:visible').all_text_contents()
@@ -97,7 +126,7 @@ def check_design_scope(p):
     p.fill('#dpSteps [data-stage=sketch]', '12')
     p.locator('#dpSteps [data-stage=sketch]').blur()
     saved = p.evaluate('designSnapshot()')
-    assert saved['design']['selected'] == []
+    assert saved['design']['selected'] == [] and saved['totalNum'] == 126000
     sketch.locator('button').click()
     assert not sketch.locator('ul').is_visible()
     sketch.locator('button').press('Enter')
@@ -105,6 +134,7 @@ def check_design_scope(p):
     assert p.evaluate('DesignParams.snapshot()') == saved['design']
 
     choose('dpKind', 1)
+    check_rate(1000)
     assert not sketch.is_visible() and p.evaluate('DesignParams.snapshot().selected') == [0]
     assert p.locator('#dpParts .dp-part:visible').count() == 4
     p.click('#dpSection0 button')
@@ -144,12 +174,12 @@ def run(p):
     for building, old_name, name in [('Дом','Скрытое имя','Дом'), ('Другое','Мастерская','Мастерская'), ('Баня','','Баня')]:
         p.evaluate('''([building, other]) => DesignParams.restore({...DesignParams.snapshot(), building, other})''',
                    [building, old_name])
-        assert p.input_value('#dpOther') == name and p.evaluate('designPrice()') == 220000
+        assert p.input_value('#dpOther') == name and p.evaluate('designPrice()') == 160000
         assert p.evaluate('DesignParams.snapshot().building') == building
     p.fill('#dpOther', 'Летняя кухня')
     assert p.evaluate('designTitle()').startswith('Летняя кухня · ')
     assert p.locator('#dpOther').evaluate('n=>getComputedStyle(n).outlineStyle') == 'none'
-    assert p.evaluate('designPrice()') == 220000
+    assert p.evaluate('designPrice()') == 160000
     chip = p.locator('#presetChip .pc-body')
     card = p.locator('#presetChipCard')
     assert chip.is_visible() and chip.inner_text() == 'Не сохранён'
@@ -174,7 +204,7 @@ def run(p):
     assert 'Проект в Истре' in card.inner_text() and 'в этом браузере' in card.inner_text()
     card.locator('[data-act=design-save]').click()
     assert p.evaluate('activePresetId') == draft
-    assert p.evaluate('Object.keys(designRecords()).length===1 && designRecords()[activePresetId].state.totalNum===220000')
+    assert p.evaluate('Object.keys(designRecords()).length===1 && designRecords()[activePresetId].state.totalNum===160000')
     assert p.evaluate('!_пресеты[activePresetId] && !_очередь()[activePresetId]')
     # Локальный код копируется без ссылки. Старый пресет получает свой номер ровно один раз.
     assert p.evaluate("""code => {
@@ -221,7 +251,7 @@ def run(p):
     }""", code)
     # Цена за м² — отдельная ставка. Значение, вычисленное из итога, не активирует её.
     rate = p.locator('#dpRate')
-    assert ''.join(rate.input_value().split()) == '3437,5'
+    assert ''.join(rate.input_value().split()) == '2500'
     rate.fill('4 312,50')
     assert p.evaluate('''() => {
         const [active, other] = [...document.querySelectorAll('.dp-price')].map(n => getComputedStyle(n));
@@ -266,13 +296,27 @@ def run(p):
     assert ''.join(rate.input_value().split()) == '4000'
     assert p.evaluate('DesignParams.snapshot().rateKop === null')
     p.click('#dpAuto')
-    assert p.evaluate('designPrice()') == 260250
+    assert p.evaluate('designPrice()') == 188750
     p.fill('#dpArea', '42')
-    assert not rate.input_value()
+    assert ''.join(rate.input_value().split()) == '2500'
+    assert p.evaluate('designPrice()') == 105000
     rate.fill('4250.25')
     rate.blur()
     assert p.evaluate('designPrice()') == 178511
     check_design_scope(p)
+    p.evaluate('designReset({})')
+    # Прежняя автоматическая цена и доли платежей должны пережить открытие пресета.
+    p.evaluate('''() => {
+        const old = designSnapshot();
+        old.totalNum = 220000;
+        Object.assign(old.ppState[1], {база:220000, amounts:[110000,55000,55000]});
+        designRestore(old);
+    }''')
+    assert p.evaluate('designPrice()') == 220000
+    assert p.evaluate('ppState[1].amounts') == [110000,55000,55000]
+    p.click('#dpAuto')
+    assert p.evaluate('designPrice()') == 160000
+    assert p.evaluate('ppState[1].amounts') == [80000,40000,40000]
     p.evaluate('designReset({})')
     assert chip.inner_text() == 'Не сохранён'
     assert not p.is_visible('#dcAttached')
@@ -295,12 +339,12 @@ def run(p):
     assert normal == search.evaluate('n=>getComputedStyle(n.parentElement).borderBottomColor')
     p.click('#dcClose')
     p.fill('#dpArea', '65')
-    assert p.evaluate('ppState[1].amounts') == [111750, 55875, 55875]
+    assert p.evaluate('ppState[1].amounts') == [81250, 40625, 40625]
     p.fill('#dpAmount', '310000')
     p.locator('#dpAmount').blur()
     assert p.evaluate('designPrice()') == 310000
     p.click('#dpAuto')
-    assert p.evaluate('designPrice()') == 223500
+    assert p.evaluate('designPrice()') == 162500
     p.fill('#dpSteps input[data-stage=ar]', '18')
     p.fill('#contractDate', '2026-12-06')
     p.click('#btnContractData')
@@ -354,12 +398,12 @@ def run(p):
     p.click('#ppPanel [onclick^=ppReset]')
     assert not p.evaluate('designPlanBalanced()')
     p.click('#ppPanel [onclick^=ppDistribute]')
-    assert p.evaluate('ppState[1].amounts') == [111750,55875,55875]
+    assert p.evaluate('ppState[1].amounts') == [81250,40625,40625]
     for i, value in enumerate(['40','35']):
         part = p.locator(f'#pprow_1_{i} .pp-pct')
         part.fill(value)
         part.blur()
-    assert p.evaluate('ppState[1].amounts') == [89400,78225,55875]
+    assert p.evaluate('ppState[1].amounts') == [65000,56875,40625]
     p.evaluate('closePaymentPlan()')
     p.fill('#contractNumber', '12345679')
     p.evaluate('автосохранитьПресет()')
@@ -371,9 +415,9 @@ def run(p):
     assert chip.inner_text() == 'Мой пресет'
     assert p.input_value('#dpSteps input[data-stage=ar]') == '18'
     assert p.evaluate('DesignContacts.snapshot()') == contact
-    assert p.evaluate('designPrice()') == 223500
+    assert p.evaluate('designPrice()') == 162500
     assert p.evaluate('invoiceAccess() && !markAccess("contract")')
-    assert p.evaluate('invoiceModel().total') == 89400
+    assert p.evaluate('invoiceModel().total') == 65000
     p.click('#printPreviewWrap')
     p.wait_for_selector('#invoicePanel')
     # Размер листа должен меняться и после завершения начальной загрузки.
@@ -393,7 +437,13 @@ def run(p):
     assert p.evaluate('previewEntity') == 'cash'
     assert p.evaluate("документыКомплекта().filter(x=>x.можно).map(x=>x.к)") == ['cash']
     assert '12345679-ПР' in p.evaluate('htmlОткрытогоДокумента()')
-    assert p.evaluate('платежиОрдера()[0].amount') == 89400
+    assert p.evaluate('платежиОрдера()[0].amount') == 65000
+    # Сверяем оба отпечатка КО-1 с первым этапом плана, включая сумму прописью.
+    cash = p.frame_locator('#contractPreviewDoc iframe').locator('.ko')
+    assert ''.join(cash.locator('.pko .acc td:nth-child(6)').inner_text().split()) == '65000-00'
+    assert ''.join(cash.locator('.rc .rub .fv').first.inner_text().split()) == '65000'
+    for side in ('.pko', '.rc'):
+        assert 'Шестьдесят пять тысяч' in cash.locator(side).inner_text()
     assert p.evaluate('суммаПрописью(10**12)') == 'Один триллион'
     for width in (320, 390, 834, 1440, 390):
         p.set_viewport_size({'width': width, 'height': 844})
@@ -422,12 +472,12 @@ def run(p):
     p.evaluate("switchTech('steam',{вЖурнал:true})")
     assert p.evaluate("currentTech==='steam' && !document.body.classList.contains('tech-design')")
     p.evaluate('id=>loadPreset(id)', key)
-    assert p.evaluate('invoiceModel().total') == 89400
+    assert p.evaluate('invoiceModel().total') == 65000
     assert p.evaluate("paymentMode()==='cash' && _ордер.номер==='817'")
     p.fill('#dpArea', '66')
-    assert p.evaluate('ppState[1].amounts') == [113500, 56750, 56750]
+    assert p.evaluate('ppState[1].amounts') == [82500, 41250, 41250]
     p.evaluate('designSyncPlan([0,50,50])')
-    assert p.evaluate('invoiceModel().total') == 113500
+    assert p.evaluate('invoiceModel().total') == 82500
     assert p.evaluate('_ордер.отмечены[1]') == [2]
     p.evaluate('_ордер.отмечены[1]=[1,3]')
     assert p.evaluate('платежиОрдера().map(r=>r.no)') == [3]

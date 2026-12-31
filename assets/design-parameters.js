@@ -27,6 +27,8 @@
   // ЭП — самостоятельный проект. В пресетах он по-прежнему хранится без выбранных разделов АР/КР.
   const sketchIndex = sections.length;
   const parts = [...sections, [kinds[0], 'ЭП', sketchItems]];
+  // ₽/м². У разбрусовки нет отдельной ставки, ЭП выбирается вместо разделов.
+  const rates = {ЭП: 600, АР: 1000, КР: 500, ОВиВК: 500, ЭОМ: 500};
   const defaults = () => ({
     other: 'Баня', area: '64', technology: technologies[0],
     kind: kinds[3], selected: [0,1,2,3,4], override: null, rateKop: null, days: {}
@@ -47,17 +49,17 @@
     && state.selected.length === 5;
   const parseArea = () => /^\d+([.,]\d{1,2})?$/.test(state.area.trim()) ? Number(state.area.replace(',','.')) : 0;
   const empty = () => state.kind !== kinds[0] && !state.selected.length;
-  function calculatedPrice() {
-    const area = parseArea();
-    // Для полного рабочего проекта из клеёного бруса от 64 м² название объекта не влияет на цену.
-    return isStandard() && area >= 64 ? 220000 + Math.round((area - 64) * 3500) : 0;
+  function calculatedRate() {
+    if (state.kind === kinds[0]) return rates.ЭП;
+    return state.selected.reduce((sum, i) => sum + (rates[sections[i][1]] ?? 0), 0);
   }
   function total() {
     const area = parseArea();
     if (!area || empty()) return 0;
-    if (state.rateKop === null) return state.override ?? calculatedPrice();
+    if (state.override !== null) return state.override;
+    const rateKop = state.rateKop ?? calculatedRate() * 100;
     // Площадь в сотых м², цена в копейках. Округляем один раз, до целых рублей.
-    const rubles = Math.round(Math.round(area * 100) * state.rateKop / 10000);
+    const rubles = Math.round(Math.round(area * 100) * rateKop / 10000);
     return Number.isSafeInteger(rubles) ? rubles : 0;
   }
   function title() {
@@ -186,9 +188,9 @@
   }
   function renderPrice(editing = null) {
     const price = total(), area = parseArea(), amount = get('dpAmount'), rate = get('dpRate');
-    // В автоматическом режиме и при вводе итога показываем среднюю цену.
-    // Округлённое значение не подменяет исходную сумму при загрузке или фокусе.
-    const perMeter = state.rateKop !== null ? state.rateKop / 100 : price && area ? price / area : null;
+    const autoRate = calculatedRate();
+    const perMeter = state.rateKop !== null ? state.rateKop / 100
+      : !price || !area ? null : state.override ? price / area : autoRate;
     const rateText = perMeter?.toLocaleString('ru-RU', {maximumFractionDigits:2}) ?? '';
     if (editing !== amount) amount.value = price ? price.toLocaleString('ru-RU') : '';
     if (editing !== rate) rate.value = rateText;
@@ -197,11 +199,10 @@
     get('dpHint').textContent = !area ? 'Введите площадь больше нуля, до двух знаков после запятой.'
       : empty() ? 'Выберите хотя бы один раздел.'
       : state.rateKop && !price ? 'Проверьте ставку. Итог должен быть положительной суммой в целых рублях.'
-      : state.rateKop ? area.toLocaleString('ru-RU') + ' м² × ' + rateText + ' ₽/м²'
-      : state.override ? 'Сумма задана вручную для этого варианта.'
-      : price ? 'Предварительно по образцу договора. 64 м² — 220 000 ₽. Каждый дополнительный м² — 3 500 ₽.'
+      : state.override ? 'Стоимость проекта зафиксирована.'
+      : price ? area.toLocaleString('ru-RU') + ' м² × ' + rateText + ' ₽/м²'
       : 'Укажите цену за м² или стоимость проекта.';
-    get('dpAuto').hidden = !(state.override || state.rateKop) || !calculatedPrice();
+    get('dpAuto').hidden = !(state.override || state.rateKop) || !area || !autoRate;
   }
   function bindNumbers(root) {
     const field = el => el.id === 'dpAmount' || el.id === 'dpRate' || el.hasAttribute('data-stage');
@@ -259,7 +260,7 @@
     render();
     designChanged(true);
   }
-  function restore(saved) {
+  function restore(saved, savedTotal) {
     if (!initialized) init();
     menu?.close();
     state = defaults();
@@ -276,6 +277,8 @@
       }
       if (Number.isSafeInteger(saved.override) && saved.override > 0) state.override = saved.override;
       else if (Number.isSafeInteger(saved.rateKop) && saved.rateKop > 0) state.rateKop = saved.rateKop;
+      // Открытие пресета по старому тарифу не должно менять договор и платежи.
+      else if (Number.isSafeInteger(savedTotal) && savedTotal > 0 && savedTotal !== total()) state.override = savedTotal;
     }
     resetExpanded();
     get('dpArea').value = state.area;

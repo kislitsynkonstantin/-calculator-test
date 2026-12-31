@@ -90,7 +90,7 @@ function designSnapshot(){
 }
 function designRestore(state) {
   DesignParams.init();
-  DesignParams.restore(state.design);
+  DesignParams.restore(state.design, state.totalNum);
   designEl('managerName').value=state.manager||'';
   designEl('clientName').value=state.client||'';
   designEl('contractNumber').value=state.contractNumber||'';

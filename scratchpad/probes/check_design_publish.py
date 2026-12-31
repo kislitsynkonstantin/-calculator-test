@@ -140,10 +140,11 @@ def flow(browser,database,shot=lambda p,name:None,route=serve):
     shared='#sharedPresetList .shared-pcard:has-text("Истра")'
     q.wait_for_selector(shared)
     assert q.evaluate("DesignShare.list().length===1 && !DesignShare.list()[0].state.contractData")
+    assert q.evaluate('DesignShare.list()[0].state.totalNum') == 160000
     shot(q,'shared')
     q.click(shared+' .btn-shared-use')
     q.wait_for_function("DesignShare.current()?.remote && currentTech==='design'")
-    assert q.evaluate("designPrice()===220000 && !activePresetId && !Object.keys(designRecords()).length")
+    assert q.evaluate("designPrice()===160000 && !activePresetId && !Object.keys(designRecords()).length")
     q.click(chip)
     assert not q.is_visible('[data-act=design-sign]') and not q.is_visible('[data-act=design-publish]')
     shot(q,'opened')
